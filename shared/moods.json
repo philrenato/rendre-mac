@@ -1,0 +1,3065 @@
+{
+ "source": {
+  "file": "rendre.html",
+  "bytes": 3417907
+ },
+ "count": 25,
+ "rules": {
+  "soft": "grip|handle|strap|pad|rubber|soft|seal|gasket|foot|feet|tire|tyre|band|bumper|cushion|sole|lug|sleeve|cord|cable",
+  "trim": "screw|bolt|nut|washer|rivet|pin|spring|clip|hinge|axle|bezel|trim|badge|logo|ferrule|tip|button|switch|knob|cap"
+ },
+ "moods": [
+  {
+   "id": "night-lozenge",
+   "name": "Night Lozenge",
+   "photo": "IMG_0540",
+   "palette": [
+    "#1c1f2b",
+    "#4f6fe8",
+    "#8cbf3f",
+    "#f2b07a",
+    "#f3eee0"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Soft-Touch Matte",
+      "Lacquer Matte Gray"
+     ],
+     "c": [
+      0
+     ]
+    },
+    "accent": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Opaline Candy Resin"
+     ],
+     "c": [
+      1,
+      2
+     ]
+    },
+    "trim": {
+     "m": [
+      "Lacquer Matte White",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      2,
+      3,
+      4
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray"
+     ],
+     "c": [
+      3,
+      1
+     ]
+    }
+   },
+   "env": {
+    "slug": "soft-light",
+    "rot": 30,
+    "intensity": 1
+   },
+   "lights": "three_point",
+   "envDim": 0.3,
+   "style": {
+    "contrast": 1.08,
+    "saturation": 1.12,
+    "vignette": 0.18
+   },
+   "bg": "#1c1f2b",
+   "flat": false,
+   "paletteLin": [
+    [
+     0.0116,
+     0.0137,
+     0.0242
+    ],
+    [
+     0.0782,
+     0.159,
+     0.807
+    ],
+    [
+     0.2623,
+     0.521,
+     0.0497
+    ],
+    [
+     0.8879,
+     0.4342,
+     0.1946
+    ],
+    [
+     0.8963,
+     0.855,
+     0.7454
+    ]
+   ],
+   "bgRGB": [
+    0.1098,
+    0.1216,
+    0.1686
+   ],
+   "floorLin": [
+    0.0116,
+    0.0137,
+    0.0242
+   ]
+  },
+  {
+   "id": "ember-spiral",
+   "name": "Ember Spiral",
+   "photo": "IMG_0546",
+   "palette": [
+    "#0b0b0d",
+    "#ff5a1f",
+    "#ffa04a",
+    "#f4f1ec"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Glossy Black",
+      "Lacquer Gloss Black"
+     ]
+    },
+    "accent": {
+     "m": [
+      "Iridescent Chrome",
+      "Copper Mirrored"
+     ]
+    },
+    "trim": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Aluminum, Anodized Mirrored Blue"
+     ],
+     "c": [
+      1,
+      2
+     ]
+    },
+    "soft": {
+     "m": [
+      "Rubber Black",
+      "Soft-Touch Matte"
+     ],
+     "c": [
+      0
+     ]
+    }
+   },
+   "env": {
+    "slug": "backwash-cinnabar",
+    "rot": 200,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -150,
+     "el": 18,
+     "dist": 1.9,
+     "radius": 0.25,
+     "color": [
+      1,
+      0.42,
+      0.12
+     ],
+     "intensity": 1.1,
+     "breakup": {
+      "on": true,
+      "kind": "caustics",
+      "scaleU": 6,
+      "scaleV": 6,
+      "rot": 0.4,
+      "contrast": 0.9,
+      "softness": 0.3,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": 40,
+     "el": 25,
+     "dist": 2.6,
+     "radius": 0.6,
+     "color": [
+      1,
+      0.82,
+      0.65
+     ],
+     "intensity": 0.16
+    }
+   ],
+   "envDim": 0.3,
+   "style": {
+    "wb": 7400,
+    "contrast": 1.15,
+    "saturation": 1.15,
+    "vignette": 0.15
+   },
+   "bg": "#2a1610",
+   "flat": false,
+   "paletteLin": [
+    [
+     0.0033,
+     0.0033,
+     0.004
+    ],
+    [
+     1,
+     0.1022,
+     0.0137
+    ],
+    [
+     1,
+     0.3515,
+     0.0685
+    ],
+    [
+     0.9047,
+     0.8796,
+     0.8388
+    ]
+   ],
+   "bgRGB": [
+    0.1647,
+    0.0863,
+    0.0627
+   ],
+   "floorLin": [
+    0.0232,
+    0.008,
+    0.0052
+   ]
+  },
+  {
+   "id": "maple-porch",
+   "name": "Maple Porch",
+   "photo": "IMG_0563",
+   "palette": [
+    "#e3b33c",
+    "#d9682b",
+    "#8fae3a",
+    "#9fb7c9",
+    "#4a3b2c"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Lacquer Matte Gray",
+      "Soft-Touch Matte",
+      "Walnut Plain"
+     ],
+     "c": [
+      1,
+      0
+     ]
+    },
+    "accent": {
+     "m": [
+      "Aluminum, Anodized Striated Blue",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      0,
+      2
+     ]
+    },
+    "trim": {
+     "m": [
+      "Brass",
+      "Copper Striated"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Velour Black",
+      "Corduroy Orange"
+     ],
+     "c": [
+      2,
+      4,
+      3
+     ]
+    }
+   },
+   "env": {
+    "slug": "photo-studio-sienna",
+    "rot": 60,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -55,
+     "el": 38,
+     "dist": 2.4,
+     "radius": 0.35,
+     "color": [
+      1,
+      0.86,
+      0.62
+     ],
+     "intensity": 0.55,
+     "breakup": {
+      "on": true,
+      "kind": "foliage",
+      "scaleU": 7,
+      "scaleV": 7,
+      "rot": 0.2,
+      "contrast": 1,
+      "softness": 0.35,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": 120,
+     "el": 20,
+     "dist": 2.8,
+     "radius": 0.8,
+     "color": [
+      0.62,
+      0.72,
+      0.9
+     ],
+     "intensity": 0.06
+    }
+   ],
+   "envDim": 0.3,
+   "style": {
+    "wb": 7200,
+    "contrast": 1.06,
+    "saturation": 1.18
+   },
+   "bg": "#9fb7c9",
+   "flat": false,
+   "floor": 4,
+   "paletteLin": [
+    [
+     0.7682,
+     0.4508,
+     0.0452
+    ],
+    [
+     0.6939,
+     0.1384,
+     0.0242
+    ],
+    [
+     0.2747,
+     0.4233,
+     0.0423
+    ],
+    [
+     0.3467,
+     0.4735,
+     0.5841
+    ],
+    [
+     0.0685,
+     0.0437,
+     0.0252
+    ]
+   ],
+   "bgRGB": [
+    0.6235,
+    0.7176,
+    0.7882
+   ],
+   "floorLin": [
+    0.0685,
+    0.0437,
+    0.0252
+   ]
+  },
+  {
+   "id": "bat-hour",
+   "name": "Bat Hour",
+   "photo": "IMG_0564",
+   "palette": [
+    "#5b3a9a",
+    "#6f78d6",
+    "#ece8da",
+    "#5a5a5e",
+    "#121214"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Plush Coarse Blue",
+      "Velour Violet"
+     ],
+     "c": [
+      0
+     ]
+    },
+    "accent": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Opaline Candy Resin"
+     ],
+     "c": [
+      1
+     ]
+    },
+    "trim": {
+     "m": [
+      "Lacquer Matte White",
+      "Silicone Vulcanate White"
+     ],
+     "c": [
+      2,
+      3
+     ]
+    },
+    "soft": {
+     "m": [
+      "Rubber Black",
+      "Velour Black"
+     ],
+     "c": [
+      4
+     ]
+    }
+   },
+   "env": {
+    "slug": "backwash-tyrian",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -30,
+     "el": 55,
+     "dist": 2.2,
+     "radius": 0.5,
+     "color": [
+      0.72,
+      0.78,
+      1
+     ],
+     "intensity": 0.32,
+     "breakup": {
+      "on": true,
+      "kind": "clouds",
+      "scaleU": 5,
+      "scaleV": 5,
+      "rot": 0,
+      "contrast": 0.85,
+      "softness": 0.4,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": 160,
+     "el": 15,
+     "dist": 2,
+     "radius": 0.3,
+     "color": [
+      0.55,
+      0.35,
+      1
+     ],
+     "intensity": 0.4
+    }
+   ],
+   "envDim": 0.15,
+   "style": {
+    "wb": 5600,
+    "contrast": 1.12,
+    "saturation": 1.08,
+    "vignette": 0.3
+   },
+   "bg": "#2a1d4a",
+   "flat": false,
+   "paletteLin": [
+    [
+     0.1046,
+     0.0423,
+     0.3231
+    ],
+    [
+     0.159,
+     0.1878,
+     0.6724
+    ],
+    [
+     0.8388,
+     0.807,
+     0.7011
+    ],
+    [
+     0.1022,
+     0.1022,
+     0.1119
+    ],
+    [
+     0.006,
+     0.006,
+     0.007
+    ]
+   ],
+   "bgRGB": [
+    0.1647,
+    0.1137,
+    0.2902
+   ],
+   "floorLin": [
+    0.0232,
+    0.0123,
+    0.0685
+   ]
+  },
+  {
+   "id": "stripe-plinth",
+   "name": "Stripe Plinth",
+   "photo": "IMG_0571",
+   "palette": [
+    "#f5f5f2",
+    "#111112",
+    "#6f86b0",
+    "#c9c9c6"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Lacquer Matte White"
+     ],
+     "c": [
+      0,
+      1
+     ]
+    },
+    "accent": {
+     "m": [
+      "Lacquer Gloss Black",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      1,
+      0
+     ]
+    },
+    "trim": {
+     "m": [
+      "Chrome Mirrored",
+      "Aluminum Mirrored"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Vulcanate Plain White",
+      "Vulcanate Plain Black"
+     ],
+     "c": [
+      0,
+      3
+     ]
+    }
+   },
+   "env": {
+    "slug": "vertical-bands",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -35,
+     "el": 40,
+     "dist": 2.3,
+     "radius": 0.4,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.4,
+     "breakup": {
+      "on": true,
+      "kind": "blinds",
+      "scaleU": 9,
+      "scaleV": 9,
+      "rot": 0.6,
+      "contrast": 1,
+      "softness": 0.15,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": 150,
+     "el": 30,
+     "dist": 2.6,
+     "radius": 0.7,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.1
+    }
+   ],
+   "envDim": 0.35,
+   "style": {
+    "contrast": 1.15,
+    "saturation": 0.9,
+    "sharpen": 0.25
+   },
+   "bg": "#e8e8e6",
+   "flat": false,
+   "floor": 2,
+   "paletteLin": [
+    [
+     0.9131,
+     0.9131,
+     0.8879
+    ],
+    [
+     0.0056,
+     0.0056,
+     0.006
+    ],
+    [
+     0.159,
+     0.2384,
+     0.4342
+    ],
+    [
+     0.5841,
+     0.5841,
+     0.5647
+    ]
+   ],
+   "bgRGB": [
+    0.9098,
+    0.9098,
+    0.902
+   ],
+   "floorLin": [
+    0.159,
+    0.2384,
+    0.4342
+   ]
+  },
+  {
+   "id": "party-foil",
+   "name": "Party Foil",
+   "photo": "IMG_0574",
+   "palette": [
+    "#d4a63a",
+    "#d6247f",
+    "#2a9fd0",
+    "#8cbf1f",
+    "#fbf7ee"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Mylar Foil, Gold",
+      "Holo Foil"
+     ]
+    },
+    "accent": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Opaline Candy Resin"
+     ],
+     "c": [
+      1,
+      2
+     ]
+    },
+    "trim": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Opaline Candy Resin"
+     ],
+     "c": [
+      2,
+      3,
+      1
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray",
+      "Opaline Candy Resin"
+     ],
+     "c": [
+      1,
+      3
+     ]
+    }
+   },
+   "env": {
+    "slug": "ballroom",
+    "rot": 110,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -45,
+     "el": 38,
+     "dist": 2.2,
+     "radius": 0.35,
+     "color": [
+      1,
+      0.97,
+      0.93
+     ],
+     "intensity": 0.32
+    },
+    {
+     "az": 150,
+     "el": 28,
+     "dist": 2.4,
+     "radius": 0.3,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.22
+    },
+    {
+     "az": 60,
+     "el": 15,
+     "dist": 2.8,
+     "radius": 0.9,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.04
+    }
+   ],
+   "envDim": 0.3,
+   "style": {
+    "wb": 6900,
+    "contrast": 1.1,
+    "saturation": 1.25
+   },
+   "bg": "#fbf7ee",
+   "flat": false,
+   "floor": "#e6dcc6",
+   "paletteLin": [
+    [
+     0.6584,
+     0.3813,
+     0.0423
+    ],
+    [
+     0.6724,
+     0.0176,
+     0.2122
+    ],
+    [
+     0.0232,
+     0.3467,
+     0.6308
+    ],
+    [
+     0.2623,
+     0.521,
+     0.0137
+    ],
+    [
+     0.9647,
+     0.9301,
+     0.855
+    ]
+   ],
+   "bgRGB": [
+    0.9843,
+    0.9686,
+    0.9333
+   ],
+   "floorLin": [
+    0.7913,
+    0.7157,
+    0.5647
+   ]
+  },
+  {
+   "id": "lilac-bristle",
+   "name": "Lilac Bristle",
+   "photo": "IMG_0579",
+   "palette": [
+    "#a86bd0",
+    "#3e403c",
+    "#7a3aa0",
+    "#ece0f4"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Soft-Touch Matte",
+      "Lacquer Matte Gray"
+     ],
+     "c": [
+      1
+     ]
+    },
+    "accent": {
+     "m": [
+      "Nylon",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      2,
+      0
+     ]
+    },
+    "trim": {
+     "m": [
+      "Opaline Candy Resin",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      0,
+      2
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray"
+     ],
+     "c": [
+      2
+     ]
+    }
+   },
+   "env": {
+    "slug": "soft-back",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -45,
+     "el": 38,
+     "dist": 2.2,
+     "radius": 0.35,
+     "color": [
+      1,
+      0.97,
+      0.93
+     ],
+     "intensity": 0.32
+    },
+    {
+     "az": 150,
+     "el": 28,
+     "dist": 2.4,
+     "radius": 0.3,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.22
+    },
+    {
+     "az": 60,
+     "el": 15,
+     "dist": 2.8,
+     "radius": 0.9,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.04
+    }
+   ],
+   "envDim": 0.28,
+   "style": {
+    "wb": 6200,
+    "contrast": 1.1,
+    "saturation": 1.15
+   },
+   "bg": "#ece0f4",
+   "flat": false,
+   "floor": "#dccbe8",
+   "paletteLin": [
+    [
+     0.3916,
+     0.147,
+     0.6308
+    ],
+    [
+     0.0482,
+     0.0513,
+     0.0452
+    ],
+    [
+     0.1946,
+     0.0423,
+     0.3515
+    ],
+    [
+     0.8388,
+     0.7454,
+     0.9047
+    ]
+   ],
+   "bgRGB": [
+    0.9255,
+    0.8784,
+    0.9569
+   ],
+   "floorLin": [
+    0.7157,
+    0.5972,
+    0.807
+   ]
+  },
+  {
+   "id": "blush-bristle",
+   "name": "Blush Bristle",
+   "photo": "IMG_0580",
+   "palette": [
+    "#e9a7b4",
+    "#141414",
+    "#8a5cc8",
+    "#f6dde3"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Opaline Candy Resin"
+     ],
+     "c": [
+      0
+     ]
+    },
+    "accent": {
+     "m": [
+      "Nylon",
+      "Lacquer Matte Gray"
+     ],
+     "c": [
+      1
+     ]
+    },
+    "trim": {
+     "m": [
+      "Resin Polycarbonate",
+      "Clear Glass"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Velour Violet",
+      "Silicone Gray"
+     ],
+     "c": [
+      2,
+      0
+     ]
+    }
+   },
+   "env": {
+    "slug": "soft-light",
+    "rot": -40,
+    "intensity": 1
+   },
+   "lights": "sweep",
+   "envDim": 0.4,
+   "style": {
+    "contrast": 1.05,
+    "saturation": 1.1,
+    "vignette": 0.12
+   },
+   "bg": "#8a5cc8",
+   "flat": false,
+   "floor": 2,
+   "paletteLin": [
+    [
+     0.8148,
+     0.3864,
+     0.4564
+    ],
+    [
+     0.007,
+     0.007,
+     0.007
+    ],
+    [
+     0.2542,
+     0.107,
+     0.5776
+    ],
+    [
+     0.9216,
+     0.7231,
+     0.7682
+    ]
+   ],
+   "bgRGB": [
+    0.5412,
+    0.3608,
+    0.7843
+   ],
+   "floorLin": [
+    0.2542,
+    0.107,
+    0.5776
+   ]
+  },
+  {
+   "id": "robin-speckle",
+   "name": "Robin Speckle",
+   "photo": "IMG_0581",
+   "palette": [
+    "#1aa0d8",
+    "#f2f2f0",
+    "#0d6aa8",
+    "#bfe6f5"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Terrazzo Light Blue",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      0,
+      2
+     ]
+    },
+    "accent": {
+     "m": [
+      "Lucida, Frosted, White",
+      "Opaline Candy Resin"
+     ],
+     "c": [
+      0,
+      3
+     ]
+    },
+    "trim": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Lacquer Matte White"
+     ],
+     "c": [
+      2,
+      1
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray"
+     ],
+     "c": [
+      2
+     ]
+    }
+   },
+   "env": {
+    "slug": "low-contrast",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -45,
+     "el": 38,
+     "dist": 2.2,
+     "radius": 0.35,
+     "color": [
+      0.9,
+      0.97,
+      1
+     ],
+     "intensity": 0.4,
+     "breakup": {
+      "on": true,
+      "kind": "caustics",
+      "scaleU": 5,
+      "scaleV": 5,
+      "rot": 0,
+      "contrast": 0.7,
+      "softness": 0.3,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": 150,
+     "el": 28,
+     "dist": 2.4,
+     "radius": 0.3,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.2
+    },
+    {
+     "az": 60,
+     "el": 15,
+     "dist": 2.8,
+     "radius": 0.9,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.04
+    }
+   ],
+   "envDim": 0.25,
+   "style": {
+    "wb": 6000,
+    "contrast": 1.1,
+    "saturation": 1.2
+   },
+   "bg": "#bfe6f5",
+   "flat": false,
+   "floor": 3,
+   "paletteLin": [
+    [
+     0.0103,
+     0.3515,
+     0.6867
+    ],
+    [
+     0.8879,
+     0.8879,
+     0.8714
+    ],
+    [
+     0.004,
+     0.1441,
+     0.3916
+    ],
+    [
+     0.521,
+     0.7913,
+     0.9131
+    ]
+   ],
+   "bgRGB": [
+    0.749,
+    0.902,
+    0.9608
+   ],
+   "floorLin": [
+    0.521,
+    0.7913,
+    0.9131
+   ]
+  },
+  {
+   "id": "mint-emboss",
+   "name": "Mint Emboss",
+   "photo": "IMG_0582",
+   "palette": [
+    "#a8e0c0",
+    "#5fa58a",
+    "#f4f7f2",
+    "#3b3f3f"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Resin Coarse White Square Mesh",
+      "Soft-Touch Matte"
+     ],
+     "c": [
+      0
+     ]
+    },
+    "accent": {
+     "m": [
+      "Soft-Touch Matte",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      1,
+      2
+     ]
+    },
+    "trim": {
+     "m": [
+      "Austenitic Combed",
+      "Aluminum Combed"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray"
+     ],
+     "c": [
+      3,
+      1
+     ]
+    }
+   },
+   "env": {
+    "slug": "annulus-low-contrast",
+    "rot": 20,
+    "intensity": 1
+   },
+   "lights": "sweep",
+   "envDim": 0.35,
+   "style": {
+    "wb": 6200,
+    "contrast": 1.04
+   },
+   "bg": "#dff2e7",
+   "flat": false,
+   "floor": 0,
+   "paletteLin": [
+    [
+     0.3916,
+     0.7454,
+     0.5271
+    ],
+    [
+     0.1144,
+     0.3763,
+     0.2542
+    ],
+    [
+     0.9047,
+     0.9301,
+     0.8879
+    ],
+    [
+     0.0437,
+     0.0497,
+     0.0497
+    ]
+   ],
+   "bgRGB": [
+    0.8745,
+    0.949,
+    0.9059
+   ],
+   "floorLin": [
+    0.3916,
+    0.7454,
+    0.5271
+   ]
+  },
+  {
+   "id": "melon-pop",
+   "name": "Melon Pop",
+   "photo": "IMG_0583",
+   "palette": [
+    "#2fb3b8",
+    "#3f8f3a",
+    "#e0453a",
+    "#b9e06a",
+    "#f06a4a"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Soft-Touch Matte"
+     ],
+     "c": [
+      0
+     ]
+    },
+    "accent": {
+     "m": [
+      "Opaline Candy Resin",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      2,
+      4
+     ]
+    },
+    "trim": {
+     "m": [
+      "Chrome Mirrored",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      1,
+      3
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray"
+     ],
+     "c": [
+      3,
+      1
+     ]
+    }
+   },
+   "env": {
+    "slug": "soft-light",
+    "rot": 80,
+    "intensity": 1
+   },
+   "lights": "three_point",
+   "envDim": 0.3,
+   "style": {
+    "contrast": 1.06,
+    "saturation": 1.22
+   },
+   "bg": "#2fb3b8",
+   "flat": false,
+   "paletteLin": [
+    [
+     0.0284,
+     0.4508,
+     0.4793
+    ],
+    [
+     0.0497,
+     0.2747,
+     0.0423
+    ],
+    [
+     0.7454,
+     0.0595,
+     0.0423
+    ],
+    [
+     0.4851,
+     0.7454,
+     0.1441
+    ],
+    [
+     0.8714,
+     0.1441,
+     0.0685
+    ]
+   ],
+   "bgRGB": [
+    0.1843,
+    0.702,
+    0.7216
+   ],
+   "floorLin": [
+    0.0284,
+    0.4508,
+    0.4793
+   ]
+  },
+  {
+   "id": "bramble-jam",
+   "name": "Bramble Jam",
+   "photo": "IMG_0584",
+   "palette": [
+    "#1f2f8f",
+    "#4a2a6a",
+    "#5aa83a",
+    "#3fb7d8",
+    "#6fd6c8"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Lacquer, Metallic Blue",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      0
+     ]
+    },
+    "accent": {
+     "m": [
+      "Opaline Candy Resin",
+      "Lucida, Frosted, White"
+     ],
+     "c": [
+      1
+     ]
+    },
+    "trim": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Aluminum, Anodized Striated Blue"
+     ],
+     "c": [
+      2,
+      3,
+      4
+     ]
+    },
+    "soft": {
+     "m": [
+      "Velour Violet",
+      "Plush Coarse Blue"
+     ],
+     "c": [
+      3,
+      1
+     ]
+    }
+   },
+   "env": {
+    "slug": "three-point-high-contrast",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": "rim",
+   "envDim": 0.2,
+   "style": {
+    "wb": 6100,
+    "contrast": 1.14,
+    "saturation": 1.12,
+    "vignette": 0.22
+   },
+   "bg": "#1f2f8f",
+   "flat": false,
+   "paletteLin": [
+    [
+     0.0137,
+     0.0284,
+     0.2747
+    ],
+    [
+     0.0685,
+     0.0232,
+     0.1441
+    ],
+    [
+     0.1022,
+     0.3916,
+     0.0423
+    ],
+    [
+     0.0497,
+     0.4735,
+     0.6867
+    ],
+    [
+     0.159,
+     0.6724,
+     0.5776
+    ]
+   ],
+   "bgRGB": [
+    0.1216,
+    0.1843,
+    0.5608
+   ],
+   "floorLin": [
+    0.0137,
+    0.0284,
+    0.2747
+   ]
+  },
+  {
+   "id": "raspberry-coulis",
+   "name": "Raspberry Coulis",
+   "photo": "IMG_0585",
+   "palette": [
+    "#a6234a",
+    "#e8483a",
+    "#ff4f8a",
+    "#9cc43a",
+    "#f2a6a0"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Opaline Candy Resin"
+     ],
+     "c": [
+      1,
+      0
+     ]
+    },
+    "accent": {
+     "m": [
+      "Lucida, Frosted, White",
+      "Opaline Candy Resin"
+     ],
+     "c": [
+      2,
+      1
+     ]
+    },
+    "trim": {
+     "m": [
+      "Gold Brushed",
+      "Rose Gold"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Velour Pink",
+      "Silicone Gray"
+     ],
+     "c": [
+      4,
+      3
+     ]
+    }
+   },
+   "env": {
+    "slug": "soft-light",
+    "rot": -20,
+    "intensity": 1
+   },
+   "lights": "sunset",
+   "envDim": 0.25,
+   "style": {
+    "wb": 7000,
+    "contrast": 1.08,
+    "saturation": 1.15
+   },
+   "bg": "#a6234a",
+   "flat": false,
+   "paletteLin": [
+    [
+     0.3813,
+     0.0168,
+     0.0685
+    ],
+    [
+     0.807,
+     0.0648,
+     0.0423
+    ],
+    [
+     1,
+     0.0782,
+     0.2542
+    ],
+    [
+     0.3325,
+     0.552,
+     0.0423
+    ],
+    [
+     0.8879,
+     0.3813,
+     0.3515
+    ]
+   ],
+   "bgRGB": [
+    0.651,
+    0.1373,
+    0.2902
+   ],
+   "floorLin": [
+    0.3813,
+    0.0168,
+    0.0685
+   ]
+  },
+  {
+   "id": "op-grape",
+   "name": "Op Grape",
+   "photo": "IMG_0586",
+   "palette": [
+    "#4b1a86",
+    "#7a3ec8",
+    "#7d7ae6",
+    "#e08bd6",
+    "#b89a5a"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Soft-Touch Matte",
+      "Lacquer Matte Gray"
+     ],
+     "c": [
+      0,
+      1
+     ]
+    },
+    "accent": {
+     "m": [
+      "Aluminum, Anodized Striated Purple",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      2,
+      3
+     ]
+    },
+    "trim": {
+     "m": [
+      "Gold Brushed",
+      "Aurum 24k Striated"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray"
+     ],
+     "c": [
+      3,
+      2
+     ]
+    }
+   },
+   "env": {
+    "slug": "four-square-mirrored",
+    "rot": 45,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -45,
+     "el": 30,
+     "dist": 2.2,
+     "radius": 0.35,
+     "color": [
+      1,
+      0.9,
+      1
+     ],
+     "intensity": 0.35,
+     "breakup": {
+      "on": true,
+      "kind": "iris",
+      "scaleU": 5,
+      "scaleV": 5,
+      "rot": 0,
+      "contrast": 1,
+      "softness": 0.2,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": 135,
+     "el": 20,
+     "dist": 2.6,
+     "radius": 0.6,
+     "color": [
+      0.6,
+      0.5,
+      1
+     ],
+     "intensity": 0.12
+    }
+   ],
+   "envDim": 0.25,
+   "style": {
+    "contrast": 1.1,
+    "saturation": 1.15,
+    "vignette": 0.15
+   },
+   "bg": "#7d7ae6",
+   "flat": false,
+   "paletteLin": [
+    [
+     0.0704,
+     0.0103,
+     0.2384
+    ],
+    [
+     0.1946,
+     0.0482,
+     0.5776
+    ],
+    [
+     0.2051,
+     0.1946,
+     0.7913
+    ],
+    [
+     0.7454,
+     0.2582,
+     0.6724
+    ],
+    [
+     0.4793,
+     0.3231,
+     0.1022
+    ]
+   ],
+   "bgRGB": [
+    0.4902,
+    0.4784,
+    0.902
+   ],
+   "floorLin": [
+    0.2051,
+    0.1946,
+    0.7913
+   ]
+  },
+  {
+   "id": "razz-volt",
+   "name": "Razz Volt",
+   "photo": "IMG_0587",
+   "palette": [
+    "#f7d21a",
+    "#5fa8e0",
+    "#121212",
+    "#e9eef2"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Lacquer Matte Gray"
+     ],
+     "c": [
+      0
+     ]
+    },
+    "accent": {
+     "m": [
+      "Chrome Mirrored",
+      "Iridescent Chrome"
+     ]
+    },
+    "trim": {
+     "m": [
+      "Lacquer Gloss Gray",
+      "Soft-Touch Matte"
+     ],
+     "c": [
+      1,
+      2
+     ]
+    },
+    "soft": {
+     "m": [
+      "Rubber Black",
+      "Vulcanate Plain Black"
+     ],
+     "c": [
+      2
+     ]
+    }
+   },
+   "env": {
+    "slug": "studio-panel",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -40,
+     "el": 35,
+     "dist": 2.2,
+     "radius": 0.4,
+     "color": [
+      1,
+      1,
+      0.96
+     ],
+     "intensity": 0.4,
+     "breakup": {
+      "on": true,
+      "kind": "blinds",
+      "scaleU": 11,
+      "scaleV": 11,
+      "rot": 0.785,
+      "contrast": 1,
+      "softness": 0.12,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": 160,
+     "el": 40,
+     "dist": 2,
+     "radius": 0.3,
+     "color": [
+      0.6,
+      0.8,
+      1
+     ],
+     "intensity": 0.15
+    }
+   ],
+   "envDim": 0.3,
+   "style": {
+    "contrast": 1.18,
+    "saturation": 1.2,
+    "sharpen": 0.2
+   },
+   "bg": "#5fa8e0",
+   "flat": false,
+   "paletteLin": [
+    [
+     0.9301,
+     0.6445,
+     0.0103
+    ],
+    [
+     0.1144,
+     0.3916,
+     0.7454
+    ],
+    [
+     0.006,
+     0.006,
+     0.006
+    ],
+    [
+     0.8148,
+     0.855,
+     0.8879
+    ]
+   ],
+   "bgRGB": [
+    0.3725,
+    0.6588,
+    0.8784
+   ],
+   "floorLin": [
+    0.1144,
+    0.3916,
+    0.7454
+   ]
+  },
+  {
+   "id": "pool-light",
+   "name": "Pool Light",
+   "photo": "IMG_0588",
+   "palette": [
+    "#7d807f",
+    "#b9bcb9",
+    "#eceeea",
+    "#4f5759",
+    "#7fd3d8"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Soft-Touch Matte",
+      "Lacquer Matte Gray"
+     ],
+     "c": [
+      0,
+      3
+     ]
+    },
+    "accent": {
+     "m": [
+      "Chrome Mirrored",
+      "Iridescent Chrome"
+     ]
+    },
+    "trim": {
+     "m": [
+      "Resin Polycarbonate",
+      "Clear Glass"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray"
+     ],
+     "c": [
+      2,
+      4
+     ]
+    }
+   },
+   "env": {
+    "slug": "low-contrast",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -25,
+     "el": 62,
+     "dist": 2.2,
+     "radius": 0.08,
+     "color": [
+      1,
+      0.98,
+      0.94
+     ],
+     "intensity": 1.4,
+     "breakup": {
+      "on": true,
+      "kind": "water",
+      "scaleU": 4,
+      "scaleV": 4,
+      "rot": 0.3,
+      "contrast": 1,
+      "softness": 0.2,
+      "driftU": 0.06,
+      "driftV": 0.035,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": 150,
+     "el": 20,
+     "dist": 2.6,
+     "radius": 0.8,
+     "color": [
+      0.7,
+      0.85,
+      0.95
+     ],
+     "intensity": 0.12
+    }
+   ],
+   "envDim": 0.4,
+   "style": {
+    "wb": 6300,
+    "contrast": 1.06
+   },
+   "bg": "#8a8e8c",
+   "flat": false,
+   "floor": 0,
+   "paletteLin": [
+    [
+     0.2051,
+     0.2159,
+     0.2122
+    ],
+    [
+     0.4851,
+     0.5029,
+     0.4851
+    ],
+    [
+     0.8388,
+     0.855,
+     0.8228
+    ],
+    [
+     0.0782,
+     0.0953,
+     0.0999
+    ],
+    [
+     0.2122,
+     0.6514,
+     0.6867
+    ]
+   ],
+   "bgRGB": [
+    0.5412,
+    0.5569,
+    0.549
+   ],
+   "floorLin": [
+    0.2051,
+    0.2159,
+    0.2122
+   ]
+  },
+  {
+   "id": "orchard-minimal",
+   "name": "Orchard Minimal",
+   "collection": true,
+   "palette": [
+    "#c7c9cc",
+    "#3a3c40",
+    "#f5f5f3",
+    "#e6d2c0"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Aluminum, Anodized Striated Black",
+      "Aluminum Combed"
+     ],
+     "c": [
+      1
+     ]
+    },
+    "accent": {
+     "m": [
+      "Smoked Glass",
+      "Glossy Black"
+     ]
+    },
+    "trim": {
+     "m": [
+      "Chrome Mirrored",
+      "Aluminum Mirrored"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray",
+      "Soft-Touch Matte"
+     ],
+     "c": [
+      1
+     ]
+    }
+   },
+   "env": {
+    "slug": "soft-back",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -45,
+     "el": 38,
+     "dist": 2.2,
+     "radius": 0.35,
+     "color": [
+      1,
+      0.97,
+      0.93
+     ],
+     "intensity": 0.32
+    },
+    {
+     "az": 150,
+     "el": 28,
+     "dist": 2.4,
+     "radius": 0.3,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.22
+    },
+    {
+     "az": 60,
+     "el": 15,
+     "dist": 2.8,
+     "radius": 0.9,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.04
+    }
+   ],
+   "envDim": 0.3,
+   "style": {
+    "contrast": 1.12,
+    "saturation": 0.95,
+    "sharpen": 0.2
+   },
+   "bg": "#f2f2f0",
+   "flat": false,
+   "floor": "#e2e2df",
+   "paletteLin": [
+    [
+     0.5711,
+     0.5841,
+     0.6038
+    ],
+    [
+     0.0423,
+     0.0452,
+     0.0513
+    ],
+    [
+     0.9131,
+     0.9131,
+     0.8963
+    ],
+    [
+     0.7913,
+     0.6445,
+     0.5271
+    ]
+   ],
+   "bgRGB": [
+    0.949,
+    0.949,
+    0.9412
+   ],
+   "floorLin": [
+    0.7605,
+    0.7605,
+    0.7379
+   ]
+  },
+  {
+   "id": "frosted-slab",
+   "name": "Frosted Slab",
+   "collection": true,
+   "palette": [
+    "#c9c3e6",
+    "#bfe3d6",
+    "#f1e8d6",
+    "#2b2d33",
+    "#9aa3ad"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Lucida, Frosted, White",
+      "Soft-Touch Matte"
+     ],
+     "c": [
+      0,
+      1,
+      2
+     ]
+    },
+    "accent": {
+     "m": [
+      "Aluminum, Anodized Mirrored Blue",
+      "Aluminum Striated"
+     ],
+     "c": [
+      4,
+      0
+     ]
+    },
+    "trim": {
+     "m": [
+      "Black Chrome",
+      "Chrome Mirrored"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray"
+     ],
+     "c": [
+      3,
+      4
+     ]
+    }
+   },
+   "env": {
+    "slug": "low-contrast",
+    "rot": 30,
+    "intensity": 1
+   },
+   "lights": "sweep",
+   "envDim": 0.4,
+   "style": {
+    "wb": 6100,
+    "contrast": 1.03,
+    "saturation": 1.05
+   },
+   "bg": "#eef0f4",
+   "flat": false,
+   "floor": "#d9dde4",
+   "paletteLin": [
+    [
+     0.5841,
+     0.5457,
+     0.7913
+    ],
+    [
+     0.521,
+     0.7682,
+     0.6724
+    ],
+    [
+     0.8796,
+     0.807,
+     0.6724
+    ],
+    [
+     0.0242,
+     0.0262,
+     0.0331
+    ],
+    [
+     0.3231,
+     0.3663,
+     0.4179
+    ]
+   ],
+   "bgRGB": [
+    0.9333,
+    0.9412,
+    0.9569
+   ],
+   "floorLin": [
+    0.6939,
+    0.7231,
+    0.7758
+   ]
+  },
+  {
+   "id": "track-day",
+   "name": "Track Day",
+   "collection": true,
+   "palette": [
+    "#141414",
+    "#f4f4f2",
+    "#ff3b1f",
+    "#e8ff3a",
+    "#2a63d9"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Nylon Weave Black",
+      "Nylon Weave Vitreous Black"
+     ],
+     "c": [
+      0,
+      4
+     ]
+    },
+    "accent": {
+     "m": [
+      "Vulcanate Plain White",
+      "Vulcanate Grained White"
+     ],
+     "c": [
+      1
+     ]
+    },
+    "trim": {
+     "m": [
+      "Lacquer Matte Gray",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      2,
+      3
+     ]
+    },
+    "soft": {
+     "m": [
+      "Rubber Black",
+      "Silicone Gray"
+     ],
+     "c": [
+      0,
+      2
+     ]
+    }
+   },
+   "env": {
+    "slug": "studio-panel",
+    "rot": 15,
+    "intensity": 1
+   },
+   "lights": "rim",
+   "envDim": 0.25,
+   "style": {
+    "contrast": 1.16,
+    "saturation": 1.1,
+    "sharpen": 0.3
+   },
+   "bg": "#8e8f8c",
+   "flat": false,
+   "floor": "#5c5d5b",
+   "paletteLin": [
+    [
+     0.007,
+     0.007,
+     0.007
+    ],
+    [
+     0.9047,
+     0.9047,
+     0.8879
+    ],
+    [
+     1,
+     0.0437,
+     0.0137
+    ],
+    [
+     0.807,
+     1,
+     0.0423
+    ],
+    [
+     0.0232,
+     0.1248,
+     0.6939
+    ]
+   ],
+   "bgRGB": [
+    0.5569,
+    0.5608,
+    0.549
+   ],
+   "floorLin": [
+    0.107,
+    0.1095,
+    0.1046
+   ]
+  },
+  {
+   "id": "plush-pal",
+   "name": "Plush Pal",
+   "collection": true,
+   "palette": [
+    "#ff9ec4",
+    "#9fd8ff",
+    "#ffe28a",
+    "#b8f0b0",
+    "#c9a6ff",
+    "#3a2a2a"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Plush Coarse Gray",
+      "Velour Pink"
+     ],
+     "c": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    "accent": {
+     "m": [
+      "Bouclé Pink",
+      "Plush Coarse Gray"
+     ],
+     "c": [
+      1,
+      2,
+      3,
+      4,
+      0
+     ]
+    },
+    "trim": {
+     "m": [
+      "Lacquer Gloss Black",
+      "Lacquer Gloss Gray"
+     ],
+     "c": [
+      5
+     ]
+    },
+    "soft": {
+     "m": [
+      "Velour Pink",
+      "Bouclé Pink"
+     ],
+     "c": [
+      2,
+      4,
+      3
+     ]
+    }
+   },
+   "env": {
+    "slug": "soft-light",
+    "rot": 10,
+    "intensity": 1
+   },
+   "lights": "high_key",
+   "envDim": 0.5,
+   "style": {
+    "wb": 6800,
+    "contrast": 0.98,
+    "saturation": 1.15
+   },
+   "bg": "#fff3e6",
+   "flat": false,
+   "floor": "#f3dccb",
+   "paletteLin": [
+    [
+     1,
+     0.3419,
+     0.552
+    ],
+    [
+     0.3467,
+     0.6867,
+     1
+    ],
+    [
+     1,
+     0.7605,
+     0.2542
+    ],
+    [
+     0.4793,
+     0.8714,
+     0.4342
+    ],
+    [
+     0.5841,
+     0.3813,
+     1
+    ],
+    [
+     0.0423,
+     0.0232,
+     0.0232
+    ]
+   ],
+   "bgRGB": [
+    1,
+    0.9529,
+    0.902
+   ],
+   "floorLin": [
+    0.8963,
+    0.7157,
+    0.5972
+   ]
+  },
+  {
+   "id": "chalk-hush",
+   "name": "Chalk Hush",
+   "collection": true,
+   "palette": [
+    "#f4f4f1",
+    "#e6e5e0",
+    "#b8b7b2",
+    "#7a7974"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Porcelain",
+      "Lacquer Matte White"
+     ],
+     "c": [
+      0,
+      1
+     ]
+    },
+    "accent": {
+     "m": [
+      "Frosted Glass",
+      "Vitric Lustrous Resin White"
+     ]
+    },
+    "trim": {
+     "m": [
+      "Gunmetal",
+      "Nickel"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray",
+      "Vulcanate Plain White"
+     ],
+     "c": [
+      3
+     ]
+    }
+   },
+   "env": {
+    "slug": "soft-back",
+    "rot": 20,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -45,
+     "el": 38,
+     "dist": 2.2,
+     "radius": 0.35,
+     "color": [
+      1,
+      0.97,
+      0.93
+     ],
+     "intensity": 0.3
+    },
+    {
+     "az": 150,
+     "el": 28,
+     "dist": 2.4,
+     "radius": 0.3,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.25
+    },
+    {
+     "az": 60,
+     "el": 15,
+     "dist": 2.8,
+     "radius": 0.9,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.04
+    }
+   ],
+   "envDim": 0.2,
+   "style": {
+    "contrast": 1.12,
+    "saturation": 0.85
+   },
+   "bg": "#e0e0dc",
+   "flat": false,
+   "floor": "#d2d1cc",
+   "paletteLin": [
+    [
+     0.9047,
+     0.9047,
+     0.8796
+    ],
+    [
+     0.7913,
+     0.7835,
+     0.7454
+    ],
+    [
+     0.4793,
+     0.4735,
+     0.4452
+    ],
+    [
+     0.1946,
+     0.1912,
+     0.1746
+    ]
+   ],
+   "bgRGB": [
+    0.8784,
+    0.8784,
+    0.8627
+   ],
+   "floorLin": [
+    0.6445,
+    0.6376,
+    0.6038
+   ]
+  },
+  {
+   "id": "graphite-hour",
+   "name": "Graphite Hour",
+   "collection": true,
+   "palette": [
+    "#2b2c2e",
+    "#3d3f42",
+    "#5a5c60",
+    "#8d8f93",
+    "#16171a"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Soft-Touch Matte",
+      "Aluminum, Anodized Coarse Black"
+     ],
+     "c": [
+      1,
+      2
+     ]
+    },
+    "accent": {
+     "m": [
+      "Gunmetal",
+      "Black Chrome"
+     ]
+    },
+    "trim": {
+     "m": [
+      "Steel Combed",
+      "Titanium"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Rubber Black",
+      "Matte Charcoal"
+     ],
+     "c": [
+      4,
+      0
+     ]
+    }
+   },
+   "env": {
+    "slug": "rimlit-three-point",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": "rim",
+   "envDim": 0.12,
+   "style": {
+    "contrast": 1.1,
+    "saturation": 0.8,
+    "vignette": 0.2
+   },
+   "bg": "#1e1f21",
+   "flat": false,
+   "floor": "#2a2b2d",
+   "paletteLin": [
+    [
+     0.0242,
+     0.0252,
+     0.0273
+    ],
+    [
+     0.0467,
+     0.0497,
+     0.0545
+    ],
+    [
+     0.1022,
+     0.107,
+     0.117
+    ],
+    [
+     0.2664,
+     0.2747,
+     0.2918
+    ],
+    [
+     0.008,
+     0.0086,
+     0.0103
+    ]
+   ],
+   "bgRGB": [
+    0.1176,
+    0.1216,
+    0.1294
+   ],
+   "floorLin": [
+    0.0232,
+    0.0242,
+    0.0262
+   ]
+  },
+  {
+   "id": "greige-kiln",
+   "name": "Greige Kiln",
+   "collection": true,
+   "palette": [
+    "#eee8dc",
+    "#b3a690",
+    "#8f8574",
+    "#6e665b",
+    "#4f4a43"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Glazed Ceramic White",
+      "Translucent Ceramic White",
+      "Porcelain"
+     ],
+     "c": [
+      1,
+      2
+     ]
+    },
+    "accent": {
+     "m": [
+      "Ash Heartwood White",
+      "Botticino"
+     ]
+    },
+    "trim": {
+     "m": [
+      "Platinum Striated",
+      "Nickel"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Slub Linen White",
+      "Silicone Gray"
+     ],
+     "c": [
+      3,
+      4
+     ]
+    }
+   },
+   "env": {
+    "slug": "soft-light",
+    "rot": -30,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -45,
+     "el": 38,
+     "dist": 2.2,
+     "radius": 0.35,
+     "color": [
+      1,
+      0.97,
+      0.93
+     ],
+     "intensity": 0.32
+    },
+    {
+     "az": 150,
+     "el": 28,
+     "dist": 2.4,
+     "radius": 0.3,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.22
+    },
+    {
+     "az": 60,
+     "el": 15,
+     "dist": 2.8,
+     "radius": 0.9,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.04
+    }
+   ],
+   "envDim": 0.28,
+   "style": {
+    "wb": 6800,
+    "contrast": 1.1,
+    "saturation": 0.95
+   },
+   "bg": "#e3ddd2",
+   "flat": false,
+   "floor": "#cfc6b6",
+   "paletteLin": [
+    [
+     0.855,
+     0.807,
+     0.7157
+    ],
+    [
+     0.4508,
+     0.3813,
+     0.2789
+    ],
+    [
+     0.2747,
+     0.2346,
+     0.1746
+    ],
+    [
+     0.1559,
+     0.1329,
+     0.1046
+    ],
+    [
+     0.0782,
+     0.0685,
+     0.0561
+    ]
+   ],
+   "bgRGB": [
+    0.8902,
+    0.8667,
+    0.8235
+   ],
+   "floorLin": [
+    0.624,
+    0.5647,
+    0.4678
+   ]
+  },
+  {
+   "id": "smoke-pane",
+   "name": "Smoke Pane",
+   "collection": true,
+   "palette": [
+    "#0d0d0f",
+    "#1d1e21",
+    "#4a4c50",
+    "#9a9ca0"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Smoked Glass",
+      "Resin, Smoke"
+     ]
+    },
+    "accent": {
+     "m": [
+      "Glossy Black",
+      "Vitric Lustrous Resin Black",
+      "Lacquer Gloss Black"
+     ]
+    },
+    "trim": {
+     "m": [
+      "Chrome Mirrored",
+      "Black Chrome"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Rubber Black",
+      "Soft-Touch Matte"
+     ],
+     "c": [
+      1,
+      2
+     ]
+    }
+   },
+   "env": {
+    "slug": "tubes",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -125,
+     "el": 22,
+     "dist": 2,
+     "radius": 0.18,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.7
+    },
+    {
+     "az": 125,
+     "el": 22,
+     "dist": 2,
+     "radius": 0.18,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.5
+    },
+    {
+     "az": 0,
+     "el": 70,
+     "dist": 2.4,
+     "radius": 0.8,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.05
+    }
+   ],
+   "envDim": 0.15,
+   "style": {
+    "contrast": 1.1,
+    "saturation": 0.85,
+    "vignette": 0.15
+   },
+   "bg": "#0e0e10",
+   "flat": false,
+   "floor": "#141416",
+   "paletteLin": [
+    [
+     0.004,
+     0.004,
+     0.0048
+    ],
+    [
+     0.0123,
+     0.013,
+     0.0152
+    ],
+    [
+     0.0685,
+     0.0723,
+     0.0802
+    ],
+    [
+     0.3231,
+     0.3325,
+     0.3515
+    ]
+   ],
+   "bgRGB": [
+    0.0549,
+    0.0549,
+    0.0627
+   ],
+   "floorLin": [
+    0.007,
+    0.007,
+    0.008
+   ]
+  },
+  {
+   "id": "gray-matter",
+   "name": "Gray Matter",
+   "collection": true,
+   "palette": [
+    "#9c9b97",
+    "#b9b8b3",
+    "#7a7975",
+    "#d9d8d3",
+    "#565553"
+   ],
+   "roles": {
+    "hero": {
+     "m": [
+      "Granite Dark Gray Polished",
+      "Terrazzo Gray",
+      "Bardiglio"
+     ]
+    },
+    "accent": {
+     "m": [
+      "Steel Combed",
+      "Austenitic Combed",
+      "Aluminum Striated"
+     ]
+    },
+    "trim": {
+     "m": [
+      "Gunmetal",
+      "Titanium"
+     ]
+    },
+    "soft": {
+     "m": [
+      "Silicone Gray",
+      "Vulcanate Grained White"
+     ],
+     "c": [
+      2,
+      4
+     ]
+    }
+   },
+   "env": {
+    "slug": "disused-warehouse",
+    "rot": 90,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -70,
+     "el": 30,
+     "dist": 2.4,
+     "radius": 0.5,
+     "color": [
+      1,
+      0.99,
+      0.97
+     ],
+     "intensity": 0.45,
+     "breakup": {
+      "on": true,
+      "kind": "window",
+      "scaleU": 3,
+      "scaleV": 3,
+      "rot": 0,
+      "contrast": 0.8,
+      "softness": 0.35,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": 110,
+     "el": 20,
+     "dist": 2.8,
+     "radius": 0.9,
+     "color": [
+      0.95,
+      0.97,
+      1
+     ],
+     "intensity": 0.08
+    }
+   ],
+   "envDim": 0.3,
+   "style": {
+    "wb": 6400,
+    "contrast": 1.06,
+    "saturation": 0.8
+   },
+   "bg": "#a9a8a4",
+   "flat": false,
+   "floor": "#8f8e8a",
+   "paletteLin": [
+    [
+     0.3325,
+     0.3278,
+     0.3095
+    ],
+    [
+     0.4851,
+     0.4793,
+     0.4508
+    ],
+    [
+     0.1946,
+     0.1912,
+     0.1779
+    ],
+    [
+     0.6939,
+     0.6867,
+     0.6514
+    ],
+    [
+     0.0931,
+     0.0908,
+     0.0865
+    ]
+   ],
+   "bgRGB": [
+    0.6627,
+    0.6588,
+    0.6431
+   ],
+   "floorLin": [
+    0.2747,
+    0.2705,
+    0.2542
+   ]
+  }
+ ]
+}

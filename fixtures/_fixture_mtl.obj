@@ -1,0 +1,50 @@
+# three boxes, one material each
+mtllib _fixture_mtl.mtl
+o shell
+usemtl White_ABS
+v 0 0 0
+v 10 0 0
+v 10 10 0
+v 0 10 0
+v 0 0 10
+v 10 0 10
+v 10 10 10
+v 0 10 10
+f 1 4 3 2
+f 5 6 7 8
+f 1 2 6 5
+f 2 3 7 6
+f 3 4 8 7
+f 4 1 5 8
+o lens
+usemtl Clear
+v 15 0 0
+v 25 0 0
+v 25 10 0
+v 15 10 0
+v 15 0 10
+v 25 0 10
+v 25 10 10
+v 15 10 10
+f 9 12 11 10
+f 13 14 15 16
+f 9 10 14 13
+f 10 11 15 14
+f 11 12 16 15
+f 12 9 13 16
+o trim
+usemtl Odd Teal
+v 30 0 0
+v 40 0 0
+v 40 10 0
+v 30 10 0
+v 30 0 10
+v 40 0 10
+v 40 10 10
+v 30 10 10
+f 17 20 19 18
+f 21 22 23 24
+f 17 18 22 21
+f 18 19 23 22
+f 19 20 24 23
+f 20 17 21 24

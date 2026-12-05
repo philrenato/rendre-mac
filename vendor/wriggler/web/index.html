@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wriggler</title>
+<meta name="description" content="Read a form, say what moves and how it feels, play soft motions, send a rigged GLB to Rendre.">
+<meta name="theme-color" content="#25124f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2325124f'/%3E%3Cpath d='M4 17c4-10 7-10 10 0s6 10 14 0' fill='none' stroke='%23ff3e8a' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="vendor/font/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+<link rel="stylesheet" href="src/app/app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="wriggler-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="src/workson.js" data-app="Wriggler" data-needs="webgl"></script>
+<script src="src/app/pwa.js" defer></script>
+</head>
+<body>
+<aside class="rail panel" id="rail" aria-label="Wriggler steps">
+  <div class="lockup">
+    <h1 class="brand" aria-label="Wriggler"><span class="w">W</span><span class="rig">rig</span><span class="gler">gler</span></h1>
+    <span class="ver" id="ver" title="Wriggler version">w00000-008</span>
+  </div>
+  <div class="tools">
+    <button class="disc" id="undoBtn" aria-label="Undo" aria-disabled="true" title="Undo"></button>
+    <button class="disc" id="redoBtn" aria-label="Redo" aria-disabled="true" title="Redo"></button>
+    <button class="disc" id="helpBtn" aria-pressed="false" aria-label="Help" title="Help for the current step (the ? key)">?</button>
+  </div>
+  <div class="linkcard" id="linkCard" hidden>
+    <span class="linkpill" id="linkPill" hidden role="status"></span>
+    <button class="btn primary" id="linkBack" title="Send the rigged parts back to Rendre now">Back to Rendre</button>
+    <p class="linkack" id="linkAck" role="status"></p>
+  </div>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <nav class="steps" id="steps" aria-label="Steps"></nav>
+  <div class="railfoot">
+    <button class="rowbtn" id="tourBtn" title="Play a short guided demo on the sample spatula"></button>
+  </div>
+</aside>
+<main class="stage" id="stage" aria-label="Model view">
+  <canvas id="view" tabindex="0" aria-label="3D view of the model" title="Drag to turn the view, scroll to zoom"></canvas>
+  <div class="labels" id="labels"></div>
+  <div class="nav" id="nav" role="group" aria-label="View"></div>
+  <div class="empty" id="empty" hidden></div>
+  <div class="stagefoot">
+    <p class="hint" id="hint" role="status"></p>
+    <section class="strip" id="strip" aria-label="Clips"></section>
+  </div>
+  <div class="tour" id="tour" role="status" hidden>
+    <span class="brand small" aria-hidden="true"><span class="w">W</span><span class="rig">rig</span><span class="gler">gler</span></span><span class="count" id="tourCount"></span><span class="say" id="tourSay"></span>
+    <button class="btn small" id="tourPause" title="Hold the tour here">Pause</button>
+    <button class="btn small" id="tourNext" title="Skip the wait on this beat">Next</button>
+    <button class="btn small" id="tourStop" title="End the tour and put your scene back">Stop</button>
+  </div>
+  <div class="busy" id="busy" hidden><span class="chip"><i></i><span id="busyText">Working</span></span></div>
+</main>
+<aside class="inspector panel" id="inspector" aria-label="Step controls">
+  <header class="ihead">
+    <span class="ttl"><span class="step-no" id="iStep"></span><strong id="iTitle"></strong></span>
+    <button class="disc" id="inspHide" aria-label="Hide the step controls" title="Hide this card to widen the view"></button>
+  </header>
+  <div class="ibody" id="panel"></div>
+  <footer class="iact" id="act"></footer>
+</aside>
+<button class="edgetab" id="inspShow" hidden title="Show the step controls again">inspector</button>
+<script type="module" src="src/app/main.js"></script>
+</body>
+</html>

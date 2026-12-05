@@ -1,0 +1,4253 @@
+{
+ "source": {
+  "file": "rendre.html",
+  "bytes": 3417907
+ },
+ "count": 35,
+ "recipeCount": 29,
+ "environments": [
+  {
+   "slug": "studio",
+   "name": "Rendre Studio",
+   "rot": 0,
+   "intensity": 1,
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.014
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -40,
+      "elevation": 28,
+      "sizeU": 26,
+      "sizeV": 18,
+      "intensity": 10.5,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1,
+      "name": "Key"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 55,
+      "elevation": 18,
+      "sizeU": 18,
+      "sizeV": 13,
+      "intensity": 3.6,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.28,
+      "falloff": 1,
+      "name": "Fill"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 175,
+      "elevation": 34,
+      "sizeU": 12,
+      "sizeV": 22,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1,
+      "name": "Rim"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 8,
+      "elevation": 75,
+      "sizeU": 50,
+      "sizeV": 15,
+      "intensity": 4,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.35,
+      "falloff": 1,
+      "name": "Overhead"
+     }
+    ]
+   }
+  },
+  {
+   "slug": "blank",
+   "name": "Blank",
+   "rot": 0,
+   "intensity": 1
+  },
+  {
+   "slug": "annulus-low-contrast",
+   "name": "Annulus, Low Contrast",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/annulus-low-contrast.hdr",
+   "thumb": "env/thumbs/annulus-low-contrast.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "gray",
+     "lvl": 0.05
+    },
+    "strobes": [
+     {
+      "kind": "ring",
+      "azimuth": -25,
+      "elevation": 12,
+      "sizeU": 24,
+      "sizeV": 7,
+      "intensity": 3.2,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "backwash-cinnabar",
+   "name": "Backwash, Cinnabar",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/backwash-cinnabar.hdr",
+   "thumb": "env/thumbs/backwash-cinnabar.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.006
+    },
+    "strobes": [
+     {
+      "kind": "wash",
+      "azimuth": 180,
+      "elevation": 10,
+      "sizeU": 95,
+      "sizeV": 45,
+      "intensity": 2.6,
+      "color": [
+       1,
+       0.22,
+       0.1
+      ],
+      "edgeSoftness": 0.35,
+      "falloff": 1
+     },
+     {
+      "kind": "wash",
+      "azimuth": 180,
+      "elevation": 10,
+      "sizeU": 50,
+      "sizeV": 30,
+      "intensity": 1.8,
+      "color": [
+       1,
+       0.22,
+       0.1
+      ],
+      "edgeSoftness": 0.35,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -38,
+      "elevation": 30,
+      "sizeU": 20,
+      "sizeV": 14,
+      "intensity": 5.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "backwash-sodium",
+   "name": "Backwash, Sodium",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/backwash-sodium.hdr",
+   "thumb": "env/thumbs/backwash-sodium.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.006
+    },
+    "strobes": [
+     {
+      "kind": "wash",
+      "azimuth": 180,
+      "elevation": 10,
+      "sizeU": 95,
+      "sizeV": 45,
+      "intensity": 2.6,
+      "color": [
+       1,
+       0.72,
+       0.18
+      ],
+      "edgeSoftness": 0.35,
+      "falloff": 1
+     },
+     {
+      "kind": "wash",
+      "azimuth": 180,
+      "elevation": 10,
+      "sizeU": 50,
+      "sizeV": 30,
+      "intensity": 1.8,
+      "color": [
+       1,
+       0.72,
+       0.18
+      ],
+      "edgeSoftness": 0.35,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -38,
+      "elevation": 30,
+      "sizeU": 20,
+      "sizeV": 14,
+      "intensity": 5.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "backwash-three-pinholes",
+   "name": "Backwash, Three Pinholes",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/backwash-three-pinholes.hdr",
+   "thumb": "env/thumbs/backwash-three-pinholes.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.006
+    },
+    "strobes": [
+     {
+      "kind": "wash",
+      "azimuth": 180,
+      "elevation": 10,
+      "sizeU": 95,
+      "sizeV": 45,
+      "intensity": 2.6,
+      "color": [
+       0.9,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.35,
+      "falloff": 1
+     },
+     {
+      "kind": "wash",
+      "azimuth": 180,
+      "elevation": 10,
+      "sizeU": 50,
+      "sizeV": 30,
+      "intensity": 1.8,
+      "color": [
+       0.9,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.35,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -38,
+      "elevation": 30,
+      "sizeU": 20,
+      "sizeV": 14,
+      "intensity": 5.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "disc",
+      "azimuth": -60,
+      "elevation": 18,
+      "sizeU": 2.2,
+      "sizeV": 2.2,
+      "intensity": 26,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "disc",
+      "azimuth": -5,
+      "elevation": 40,
+      "sizeU": 2.2,
+      "sizeV": 2.2,
+      "intensity": 26,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "disc",
+      "azimuth": 50,
+      "elevation": 18,
+      "sizeU": 2.2,
+      "sizeV": 2.2,
+      "intensity": 26,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "backwash-tyrian",
+   "name": "Backwash, Tyrian",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/backwash-tyrian.hdr",
+   "thumb": "env/thumbs/backwash-tyrian.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.006
+    },
+    "strobes": [
+     {
+      "kind": "wash",
+      "azimuth": 180,
+      "elevation": 10,
+      "sizeU": 95,
+      "sizeV": 45,
+      "intensity": 2.6,
+      "color": [
+       0.62,
+       0.12,
+       0.72
+      ],
+      "edgeSoftness": 0.35,
+      "falloff": 1
+     },
+     {
+      "kind": "wash",
+      "azimuth": 180,
+      "elevation": 10,
+      "sizeU": 50,
+      "sizeV": 30,
+      "intensity": 1.8,
+      "color": [
+       0.62,
+       0.12,
+       0.72
+      ],
+      "edgeSoftness": 0.35,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -38,
+      "elevation": 30,
+      "sizeU": 20,
+      "sizeV": 14,
+      "intensity": 5.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "backwash-verdigris",
+   "name": "Backwash, Verdigris",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/backwash-verdigris.hdr",
+   "thumb": "env/thumbs/backwash-verdigris.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.006
+    },
+    "strobes": [
+     {
+      "kind": "wash",
+      "azimuth": 180,
+      "elevation": 10,
+      "sizeU": 95,
+      "sizeV": 45,
+      "intensity": 2.6,
+      "color": [
+       0.16,
+       0.85,
+       0.62
+      ],
+      "edgeSoftness": 0.35,
+      "falloff": 1
+     },
+     {
+      "kind": "wash",
+      "azimuth": 180,
+      "elevation": 10,
+      "sizeU": 50,
+      "sizeV": 30,
+      "intensity": 1.8,
+      "color": [
+       0.16,
+       0.85,
+       0.62
+      ],
+      "edgeSoftness": 0.35,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -38,
+      "elevation": 30,
+      "sizeU": 20,
+      "sizeV": 14,
+      "intensity": 5.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "ballroom",
+   "name": "Ballroom",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/ballroom.hdr",
+   "thumb": "env/thumbs/ballroom.jpg"
+  },
+  {
+   "slug": "cage-room",
+   "name": "Cage Room",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/cage-room.hdr",
+   "thumb": "env/thumbs/cage-room.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.02
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": 0,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 30,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 60,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 90,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 120,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 150,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 180,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 210,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 240,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 270,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 300,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 330,
+      "elevation": 0,
+      "sizeU": 1.1,
+      "sizeV": 52,
+      "intensity": 5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "ring",
+      "azimuth": 0,
+      "elevation": 90,
+      "sizeU": 118,
+      "sizeV": 1.6,
+      "intensity": 3.2,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "ring",
+      "azimuth": 0,
+      "elevation": 90,
+      "sizeU": 68,
+      "sizeV": 1.6,
+      "intensity": 3.2,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "ring",
+      "azimuth": 0,
+      "elevation": 90,
+      "sizeU": 32,
+      "sizeV": 1.6,
+      "intensity": 3.2,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "coved",
+   "name": "Coved",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/coved.hdr",
+   "thumb": "env/thumbs/coved.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "gray",
+     "lvl": 0.1
+    },
+    "strobes": [
+     {
+      "kind": "ring",
+      "azimuth": 0,
+      "elevation": 90,
+      "sizeU": 90,
+      "sizeV": 50,
+      "intensity": 1.7,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -30,
+      "elevation": 42,
+      "sizeU": 40,
+      "sizeV": 22,
+      "intensity": 3.4,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "disused-warehouse",
+   "name": "Disused Warehouse",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/disused-warehouse.hdr",
+   "thumb": "env/thumbs/disused-warehouse.jpg"
+  },
+  {
+   "slug": "empty-cell",
+   "name": "Empty Cell",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/empty-cell.hdr",
+   "thumb": "env/thumbs/empty-cell.jpg"
+  },
+  {
+   "slug": "five-light-studio",
+   "name": "Five-Light Studio",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/five-light-studio.hdr",
+   "thumb": "env/thumbs/five-light-studio.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.012
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -40,
+      "elevation": 30,
+      "sizeU": 17,
+      "sizeV": 13,
+      "intensity": 9.5,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 60,
+      "elevation": 22,
+      "sizeU": 17,
+      "sizeV": 13,
+      "intensity": 4.2,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 165,
+      "elevation": 38,
+      "sizeU": 17,
+      "sizeV": 13,
+      "intensity": 5.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -130,
+      "elevation": 26,
+      "sizeU": 17,
+      "sizeV": 13,
+      "intensity": 3,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 5,
+      "elevation": 60,
+      "sizeU": 17,
+      "sizeV": 13,
+      "intensity": 6.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "floorlight-screen",
+   "name": "Floorlight, Screen",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/floorlight-screen.hdr",
+   "thumb": "env/thumbs/floorlight-screen.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.008
+    },
+    "strobes": [
+     {
+      "kind": "disc",
+      "azimuth": 0,
+      "elevation": -90,
+      "sizeU": 68,
+      "sizeV": 68,
+      "intensity": 7,
+      "color": [
+       0.96,
+       1,
+       1.08
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 150,
+      "elevation": 35,
+      "sizeU": 14,
+      "sizeV": 10,
+      "intensity": 2.6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "four-light-studio",
+   "name": "Four-Light Studio",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/four-light-studio.hdr",
+   "thumb": "env/thumbs/four-light-studio.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.012
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -40,
+      "elevation": 30,
+      "sizeU": 18,
+      "sizeV": 13,
+      "intensity": 9.5,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 60,
+      "elevation": 22,
+      "sizeU": 18,
+      "sizeV": 13,
+      "intensity": 4.2,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 165,
+      "elevation": 38,
+      "sizeU": 18,
+      "sizeV": 13,
+      "intensity": 5.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -130,
+      "elevation": 26,
+      "sizeU": 18,
+      "sizeV": 13,
+      "intensity": 3,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "four-square-mirrored",
+   "name": "Four-Square, Mirrored",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/four-square-mirrored.hdr",
+   "thumb": "env/thumbs/four-square-mirrored.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.012
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -45,
+      "elevation": 26,
+      "sizeU": 13,
+      "sizeV": 13,
+      "intensity": 7,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 45,
+      "elevation": 26,
+      "sizeU": 13,
+      "sizeV": 13,
+      "intensity": 7,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 135,
+      "elevation": 26,
+      "sizeU": 13,
+      "sizeV": 13,
+      "intensity": 7,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -135,
+      "elevation": 26,
+      "sizeU": 13,
+      "sizeV": 13,
+      "intensity": 7,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "full-wash-tyrian",
+   "name": "Full Wash, Tyrian",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/full-wash-tyrian.hdr",
+   "thumb": "env/thumbs/full-wash-tyrian.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.004
+    },
+    "strobes": [
+     {
+      "kind": "ring",
+      "azimuth": 0,
+      "elevation": 90,
+      "sizeU": 0,
+      "sizeV": 180,
+      "intensity": 2.4,
+      "color": [
+       0.62,
+       0.12,
+       0.72
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -35,
+      "elevation": 30,
+      "sizeU": 18,
+      "sizeV": 13,
+      "intensity": 4.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "low-contrast",
+   "name": "Low Contrast",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/low-contrast.hdr",
+   "thumb": "env/thumbs/low-contrast.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "gray",
+     "lvl": 0.16
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -30,
+      "elevation": 35,
+      "sizeU": 34,
+      "sizeV": 24,
+      "intensity": 1.7,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.55,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 150,
+      "elevation": 25,
+      "sizeU": 28,
+      "sizeV": 20,
+      "intensity": 1.1,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.55,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "paneled",
+   "name": "Paneled",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/paneled.hdr",
+   "thumb": "env/thumbs/paneled.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.015
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -75,
+      "elevation": 22,
+      "sizeU": 9,
+      "sizeV": 12,
+      "intensity": 5.2,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -45,
+      "elevation": 38,
+      "sizeU": 9,
+      "sizeV": 12,
+      "intensity": 5.2,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -15,
+      "elevation": 22,
+      "sizeU": 9,
+      "sizeV": 12,
+      "intensity": 5.2,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 15,
+      "elevation": 38,
+      "sizeU": 9,
+      "sizeV": 12,
+      "intensity": 5.2,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 45,
+      "elevation": 22,
+      "sizeU": 9,
+      "sizeV": 12,
+      "intensity": 5.2,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 75,
+      "elevation": 38,
+      "sizeU": 9,
+      "sizeV": 12,
+      "intensity": 5.2,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "photo-studio-sienna",
+   "name": "Photo Studio, Sienna",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/photo-studio-sienna.hdr",
+   "thumb": "env/thumbs/photo-studio-sienna.jpg"
+  },
+  {
+   "slug": "plush-gray",
+   "name": "Plush Gray",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/plush-gray.hdr",
+   "thumb": "env/thumbs/plush-gray.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "gray",
+     "lvl": 0.12
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -25,
+      "elevation": 55,
+      "sizeU": 55,
+      "sizeV": 30,
+      "intensity": 2.1,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.6,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "rendre-studio",
+   "name": "Rendre Studio, Bright",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/rendre-studio.hdr",
+   "thumb": "env/thumbs/rendre-studio.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.012
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -40,
+      "elevation": 28,
+      "sizeU": 26,
+      "sizeV": 18,
+      "intensity": 11,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1,
+      "name": "Key"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 55,
+      "elevation": 18,
+      "sizeU": 18,
+      "sizeV": 13,
+      "intensity": 3.5,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.28,
+      "falloff": 1,
+      "name": "Fill"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 175,
+      "elevation": 34,
+      "sizeU": 12,
+      "sizeV": 22,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1,
+      "name": "Rim"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 10,
+      "elevation": 78,
+      "sizeU": 55,
+      "sizeV": 16,
+      "intensity": 4.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.3,
+      "falloff": 1,
+      "name": "Overhead"
+     }
+    ]
+   }
+  },
+  {
+   "slug": "rimlit-three-point",
+   "name": "Rimlit, Three-Point",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/rimlit-three-point.hdr",
+   "thumb": "env/thumbs/rimlit-three-point.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.006
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -40,
+      "elevation": 28,
+      "sizeU": 26,
+      "sizeV": 18,
+      "intensity": 8,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1,
+      "name": "Key"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 55,
+      "elevation": 18,
+      "sizeU": 18,
+      "sizeV": 13,
+      "intensity": 2.6,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.28,
+      "falloff": 1,
+      "name": "Fill"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 175,
+      "elevation": 34,
+      "sizeU": 12,
+      "sizeV": 22,
+      "intensity": 2,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1,
+      "name": "Rim"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 172,
+      "elevation": 8,
+      "sizeU": 2.6,
+      "sizeV": 34,
+      "intensity": 22,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.3,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -168,
+      "elevation": 6,
+      "sizeU": 2.6,
+      "sizeV": 30,
+      "intensity": 14,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.3,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "snow-wood",
+   "name": "Snow Wood",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/snow-wood.hdr",
+   "thumb": "env/thumbs/snow-wood.jpg"
+  },
+  {
+   "slug": "soft-back",
+   "name": "Soft Back",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/soft-back.hdr",
+   "thumb": "env/thumbs/soft-back.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.008
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": 180,
+      "elevation": 18,
+      "sizeU": 44,
+      "sizeV": 30,
+      "intensity": 6.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -30,
+      "elevation": 24,
+      "sizeU": 12,
+      "sizeV": 9,
+      "intensity": 2.2,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "soft-light",
+   "name": "Soft Light",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/soft-light.hdr",
+   "thumb": "env/thumbs/soft-light.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.02
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -35,
+      "elevation": 38,
+      "sizeU": 48,
+      "sizeV": 34,
+      "intensity": 5,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.62,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "studio-panel",
+   "name": "Studio, Panel",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/studio-panel.hdr",
+   "thumb": "env/thumbs/studio-panel.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.012
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -32,
+      "elevation": 26,
+      "sizeU": 30,
+      "sizeV": 20,
+      "intensity": 9,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.14,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "three-light-studio",
+   "name": "Three-Light Studio",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/three-light-studio.hdr",
+   "thumb": "env/thumbs/three-light-studio.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.012
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -40,
+      "elevation": 30,
+      "sizeU": 19,
+      "sizeV": 14,
+      "intensity": 9.5,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 60,
+      "elevation": 22,
+      "sizeU": 19,
+      "sizeV": 14,
+      "intensity": 4.2,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 165,
+      "elevation": 38,
+      "sizeU": 19,
+      "sizeV": 14,
+      "intensity": 5.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "three-point-high-contrast",
+   "name": "Three-Point, High Contrast",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/three-point-high-contrast.hdr",
+   "thumb": "env/thumbs/three-point-high-contrast.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.003
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -40,
+      "elevation": 28,
+      "sizeU": 26,
+      "sizeV": 18,
+      "intensity": 14,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.08,
+      "falloff": 1,
+      "name": "Key"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 55,
+      "elevation": 18,
+      "sizeU": 18,
+      "sizeV": 13,
+      "intensity": 2.2,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1,
+      "name": "Fill"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 175,
+      "elevation": 34,
+      "sizeU": 12,
+      "sizeV": 22,
+      "intensity": 8,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.08,
+      "falloff": 1,
+      "name": "Rim"
+     }
+    ]
+   }
+  },
+  {
+   "slug": "three-point-two-pinholes",
+   "name": "Three-Point, Two Pinholes",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/three-point-two-pinholes.hdr",
+   "thumb": "env/thumbs/three-point-two-pinholes.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.012
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -40,
+      "elevation": 28,
+      "sizeU": 26,
+      "sizeV": 18,
+      "intensity": 11,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1,
+      "name": "Key"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 55,
+      "elevation": 18,
+      "sizeU": 18,
+      "sizeV": 13,
+      "intensity": 3.5,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.28,
+      "falloff": 1,
+      "name": "Fill"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 175,
+      "elevation": 34,
+      "sizeU": 12,
+      "sizeV": 22,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1,
+      "name": "Rim"
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 10,
+      "elevation": 78,
+      "sizeU": 55,
+      "sizeV": 16,
+      "intensity": 4.5,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.3,
+      "falloff": 1,
+      "name": "Overhead"
+     },
+     {
+      "kind": "disc",
+      "azimuth": -95,
+      "elevation": 35,
+      "sizeU": 1.8,
+      "sizeV": 1.8,
+      "intensity": 34,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     },
+     {
+      "kind": "disc",
+      "azimuth": 120,
+      "elevation": 50,
+      "sizeU": 1.8,
+      "sizeV": 1.8,
+      "intensity": 30,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "top-and-bottom-center-pinhole",
+   "name": "Top-and-Bottom, Center Pinhole",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/top-and-bottom-center-pinhole.hdr",
+   "thumb": "env/thumbs/top-and-bottom-center-pinhole.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.006
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": 0,
+      "elevation": 72,
+      "sizeU": 60,
+      "sizeV": 18,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.4,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 0,
+      "elevation": -66,
+      "sizeU": 60,
+      "sizeV": 16,
+      "intensity": 4,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.4,
+      "falloff": 1
+     },
+     {
+      "kind": "disc",
+      "azimuth": 180,
+      "elevation": 4,
+      "sizeU": 2.4,
+      "sizeV": 2.4,
+      "intensity": 30,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "tubes",
+   "name": "Tubes",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/tubes.hdr",
+   "thumb": "env/thumbs/tubes.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.008
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -70,
+      "elevation": 18,
+      "sizeU": 1.6,
+      "sizeV": 38,
+      "intensity": 9,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -25,
+      "elevation": 32,
+      "sizeU": 1.6,
+      "sizeV": 38,
+      "intensity": 9,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 20,
+      "elevation": 46,
+      "sizeU": 1.6,
+      "sizeV": 38,
+      "intensity": 9,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 70,
+      "elevation": 18,
+      "sizeU": 1.6,
+      "sizeV": 38,
+      "intensity": 9,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 160,
+      "elevation": 32,
+      "sizeU": 1.6,
+      "sizeV": 38,
+      "intensity": 9,
+      "color": [
+       0.82,
+       0.9,
+       1
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -150,
+      "elevation": 46,
+      "sizeU": 1.6,
+      "sizeV": 38,
+      "intensity": 9,
+      "color": [
+       1,
+       0.93,
+       0.82
+      ],
+      "edgeSoftness": 0.5,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "underlit-square",
+   "name": "Underlit, Square",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/underlit-square.hdr",
+   "thumb": "env/thumbs/underlit-square.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.006
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -10,
+      "elevation": -52,
+      "sizeU": 26,
+      "sizeV": 20,
+      "intensity": 8,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.16,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 168,
+      "elevation": 30,
+      "sizeU": 12,
+      "sizeV": 9,
+      "intensity": 2,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.18,
+      "falloff": 1
+     }
+    ]
+   }
+  },
+  {
+   "slug": "vertical-bands",
+   "name": "Vertical Bands",
+   "rot": 0,
+   "intensity": 1,
+   "file": "env/vertical-bands.hdr",
+   "thumb": "env/thumbs/vertical-bands.jpg",
+   "recipe": {
+    "ambient": {
+     "kind": "bay",
+     "lvl": 0.008
+    },
+    "strobes": [
+     {
+      "kind": "softbox",
+      "azimuth": -172,
+      "elevation": 14,
+      "sizeU": 3.2,
+      "sizeV": 42,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.45,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -136,
+      "elevation": 14,
+      "sizeU": 3.2,
+      "sizeV": 42,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.45,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -100,
+      "elevation": 14,
+      "sizeU": 3.2,
+      "sizeV": 42,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.45,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -64,
+      "elevation": 14,
+      "sizeU": 3.2,
+      "sizeV": 42,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.45,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": -28,
+      "elevation": 14,
+      "sizeU": 3.2,
+      "sizeV": 42,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.45,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 8,
+      "elevation": 14,
+      "sizeU": 3.2,
+      "sizeV": 42,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.45,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 44,
+      "elevation": 14,
+      "sizeU": 3.2,
+      "sizeV": 42,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.45,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 80,
+      "elevation": 14,
+      "sizeU": 3.2,
+      "sizeV": 42,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.45,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 116,
+      "elevation": 14,
+      "sizeU": 3.2,
+      "sizeV": 42,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.45,
+      "falloff": 1
+     },
+     {
+      "kind": "softbox",
+      "azimuth": 152,
+      "elevation": 14,
+      "sizeU": 3.2,
+      "sizeV": 42,
+      "intensity": 6,
+      "color": [
+       1,
+       1,
+       1
+      ],
+      "edgeSoftness": 0.45,
+      "falloff": 1
+     }
+    ]
+   }
+  }
+ ],
+ "recipes": {
+  "studio": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.014
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -40,
+     "elevation": 28,
+     "sizeU": 26,
+     "sizeV": 18,
+     "intensity": 10.5,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1,
+     "name": "Key"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 55,
+     "elevation": 18,
+     "sizeU": 18,
+     "sizeV": 13,
+     "intensity": 3.6,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.28,
+     "falloff": 1,
+     "name": "Fill"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 175,
+     "elevation": 34,
+     "sizeU": 12,
+     "sizeV": 22,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1,
+     "name": "Rim"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 8,
+     "elevation": 75,
+     "sizeU": 50,
+     "sizeV": 15,
+     "intensity": 4,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.35,
+     "falloff": 1,
+     "name": "Overhead"
+    }
+   ]
+  },
+  "rendre-studio": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.012
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -40,
+     "elevation": 28,
+     "sizeU": 26,
+     "sizeV": 18,
+     "intensity": 11,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1,
+     "name": "Key"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 55,
+     "elevation": 18,
+     "sizeU": 18,
+     "sizeV": 13,
+     "intensity": 3.5,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.28,
+     "falloff": 1,
+     "name": "Fill"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 175,
+     "elevation": 34,
+     "sizeU": 12,
+     "sizeV": 22,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1,
+     "name": "Rim"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 10,
+     "elevation": 78,
+     "sizeU": 55,
+     "sizeV": 16,
+     "intensity": 4.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.3,
+     "falloff": 1,
+     "name": "Overhead"
+    }
+   ]
+  },
+  "annulus-low-contrast": {
+   "ambient": {
+    "kind": "gray",
+    "lvl": 0.05
+   },
+   "strobes": [
+    {
+     "kind": "ring",
+     "azimuth": -25,
+     "elevation": 12,
+     "sizeU": 24,
+     "sizeV": 7,
+     "intensity": 3.2,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "backwash-cinnabar": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.006
+   },
+   "strobes": [
+    {
+     "kind": "wash",
+     "azimuth": 180,
+     "elevation": 10,
+     "sizeU": 95,
+     "sizeV": 45,
+     "intensity": 2.6,
+     "color": [
+      1,
+      0.22,
+      0.1
+     ],
+     "edgeSoftness": 0.35,
+     "falloff": 1
+    },
+    {
+     "kind": "wash",
+     "azimuth": 180,
+     "elevation": 10,
+     "sizeU": 50,
+     "sizeV": 30,
+     "intensity": 1.8,
+     "color": [
+      1,
+      0.22,
+      0.1
+     ],
+     "edgeSoftness": 0.35,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -38,
+     "elevation": 30,
+     "sizeU": 20,
+     "sizeV": 14,
+     "intensity": 5.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "backwash-sodium": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.006
+   },
+   "strobes": [
+    {
+     "kind": "wash",
+     "azimuth": 180,
+     "elevation": 10,
+     "sizeU": 95,
+     "sizeV": 45,
+     "intensity": 2.6,
+     "color": [
+      1,
+      0.72,
+      0.18
+     ],
+     "edgeSoftness": 0.35,
+     "falloff": 1
+    },
+    {
+     "kind": "wash",
+     "azimuth": 180,
+     "elevation": 10,
+     "sizeU": 50,
+     "sizeV": 30,
+     "intensity": 1.8,
+     "color": [
+      1,
+      0.72,
+      0.18
+     ],
+     "edgeSoftness": 0.35,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -38,
+     "elevation": 30,
+     "sizeU": 20,
+     "sizeV": 14,
+     "intensity": 5.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "backwash-tyrian": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.006
+   },
+   "strobes": [
+    {
+     "kind": "wash",
+     "azimuth": 180,
+     "elevation": 10,
+     "sizeU": 95,
+     "sizeV": 45,
+     "intensity": 2.6,
+     "color": [
+      0.62,
+      0.12,
+      0.72
+     ],
+     "edgeSoftness": 0.35,
+     "falloff": 1
+    },
+    {
+     "kind": "wash",
+     "azimuth": 180,
+     "elevation": 10,
+     "sizeU": 50,
+     "sizeV": 30,
+     "intensity": 1.8,
+     "color": [
+      0.62,
+      0.12,
+      0.72
+     ],
+     "edgeSoftness": 0.35,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -38,
+     "elevation": 30,
+     "sizeU": 20,
+     "sizeV": 14,
+     "intensity": 5.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "backwash-verdigris": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.006
+   },
+   "strobes": [
+    {
+     "kind": "wash",
+     "azimuth": 180,
+     "elevation": 10,
+     "sizeU": 95,
+     "sizeV": 45,
+     "intensity": 2.6,
+     "color": [
+      0.16,
+      0.85,
+      0.62
+     ],
+     "edgeSoftness": 0.35,
+     "falloff": 1
+    },
+    {
+     "kind": "wash",
+     "azimuth": 180,
+     "elevation": 10,
+     "sizeU": 50,
+     "sizeV": 30,
+     "intensity": 1.8,
+     "color": [
+      0.16,
+      0.85,
+      0.62
+     ],
+     "edgeSoftness": 0.35,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -38,
+     "elevation": 30,
+     "sizeU": 20,
+     "sizeV": 14,
+     "intensity": 5.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "backwash-three-pinholes": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.006
+   },
+   "strobes": [
+    {
+     "kind": "wash",
+     "azimuth": 180,
+     "elevation": 10,
+     "sizeU": 95,
+     "sizeV": 45,
+     "intensity": 2.6,
+     "color": [
+      0.9,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.35,
+     "falloff": 1
+    },
+    {
+     "kind": "wash",
+     "azimuth": 180,
+     "elevation": 10,
+     "sizeU": 50,
+     "sizeV": 30,
+     "intensity": 1.8,
+     "color": [
+      0.9,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.35,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -38,
+     "elevation": 30,
+     "sizeU": 20,
+     "sizeV": 14,
+     "intensity": 5.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "disc",
+     "azimuth": -60,
+     "elevation": 18,
+     "sizeU": 2.2,
+     "sizeV": 2.2,
+     "intensity": 26,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "disc",
+     "azimuth": -5,
+     "elevation": 40,
+     "sizeU": 2.2,
+     "sizeV": 2.2,
+     "intensity": 26,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "disc",
+     "azimuth": 50,
+     "elevation": 18,
+     "sizeU": 2.2,
+     "sizeV": 2.2,
+     "intensity": 26,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "cage-room": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.02
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": 0,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 30,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 60,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 90,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 120,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 150,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 180,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 210,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 240,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 270,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 300,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 330,
+     "elevation": 0,
+     "sizeU": 1.1,
+     "sizeV": 52,
+     "intensity": 5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "ring",
+     "azimuth": 0,
+     "elevation": 90,
+     "sizeU": 118,
+     "sizeV": 1.6,
+     "intensity": 3.2,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "ring",
+     "azimuth": 0,
+     "elevation": 90,
+     "sizeU": 68,
+     "sizeV": 1.6,
+     "intensity": 3.2,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "ring",
+     "azimuth": 0,
+     "elevation": 90,
+     "sizeU": 32,
+     "sizeV": 1.6,
+     "intensity": 3.2,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "coved": {
+   "ambient": {
+    "kind": "gray",
+    "lvl": 0.1
+   },
+   "strobes": [
+    {
+     "kind": "ring",
+     "azimuth": 0,
+     "elevation": 90,
+     "sizeU": 90,
+     "sizeV": 50,
+     "intensity": 1.7,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -30,
+     "elevation": 42,
+     "sizeU": 40,
+     "sizeV": 22,
+     "intensity": 3.4,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    }
+   ]
+  },
+  "five-light-studio": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.012
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -40,
+     "elevation": 30,
+     "sizeU": 17,
+     "sizeV": 13,
+     "intensity": 9.5,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 60,
+     "elevation": 22,
+     "sizeU": 17,
+     "sizeV": 13,
+     "intensity": 4.2,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 165,
+     "elevation": 38,
+     "sizeU": 17,
+     "sizeV": 13,
+     "intensity": 5.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -130,
+     "elevation": 26,
+     "sizeU": 17,
+     "sizeV": 13,
+     "intensity": 3,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 5,
+     "elevation": 60,
+     "sizeU": 17,
+     "sizeV": 13,
+     "intensity": 6.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "four-light-studio": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.012
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -40,
+     "elevation": 30,
+     "sizeU": 18,
+     "sizeV": 13,
+     "intensity": 9.5,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 60,
+     "elevation": 22,
+     "sizeU": 18,
+     "sizeV": 13,
+     "intensity": 4.2,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 165,
+     "elevation": 38,
+     "sizeU": 18,
+     "sizeV": 13,
+     "intensity": 5.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -130,
+     "elevation": 26,
+     "sizeU": 18,
+     "sizeV": 13,
+     "intensity": 3,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "three-light-studio": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.012
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -40,
+     "elevation": 30,
+     "sizeU": 19,
+     "sizeV": 14,
+     "intensity": 9.5,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 60,
+     "elevation": 22,
+     "sizeU": 19,
+     "sizeV": 14,
+     "intensity": 4.2,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 165,
+     "elevation": 38,
+     "sizeU": 19,
+     "sizeV": 14,
+     "intensity": 5.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "floorlight-screen": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.008
+   },
+   "strobes": [
+    {
+     "kind": "disc",
+     "azimuth": 0,
+     "elevation": -90,
+     "sizeU": 68,
+     "sizeV": 68,
+     "intensity": 7,
+     "color": [
+      0.96,
+      1,
+      1.08
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 150,
+     "elevation": 35,
+     "sizeU": 14,
+     "sizeV": 10,
+     "intensity": 2.6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "four-square-mirrored": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.012
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -45,
+     "elevation": 26,
+     "sizeU": 13,
+     "sizeV": 13,
+     "intensity": 7,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 45,
+     "elevation": 26,
+     "sizeU": 13,
+     "sizeV": 13,
+     "intensity": 7,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 135,
+     "elevation": 26,
+     "sizeU": 13,
+     "sizeV": 13,
+     "intensity": 7,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -135,
+     "elevation": 26,
+     "sizeU": 13,
+     "sizeV": 13,
+     "intensity": 7,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "full-wash-tyrian": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.004
+   },
+   "strobes": [
+    {
+     "kind": "ring",
+     "azimuth": 0,
+     "elevation": 90,
+     "sizeU": 0,
+     "sizeV": 180,
+     "intensity": 2.4,
+     "color": [
+      0.62,
+      0.12,
+      0.72
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -35,
+     "elevation": 30,
+     "sizeU": 18,
+     "sizeV": 13,
+     "intensity": 4.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "low-contrast": {
+   "ambient": {
+    "kind": "gray",
+    "lvl": 0.16
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -30,
+     "elevation": 35,
+     "sizeU": 34,
+     "sizeV": 24,
+     "intensity": 1.7,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.55,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 150,
+     "elevation": 25,
+     "sizeU": 28,
+     "sizeV": 20,
+     "intensity": 1.1,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.55,
+     "falloff": 1
+    }
+   ]
+  },
+  "paneled": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.015
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -75,
+     "elevation": 22,
+     "sizeU": 9,
+     "sizeV": 12,
+     "intensity": 5.2,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -45,
+     "elevation": 38,
+     "sizeU": 9,
+     "sizeV": 12,
+     "intensity": 5.2,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -15,
+     "elevation": 22,
+     "sizeU": 9,
+     "sizeV": 12,
+     "intensity": 5.2,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 15,
+     "elevation": 38,
+     "sizeU": 9,
+     "sizeV": 12,
+     "intensity": 5.2,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 45,
+     "elevation": 22,
+     "sizeU": 9,
+     "sizeV": 12,
+     "intensity": 5.2,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 75,
+     "elevation": 38,
+     "sizeU": 9,
+     "sizeV": 12,
+     "intensity": 5.2,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "plush-gray": {
+   "ambient": {
+    "kind": "gray",
+    "lvl": 0.12
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -25,
+     "elevation": 55,
+     "sizeU": 55,
+     "sizeV": 30,
+     "intensity": 2.1,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.6,
+     "falloff": 1
+    }
+   ]
+  },
+  "rimlit-three-point": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.006
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -40,
+     "elevation": 28,
+     "sizeU": 26,
+     "sizeV": 18,
+     "intensity": 8,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1,
+     "name": "Key"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 55,
+     "elevation": 18,
+     "sizeU": 18,
+     "sizeV": 13,
+     "intensity": 2.6,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.28,
+     "falloff": 1,
+     "name": "Fill"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 175,
+     "elevation": 34,
+     "sizeU": 12,
+     "sizeV": 22,
+     "intensity": 2,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1,
+     "name": "Rim"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 172,
+     "elevation": 8,
+     "sizeU": 2.6,
+     "sizeV": 34,
+     "intensity": 22,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.3,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -168,
+     "elevation": 6,
+     "sizeU": 2.6,
+     "sizeV": 30,
+     "intensity": 14,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.3,
+     "falloff": 1
+    }
+   ]
+  },
+  "soft-back": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.008
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": 180,
+     "elevation": 18,
+     "sizeU": 44,
+     "sizeV": 30,
+     "intensity": 6.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -30,
+     "elevation": 24,
+     "sizeU": 12,
+     "sizeV": 9,
+     "intensity": 2.2,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "soft-light": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.02
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -35,
+     "elevation": 38,
+     "sizeU": 48,
+     "sizeV": 34,
+     "intensity": 5,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.62,
+     "falloff": 1
+    }
+   ]
+  },
+  "studio-panel": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.012
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -32,
+     "elevation": 26,
+     "sizeU": 30,
+     "sizeV": 20,
+     "intensity": 9,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.14,
+     "falloff": 1
+    }
+   ]
+  },
+  "three-point-high-contrast": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.003
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -40,
+     "elevation": 28,
+     "sizeU": 26,
+     "sizeV": 18,
+     "intensity": 14,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.08,
+     "falloff": 1,
+     "name": "Key"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 55,
+     "elevation": 18,
+     "sizeU": 18,
+     "sizeV": 13,
+     "intensity": 2.2,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1,
+     "name": "Fill"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 175,
+     "elevation": 34,
+     "sizeU": 12,
+     "sizeV": 22,
+     "intensity": 8,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.08,
+     "falloff": 1,
+     "name": "Rim"
+    }
+   ]
+  },
+  "three-point-two-pinholes": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.012
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -40,
+     "elevation": 28,
+     "sizeU": 26,
+     "sizeV": 18,
+     "intensity": 11,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1,
+     "name": "Key"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 55,
+     "elevation": 18,
+     "sizeU": 18,
+     "sizeV": 13,
+     "intensity": 3.5,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.28,
+     "falloff": 1,
+     "name": "Fill"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 175,
+     "elevation": 34,
+     "sizeU": 12,
+     "sizeV": 22,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1,
+     "name": "Rim"
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 10,
+     "elevation": 78,
+     "sizeU": 55,
+     "sizeV": 16,
+     "intensity": 4.5,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.3,
+     "falloff": 1,
+     "name": "Overhead"
+    },
+    {
+     "kind": "disc",
+     "azimuth": -95,
+     "elevation": 35,
+     "sizeU": 1.8,
+     "sizeV": 1.8,
+     "intensity": 34,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    },
+    {
+     "kind": "disc",
+     "azimuth": 120,
+     "elevation": 50,
+     "sizeU": 1.8,
+     "sizeV": 1.8,
+     "intensity": 30,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "top-and-bottom-center-pinhole": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.006
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": 0,
+     "elevation": 72,
+     "sizeU": 60,
+     "sizeV": 18,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.4,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 0,
+     "elevation": -66,
+     "sizeU": 60,
+     "sizeV": 16,
+     "intensity": 4,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.4,
+     "falloff": 1
+    },
+    {
+     "kind": "disc",
+     "azimuth": 180,
+     "elevation": 4,
+     "sizeU": 2.4,
+     "sizeV": 2.4,
+     "intensity": 30,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "tubes": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.008
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -70,
+     "elevation": 18,
+     "sizeU": 1.6,
+     "sizeV": 38,
+     "intensity": 9,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -25,
+     "elevation": 32,
+     "sizeU": 1.6,
+     "sizeV": 38,
+     "intensity": 9,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 20,
+     "elevation": 46,
+     "sizeU": 1.6,
+     "sizeV": 38,
+     "intensity": 9,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 70,
+     "elevation": 18,
+     "sizeU": 1.6,
+     "sizeV": 38,
+     "intensity": 9,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 160,
+     "elevation": 32,
+     "sizeU": 1.6,
+     "sizeV": 38,
+     "intensity": 9,
+     "color": [
+      0.82,
+      0.9,
+      1
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -150,
+     "elevation": 46,
+     "sizeU": 1.6,
+     "sizeV": 38,
+     "intensity": 9,
+     "color": [
+      1,
+      0.93,
+      0.82
+     ],
+     "edgeSoftness": 0.5,
+     "falloff": 1
+    }
+   ]
+  },
+  "underlit-square": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.006
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -10,
+     "elevation": -52,
+     "sizeU": 26,
+     "sizeV": 20,
+     "intensity": 8,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.16,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 168,
+     "elevation": 30,
+     "sizeU": 12,
+     "sizeV": 9,
+     "intensity": 2,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.18,
+     "falloff": 1
+    }
+   ]
+  },
+  "vertical-bands": {
+   "ambient": {
+    "kind": "bay",
+    "lvl": 0.008
+   },
+   "strobes": [
+    {
+     "kind": "softbox",
+     "azimuth": -172,
+     "elevation": 14,
+     "sizeU": 3.2,
+     "sizeV": 42,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.45,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -136,
+     "elevation": 14,
+     "sizeU": 3.2,
+     "sizeV": 42,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.45,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -100,
+     "elevation": 14,
+     "sizeU": 3.2,
+     "sizeV": 42,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.45,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -64,
+     "elevation": 14,
+     "sizeU": 3.2,
+     "sizeV": 42,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.45,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": -28,
+     "elevation": 14,
+     "sizeU": 3.2,
+     "sizeV": 42,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.45,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 8,
+     "elevation": 14,
+     "sizeU": 3.2,
+     "sizeV": 42,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.45,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 44,
+     "elevation": 14,
+     "sizeU": 3.2,
+     "sizeV": 42,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.45,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 80,
+     "elevation": 14,
+     "sizeU": 3.2,
+     "sizeV": 42,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.45,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 116,
+     "elevation": 14,
+     "sizeU": 3.2,
+     "sizeV": 42,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.45,
+     "falloff": 1
+    },
+    {
+     "kind": "softbox",
+     "azimuth": 152,
+     "elevation": 14,
+     "sizeU": 3.2,
+     "sizeV": 42,
+     "intensity": 6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "edgeSoftness": 0.45,
+     "falloff": 1
+    }
+   ]
+  }
+ },
+ "provenance": {
+  "cc0": {
+   "fetched": "2026-06-06",
+   "license": "CC0 (Poly Haven)",
+   "entries": [
+    {
+     "slug": "ballroom",
+     "polyhaven_id": "dancing_hall",
+     "name": "Dancing Hall",
+     "authors": {
+      "Sergej Majboroda": "All"
+     },
+     "url": "https://polyhaven.com/a/dancing_hall",
+     "file_url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/dancing_hall_2k.hdr",
+     "license": "CC0",
+     "size_bytes": 6793001
+    },
+    {
+     "slug": "photo-studio-sienna",
+     "polyhaven_id": "brown_photostudio_02",
+     "name": "Brown Photostudio 02",
+     "authors": {
+      "Sergej Majboroda": "All"
+     },
+     "url": "https://polyhaven.com/a/brown_photostudio_02",
+     "file_url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/brown_photostudio_02_2k.hdr",
+     "license": "CC0",
+     "size_bytes": 6492863
+    },
+    {
+     "slug": "empty-cell",
+     "polyhaven_id": "small_empty_room_3",
+     "name": "Small Empty Room 3",
+     "authors": {
+      "Sergej Majboroda": "All"
+     },
+     "url": "https://polyhaven.com/a/small_empty_room_3",
+     "file_url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/small_empty_room_3_2k.hdr",
+     "license": "CC0",
+     "size_bytes": 6132453
+    },
+    {
+     "slug": "snow-wood",
+     "polyhaven_id": "snowy_forest",
+     "name": "Snowy Forest",
+     "authors": {
+      "Adrian Kubasa": "All"
+     },
+     "url": "https://polyhaven.com/a/snowy_forest",
+     "file_url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/snowy_forest_2k.hdr",
+     "license": "CC0",
+     "size_bytes": 7490780
+    },
+    {
+     "slug": "disused-warehouse",
+     "polyhaven_id": "empty_warehouse_01",
+     "name": "Empty Warehouse 01",
+     "authors": {
+      "Sergej Majboroda": "All"
+     },
+     "url": "https://polyhaven.com/a/empty_warehouse_01",
+     "file_url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/empty_warehouse_01_2k.hdr",
+     "license": "CC0",
+     "size_bytes": 6598207,
+     "note": "re-encoded 2026-06-06 through make_envs.py write_hdr (the Poly Haven original carried a doubled #?RADIANCE magic + degenerate PRIMARIES=0 line; pixel data bit-identical, header now clean minimal)"
+    }
+   ]
+  },
+  "synth": {
+   "generated": "2026-06-06",
+   "tool": "make_envs.py",
+   "license": "original procedural work (Phil Renato)",
+   "entries": [
+    "rendre-studio",
+    "annulus-low-contrast",
+    "backwash-cinnabar",
+    "backwash-sodium",
+    "backwash-tyrian",
+    "backwash-verdigris",
+    "backwash-three-pinholes",
+    "cage-room",
+    "coved",
+    "five-light-studio",
+    "four-light-studio",
+    "three-light-studio",
+    "floorlight-screen",
+    "four-square-mirrored",
+    "full-wash-tyrian",
+    "low-contrast",
+    "paneled",
+    "plush-gray",
+    "rimlit-three-point",
+    "soft-back",
+    "soft-light",
+    "studio-panel",
+    "three-point-high-contrast",
+    "three-point-two-pinholes",
+    "top-and-bottom-center-pinhole",
+    "tubes",
+    "underlit-square",
+    "vertical-bands",
+    "_default_studio"
+   ]
+  }
+ }
+}

@@ -1,0 +1,765 @@
+{
+ "source": {
+  "file": "rendre.html",
+  "bytes": 3417907
+ },
+ "sectionCount": 11,
+ "itemCount": 80,
+ "sections": [
+  {
+   "title": "Rendre",
+   "items": [
+    {
+     "kind": "p",
+     "text": "Rendre is a path-traced product renderer that runs entirely in your browser. Import a model, drop a material, swap the studio, and save a clean image — no account, no upload, offline once installed. It’s the renderer you open before you can afford the expensive ones. Every render is yours: no watermark, no account, nothing about your work tracked (the page counts visits, nothing more). Put it straight in a portfolio or a submission.",
+     "html": "<b>Rendre</b> is a path-traced product renderer that runs entirely in your browser. Import a model, drop a material, swap the studio, and save a clean image — no account, no upload, offline once installed. It’s the renderer you open before you can afford the expensive ones. Every render is yours: no watermark, no account, nothing about your work tracked (the page counts visits, nothing more). Put it straight in a portfolio or a submission."
+    },
+    {
+     "kind": "p",
+     "text": "New here? ▸ Take a guided tour",
+     "html": "New here? <button class=\"helpDemoLink\" data-tour=\"\">▸ Take a guided tour</button>",
+     "class": "helpTourNudge"
+    }
+   ]
+  },
+  {
+   "title": "Start",
+   "items": [
+    {
+     "kind": "li",
+     "text": "Keys & clicks — ⌘Z / ⇧⌘Z undo & redo (one history for the whole scene) · ⌘S saves the scene · Delete removes the selected part · F frames the model, same as ⊡ Frame · right-click anything for its menu · double-click a part to edit its material · ↓ / ↑ the next or previous mood while the Moods strip is open · hold Shift while rotating to snap 45°. That’s the whole keyboard; everything else is mouse or touch.",
+     "html": "<b>Keys &amp; clicks</b> — <b>&#8984;Z / &#8679;&#8984;Z</b> undo &amp; redo (one history for the whole scene) · <b>&#8984;S</b> saves the scene · <b>Delete</b> removes the selected part · <b>F</b> frames the model, same as ⊡ Frame · <b>right-click</b> anything for its menu · <b>double-click</b> a part to edit its material · <b>&#8595; / &#8593;</b> the next or previous mood while the Moods strip is open · hold <b>Shift</b> while rotating to snap 45&deg;. That’s the whole keyboard; everything else is mouse or touch."
+    },
+    {
+     "kind": "li",
+     "text": "Import a model — ↑ Import…, or drag a file onto the viewport: OBJ · STL · glTF/GLB · Rhino 3DM · STEP · IGES · 3MF · USDZ (ASCII). It lands auto-scaled, centered on the studio floor and framed; STL, 3DM, STEP and IGES are read Z-up, as Rhino writes them, or Y-up from SolidWorks and Creo. Rendre greets you with a default object to start; a model heavier than your GPU’s triangle limit is decimated to fit so it still loads (Fit heavy models, on by default: a light copy to orbit, the full mesh for renders) — turn it off and a heavy model is declined with a note to decimate and re-export — so the room never chokes. Rule of thumb: aim for under ~600k triangles for snappy work (a strong GPU handles several million; the decline note tells you your exact ceiling) — triangles are what count, not file size, but roughly a 10–20 MB GLB or 30–50 MB OBJ usually lands in range. A heavy import then orbits as a light proxy while your renders use the full-res mesh automatically (⇄ Viewport: light / full switches between them — ▸ see it in Week Three). Turn on Add to scene to append the next import beside what’s already on the stage instead of starting fresh. A part keeps the name you gave it: Rendre reads an object’s own name, and falls back to its layer name when the object has none — which is how most Rhino files are built, so a model on Body / Cap / Stopper layers arrives with those names rather than “object 1, 2, 3”. The name is what a material link, a saved Explodre turn and the Parts tree all travel by. A Rhino 3DM’s surfaces are read exactly: each Brep is cut from its NURBS into a closed mesh, with or without a render mesh in the file, and its part shows exact in Parts. STEP and IGES files open exact too, with their part names, colors and assembly; a part used many times is cut once. Preferences → Exact surfaces turns it off, to use a mesh instead. Once the view settles, exact surfaces are cut again for it, so curves stay smooth up close; a still is cut for its own size. Preferences → Surface accuracy sets how closely, in pixels. Colors come with the file: a Rhino layer’s or object’s color or render material, an OBJ’s .mtl (drop it with the OBJ) and a USD displayColor each land on the nearest library material, or on an edited copy of one when none is close. Preferences → Material templates puts a material on every part or layer whose name holds a word you choose (Body → ABS White), on every import; Save these as a template writes the rules from the scene. Re-importing a file with the SAME name asks whether to Update (replaces matching parts, keeps your materials) or Append instead. A material you set by hand survives an Update; one a rule or the file chose follows the file. ▸ see it in First Day→ show me",
+     "html": "<b>Import a model</b> — <b>↑ Import…</b>, or drag a file onto the viewport: <b>OBJ · STL · glTF/GLB · Rhino 3DM · STEP · IGES · 3MF</b> <b>· USDZ (ASCII)</b>. It lands auto-scaled, centered on the studio floor and framed; STL, 3DM, STEP and IGES are read Z-up, as Rhino writes them, or Y-up from SolidWorks and Creo. Rendre greets you with a default object to start; a model heavier than your GPU’s triangle limit is decimated to fit so it still loads (<b>Fit heavy models</b>, on by default: a light copy to orbit, the full mesh for renders) — turn it off and a heavy model is declined with a note to decimate and re-export — so the room never chokes. <details class=\"hmore\">Rule of thumb: aim for under <b>~600k triangles</b> for snappy work (a strong GPU handles several million; the decline note tells you your exact ceiling) — triangles are what count, not file size, but roughly a 10–20 MB GLB or 30–50 MB OBJ usually lands in range. A heavy import then <b>orbits as a light proxy</b> while your <b>renders use the full-res mesh</b> automatically (⇄ Viewport: light / full switches between them — <button class=\"helpDemoLink\" data-tour=\"week-three\">▸ see it in Week Three</button>). Turn on <b>Add to scene</b> to <b>append</b> the next import beside what’s already on the stage instead of starting fresh. A part keeps the name you gave it: Rendre reads an object’s own name, and falls back to its <b>layer</b> name when the object has none &mdash; which is how most Rhino files are built, so a model on Body / Cap / Stopper layers arrives with those names rather than &ldquo;object 1, 2, 3&rdquo;. The name is what a material link, a saved Explodre turn and the Parts tree all travel by. A Rhino 3DM’s surfaces are read exactly: each Brep is cut from its NURBS into a closed mesh, with or without a render mesh in the file, and its part shows exact in Parts. STEP and IGES files open exact too, with their part names, colors and assembly; a part used many times is cut once. <b>Preferences → Exact surfaces</b> turns it off, to use a mesh instead. Once the view settles, exact surfaces are cut again for it, so curves stay smooth up close; a still is cut for its own size. <b>Preferences → Surface accuracy</b> sets how closely, in pixels. Colors come with the file: a Rhino layer’s or object’s color or render material, an OBJ’s .mtl (drop it with the OBJ) and a USD displayColor each land on the nearest library material, or on an edited copy of one when none is close. <b>Preferences → Material templates</b> puts a material on every part or layer whose name holds a word you choose (Body → ABS White), on every import; <b>Save these as a template</b> writes the rules from the scene. Re-importing a file with the SAME name asks whether to <b>Update</b> (replaces matching parts, keeps your materials) or <b>Append</b> instead. A material you set by hand survives an Update; one a rule or the file chose follows the file. <button class=\"helpDemoLink\" data-tour=\"first-day\">▸ see it in First Day</button></details><button class=\"helpPointLink\" data-points-to=\"rtImportBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtImportBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Model size — SCENE shows the model’s real size, its longest edge, and where that came from: mm from the .3dm when the file states its unit, assumed mm for OBJ and STL, stage units for the default object. Type the real length (mm · cm · in) or drag the slider and the scene takes that scale: 3D print layers, Measure, the manifest’s weight and an exported GLB all follow. One undo step; saved in the file.→ show me",
+     "html": "<b>Model size</b> — SCENE shows the model’s real size, its longest edge, and where that came from: <b>mm from the .3dm</b> when the file states its unit, <b>assumed mm</b> for OBJ and STL, <b>stage units</b> for the default object. Type the real length (mm · cm · in) or drag the slider and the scene takes that scale: 3D print layers, Measure, the manifest’s weight and an exported GLB all follow. One undo step; saved in the file.<button class=\"helpPointLink\" data-points-to=\"rtSizeV\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtSizeV"
+    },
+    {
+     "kind": "li",
+     "text": "Camera — drag empty space to orbit; scroll or pinch to zoom. The two round buttons at the top-right are a Blender-style nav widget: drag the magnifier to zoom (a tap zooms in a step) and drag the hand to pan the view across the scene. The Camera tiles (Front · ¾ · Side · Top · Hero) frame the model from a preset angle; ⊡ Frame recenters on your model. Wide · Fit · Tight sets how much of the frame the model fills — keeping your angle, changing the crop (Tight for a hero product shot). Poster sizes the model to 72% of the frame’s short side, for a print or a wall. Lens is focal length (35mm equivalent): the model stays the same size and the perspective changes — long flattens, short exaggerates depth. ▸ see it in First Day→ show me",
+     "html": "<b>Camera</b> — drag empty space to orbit; scroll or pinch to zoom. The two round buttons at the top-right are a Blender-style nav widget: <b>drag the magnifier</b> to zoom (a tap zooms in a step) and <b>drag the hand</b> to pan the view across the scene. The <b>Camera</b> tiles (Front · ¾ · Side · Top · Hero) frame the model from a preset angle; <b>⊡ Frame</b> recenters on your model. <details class=\"hmore\"><b>Wide · Fit · Tight</b> sets how much of the frame the model fills — keeping your angle, changing the crop (Tight for a hero product shot). <b>Poster</b> sizes the model to 72% of the frame’s short side, for a print or a wall. Lens is focal length (35mm equivalent): the model stays the same size and the perspective changes — long flattens, short exaggerates depth. <button class=\"helpDemoLink\" data-tour=\"first-day\">▸ see it in First Day</button></details><button class=\"helpPointLink\" data-points-to=\"rtFrameBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtFrameBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Image size — the IMAGE fold under Camera sets the picture: Aspect (16:9, 9:16, 1:1, 4:5 or Custom), Size as the long edge, or both edges typed in px, in or cm at a dpi (27 × 40 in at 150 dpi is 4050 × 6000 px). With the lock on, one edge sets the other. The frame on the stage follows; Render… shows the same size.→ show me",
+     "html": "<b>Image size</b> — the <b>IMAGE</b> fold under Camera sets the picture: <b>Aspect</b> (16:9, 9:16, 1:1, 4:5 or Custom), <b>Size</b> as the long edge, or both edges typed in <b>px</b>, <b>in</b> or <b>cm</b> at a <b>dpi</b> (27 × 40 in at 150 dpi is 4050 × 6000 px). With the lock on, one edge sets the other. The frame on the stage follows; Render… shows the same size.<button class=\"helpPointLink\" data-points-to=\"rtImgAspSeg\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtImgAspSeg"
+    },
+    {
+     "kind": "li",
+     "text": "Views — + Save view keeps the camera exactly as it stands (position, lens, shift) as a saved camera view; pick it from Views to put the camera back, or rename or delete it there. Saved views are Shots › Stills tiles too, and ride in the .rendre file.→ show me",
+     "html": "<b>Views</b> — <b>+ Save view</b> keeps the camera exactly as it stands (position, lens, shift) as a saved camera view; pick it from <b>Views</b> to put the camera back, or rename or delete it there. Saved views are Shots › Stills tiles too, and ride in the .rendre file.<button class=\"helpPointLink\" data-points-to=\"rtViewRow\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtViewRow"
+    },
+    {
+     "kind": "li",
+     "text": "Shift moves the picture up, down or sideways without turning the camera, the way a tilt-shift lens does. Auto-straighten levels the camera and shifts it so vertical edges stay vertical: tall products stop leaning. Guides on the frame show thirds and the center; they never render. → show me",
+     "html": "<b>Shift</b> moves the picture up, down or sideways without turning the camera, the way a tilt-shift lens does. <b>Auto-straighten</b> levels the camera and shifts it so vertical edges stay vertical: tall products stop leaning. <b>Guides</b> on the frame show thirds and the center; they never render. <button class=\"helpPointLink\" data-points-to=\"rtShiftRow\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtShiftRow"
+    },
+    {
+     "kind": "li",
+     "text": "Type an exact value — every slider shows its value beside its name, and that value is tappable: click it, type the number you want, press Enter. Useful when a drag cannot land where you need it — a roughness of exactly 0.35, an angle of exactly 45, a pattern Scale of exactly 0. Escape cancels, and a value outside the slider’s range simply lands at the nearest end. Dragging is unchanged; this is just the precise way in.",
+     "html": "<b>Type an exact value</b> — every slider shows its value beside its name, and that value is <b>tappable</b>: click it, type the number you want, press Enter. Useful when a drag cannot land where you need it — a roughness of exactly <b>0.35</b>, an angle of exactly <b>45</b>, a pattern <b>Scale of exactly 0</b>. Escape cancels, and a value outside the slider’s range simply lands at the nearest end. Dragging is unchanged; this is just the precise way in."
+    },
+    {
+     "kind": "li",
+     "text": "Start over — ⟲ Clear scene (the SCENE group, under Import) empties the stage; ↺ Reset… (Preferences › Reset everything) returns to the original starting model and clears every setting (it asks first).→ show me",
+     "html": "<b>Start over</b> — <b>⟲ Clear scene</b> (the SCENE group, under Import) empties the stage; <b>↺ Reset…</b> (Preferences › Reset everything) returns to the original starting model and clears every setting (it asks first).<button class=\"helpPointLink\" data-points-to=\"resetBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "resetBtn"
+    }
+   ]
+  },
+  {
+   "title": "Parts and tools",
+   "items": [
+    {
+     "kind": "li",
+     "text": "Move things — select a part and the gumball appears: colored arrows move along an axis, rings turn, cubes scale that axis, the white center drags freely on screen, the amber cube scales uniformly. Drag a handle and the part moves — it previews as a bounding box while you drag (so it stays fast even on heavy models), a live readout at the top of the screen shows exactly how far/how much as you go, and the mesh updates when you let go. Double-click any handle to type an exact amount: degrees on a ring, a percent on a scale cube (100 = no change, 200 = double, 50 = half, a negative percent mirrors that axis), or a nudge on an arrow (1 = a small step, 100 = a big one). Right-click → Rotate 90° / Rotate by… for exact turns too. ▸ see it in Week Three",
+     "html": "<b>Move things</b> — select a part and the <b>gumball</b> appears: colored arrows move along an axis, rings turn, cubes scale that axis, the white center drags freely on screen, the amber cube scales uniformly. Drag a handle and the part moves — it previews as a <b>bounding box</b> while you drag (so it stays fast even on heavy models), a live readout at the top of the screen shows exactly how far/how much as you go, and the mesh updates when you let go. <b>Double-click any handle to type an exact amount</b>: <b>degrees</b> on a ring, a <b>percent</b> on a scale cube (100 = no change, 200 = double, 50 = half, a <b>negative</b> percent <b>mirrors</b> that axis), or a <b>nudge</b> on an arrow (1 = a small step, 100 = a big one). <details class=\"hmore\">Right-click → <b>Rotate 90°</b> / <b>Rotate by…</b> for exact turns too. <button class=\"helpDemoLink\" data-tour=\"week-three\">▸ see it in Week Three</button></details>"
+    },
+    {
+     "kind": "li",
+     "text": "Right-click a part — Edit material… · Copy material · Paste material · Link material · Link to copied part · Unlink material · Reset to swatch · Ghost · Drop to floor · Settle on floor · Frame this · Exclude from Shot framing · Isolate · Hide · Duplicate · Send to Wriggler… · Group parts · Ungroup · Explode parts · Rotate 90° · Rotate by… · Drag-snap 45° · Delete. With two or more parts selected, right-click one of them: Paste, Link, Unlink, Reset, Ghost and Hide act on them all and name the count. The menu’s own search finds a row as you type.→ show me",
+     "html": "<b>Right-click a part</b> — Edit material… · Copy material · Paste material · Link material · Link to copied part · Unlink material · Reset to swatch · Ghost · Drop to floor · Settle on floor · Frame this · Exclude from Shot framing · Isolate · Hide · Duplicate · Send to Wriggler… · Group parts · Ungroup · Explode parts · Rotate 90° · Rotate by… · Drag-snap 45° · Delete. With two or more parts selected, right-click one of them: Paste, Link, Unlink, Reset, Ghost and Hide act on them all and name the count. The menu’s own search finds a row as you type.<button class=\"helpPointLink\" data-menu=\"part\" title=\"close Help and open this menu\">&#8594; show me</button>"
+    },
+    {
+     "kind": "li",
+     "text": "Right-click the floor — Edit floor material… · Hide floor · Reset floor.→ show me",
+     "html": "<b>Right-click the floor</b> — Edit floor material… · Hide floor · Reset floor.<button class=\"helpPointLink\" data-menu=\"floor\" title=\"close Help and open this menu\">&#8594; show me</button>"
+    },
+    {
+     "kind": "li",
+     "text": "Right-click anything — a part (its menu is above), the floor, empty space (Frame all · Settle all on floor · Import · Environment · Materials), or a material swatch (Apply to selected). Delete / Backspace removes the selected part.",
+     "html": "<b>Right-click anything</b> — a part (its menu is above), the floor, empty space (Frame all · Settle all on floor · Import · Environment · Materials), or a material swatch (Apply to selected). <b>Delete</b> / Backspace removes the selected part."
+    },
+    {
+     "kind": "li",
+     "text": "Several parts at once — ⇧- or ⌘-click parts on the stage or in Parts. Drop a material on one of them and it asks Separate (each its own copy) or Linked (one live look); drop on a part outside the selection and only that part changes. Right-click one of them to Link, Unlink, Paste, Reset, Ghost or Hide them all.",
+     "html": "<b>Several parts at once</b> — ⇧- or ⌘-click parts on the stage or in Parts. Drop a material on one of them and it asks <b>Separate</b> (each its own copy) or <b>Linked</b> (one live look); drop on a part outside the selection and only that part changes. Right-click one of them to Link, Unlink, Paste, Reset, Ghost or Hide them all."
+    },
+    {
+     "kind": "li",
+     "text": "Link materials — right-click a part → Link material, then right-click another → Link to copied part: from then on, editing either part’s material — color, roughness, a marble structure, anything in the editor — updates both at once, a linked ⊶ mark shows in Parts. Paste material is the one-time version (copies a look once, no ongoing sync); Link is for keeping a set of parts matched as you keep tuning — a whole flatware set, every screw on a product. Unlink material frees a part to edit on its own again.",
+     "html": "<b>Link materials</b> — right-click a part → <b>Link material</b>, then right-click another → <b>Link to copied part</b>: from then on, editing either part’s material — color, roughness, a marble structure, anything in the editor — updates both at once, a linked ⊶ mark shows in Parts. <b>Paste material</b> is the one-time version (copies a look once, no ongoing sync); Link is for keeping a set of parts matched as you keep tuning — a whole flatware set, every screw on a product. <b>Unlink material</b> frees a part to edit on its own again."
+    },
+    {
+     "kind": "li",
+     "text": "Measure — click two points on the model for the real distance between them, in mm; the HUD also shows the whole model’s mm bounding box the moment you turn it on. A view aid only — never rendered, never saved into the model.→ show me",
+     "html": "<b>Measure</b> — click two points on the model for the real distance between them, in mm; the HUD also shows the whole model’s mm bounding box the moment you turn it on. A view aid only — never rendered, never saved into the model.<button class=\"helpPointLink\" data-points-to=\"measureBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "measureBtn"
+    },
+    {
+     "kind": "li",
+     "text": "✎ Markup — draw arrows, freehand pen marks, and text labels over the render for a design crit — pick a tool and color, drag to draw. Screen-space only: it never touches the model, and ↓ Save composites the marks onto a real offline render (never a live-canvas grab).→ show me",
+     "html": "<b>✎ Markup</b> — draw arrows, freehand pen marks, and text labels over the render for a design crit — pick a tool and color, drag to draw. Screen-space only: it never touches the model, and <b>↓ Save</b> composites the marks onto a real offline render (never a live-canvas grab).<button class=\"helpPointLink\" data-points-to=\"rtMarkupBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtMarkupBtn"
+    },
+    {
+     "kind": "li",
+     "text": "▢ Region — press it, then drag a box on the stage: every sample goes into the box, the rest holds. Press it again, or move the camera, to resume the whole frame.",
+     "html": "<b>▢ Region</b> — press it, then drag a box on the stage: every sample goes into the box, the rest holds. Press it again, or move the camera, to resume the whole frame.",
+     "pointsTo": "rtRegionBtn"
+    },
+    {
+     "kind": "li",
+     "text": "⊘ Section (Preferences, off by default) — slice the model with a plane to see inside it: foam, lattice, shell walls. Pick the axis, flip which half is kept, and scrub the Slice slider. A view aid only — weight and export stay the whole, unsliced model.→ show me",
+     "html": "<b>⊘ Section</b> (Preferences, off by default) — slice the model with a plane to see inside it: foam, lattice, shell walls. Pick the axis, flip which half is kept, and scrub the <b>Slice</b> slider. A view aid only — weight and export stay the whole, unsliced model.<button class=\"helpPointLink\" data-points-to=\"cutBtnView\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "cutBtnView"
+    },
+    {
+     "kind": "li",
+     "text": "⁂ Explodre — the exploded view: take the product apart along the way it actually comes apart, and put it back. Spread is the whole feature: 0 is assembled, 1 is the solved explode, and you can keep going past that. Rendre works out each part’s own direction from the geometry — the part that rests on the floor stays put and everything else leaves the part it sits in, so a cap lifts off a bottle and a stopper lifts out of the cap, with no naming or setup. Parts that seat against each other never pass through each other — a cap leaves a bottle neck the way it actually comes off. A part that hinges rather than coming off is found from the geometry: a thin pin threaded through two parts is a hinge, and the part swings on that pin’s own axis instead of sliding away — a lighter’s lid opens rather than lifting off. Opens is where you overrule that: Swing forces it on a part with no pin, Slide refuses it. Slide also takes off a part reported as having no way out, straight through whatever holds it. Dragging a swinging part with the move tool also says “not like that” and turns it back into a slide. Pattern changes how they leave, Order changes when, Opens says whether a part swings or slides, and Feel changes the motion’s character. To aim one part yourself, turn on the move tool and drag it — that becomes its direction. Feel · Loose also arcs the parts on the way out, by as much as the solve can fit without letting anything touch. Turn gives the selected part rotation as it travels, for a cap or a bolt backing out. Its controls live in the ANIMATION drawer: Edit… on the Explodre row opens them, and the row’s switch makes the explode move in an animation — apart and back on the animation’s clock, or with the camera when the camera is a Shot, framed so it never shrinks. Switched off, an animation holds the explode as the stage shows it. Two shots drive the product themselves and need no setup at all — picking one takes the model apart on its own: Explodre Reveal lifts it off the floor, turns it, takes it apart and puts it back together; Explodre Void does the same with the ground taken away. Leaving the shot puts everything back where it was. Two ready-made assemblies live in Preferences → Test scenes — a jeweler’s torch with nested joints and a pocket light meter with an enclosed cell — for trying all of this against something with real joints rather than a duplicated part, which has none. A view aid: the mesh is never edited, and weight & export stay whole. Pattern: Apart sends each part the way it actually comes out, measured against the part it sits in; Outward pushes everything from the center; Along moves them all on one axis. Order: Together moves every part at once; Outside-in and One by one take the outermost first — the cap off the body before the stopper off the cap. Feel: Mechanical eases in and out, Precise is dead linear, Loose winds up before it goes and settles past its mark. Two to three turns reads as threaded; more reads as a drill. ▸ see it in Week Three→ show me",
+     "html": "<b>&#8258; Explodre</b> — the exploded view: take the product apart along the way it actually comes apart, and put it back. <b>Spread</b> is the whole feature: 0 is assembled, 1 is the solved explode, and you can keep going past that. Rendre works out each part’s own direction from the geometry — the part that rests on the floor stays put and everything else leaves the part it sits in, so a cap lifts off a bottle and a stopper lifts out of the cap, with no naming or setup. <details class=\"hmore\"><b>Parts that seat against each other never pass through each other</b> &mdash; a cap leaves a bottle neck the way it actually comes off. A part that <b>hinges</b> rather than coming off is found from the geometry: a thin pin threaded through two parts is a hinge, and the part swings on that pin&rsquo;s own axis instead of sliding away &mdash; a lighter&rsquo;s lid opens rather than lifting off. <b>Opens</b> is where you overrule that: <i>Swing</i> forces it on a part with no pin, <i>Slide</i> refuses it. <i>Slide</i> also takes off a part reported as having no way out, straight through whatever holds it. Dragging a swinging part with the move tool also says &ldquo;not like that&rdquo; and turns it back into a slide. <b>Pattern</b> changes how they leave, <b>Order</b> changes when, <b>Opens</b> says whether a part swings or slides, and <b>Feel</b> changes the motion’s character. To aim one part yourself, turn on the move tool and drag it — that becomes its direction. <b>Feel &middot; Loose</b> also arcs the parts on the way out, by as much as the solve can fit without letting anything touch. <b>Turn</b> gives the selected part rotation as it travels, for a cap or a bolt backing out. Its controls live in the <b>ANIMATION</b> drawer: <b>Edit…</b> on the Explodre row opens them, and the row’s switch makes the explode <i>move</i> in an animation — apart and back on the animation’s clock, or with the camera when the camera is a <b>Shot</b>, framed so it never shrinks. Switched off, an animation holds the explode as the stage shows it. Two shots drive the product themselves and need no setup at all &mdash; picking one takes the model apart on its own: <b>Explodre Reveal</b> lifts it off the floor, turns it, takes it apart and puts it back together; <b>Explodre Void</b> does the same with the ground taken away. Leaving the shot puts everything back where it was. Two ready-made assemblies live in <b>Preferences &rarr; Test scenes</b> &mdash; a jeweler’s torch with nested joints and a pocket light meter with an enclosed cell &mdash; for trying all of this against something with real joints rather than a duplicated part, which has none. A view aid: the mesh is never edited, and weight &amp; export stay whole. Pattern: Apart sends each part the way it actually comes out, measured against the part it sits in; Outward pushes everything from the center; Along moves them all on one axis. Order: Together moves every part at once; Outside-in and One by one take the outermost first — the cap off the body before the stopper off the cap. Feel: Mechanical eases in and out, Precise is dead linear, Loose winds up before it goes and settles past its mark. Two to three turns reads as threaded; more reads as a drill. <button class=\"helpDemoLink\" data-tour=\"week-three\">&#9656; see it in Week Three</button></details><button class=\"helpPointLink\" data-points-to=\"rtExBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtExBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Filigrana — the control cage from a .rendre saved in Unreason with Filigrana on. Its points are real stones in the render: gold where the cage is hot, then canary diamond, then clear diamond. Its edges are drawn over the image and hidden wherever the form stands in front of them. Lines, Crease & boundary dashes (solid at sharp creases, long dashes at soft ones, dash-dot on open edges) and Membrane (a faint film on each cage face) sit beneath it. The switch is there only when the open scene carries a cage, and the file keeps it as you leave it.→ show me",
+     "html": "<b>Filigrana</b> — the control cage from a .rendre saved in Unreason with Filigrana on. Its points are real stones in the render: gold where the cage is hot, then canary diamond, then clear diamond. Its edges are drawn over the image and hidden wherever the form stands in front of them. <details class=\"hmore\"><b>Lines</b>, <b>Crease &amp; boundary dashes</b> (solid at sharp creases, long dashes at soft ones, dash-dot on open edges) and <b>Membrane</b> (a faint film on each cage face) sit beneath it. The switch is there only when the open scene carries a cage, and the file keeps it as you leave it.</details><button class=\"helpPointLink\" data-points-to=\"rtFili\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtFili"
+    }
+   ]
+  },
+  {
+   "title": "Materials",
+   "items": [
+    {
+     "kind": "li",
+     "text": "Drop a material — open the materials drawer (right edge): hundreds of PBR materials grouped by what they are made of (Plastic · Metal · Paint · Glass · Rubber · Cloth · Wood · Stone · Gem · Light · Special), each with its families inside. Drag a swatch onto a part, or select a part and click a swatch; double-click a swatch to apply + edit it. Search by name (“glass”, “gold”, “carbon”). ▸ see it in First Day→ show me",
+     "html": "<b>Drop a material</b> — open the <b>materials</b> drawer (right edge): hundreds of PBR materials grouped by what they are made of (Plastic · Metal · Paint · Glass · Rubber · Cloth · Wood · Stone · Gem · Light · Special), each with its families inside. <b>Drag a swatch onto a part</b>, or select a part and click a swatch; <b>double-click</b> a swatch to apply + edit it. Search by name (&ldquo;glass&rdquo;, &ldquo;gold&rdquo;, &ldquo;carbon&rdquo;). <button class=\"helpDemoLink\" data-tour=\"first-day\">▸ see it in First Day</button><button class=\"helpPointLink\" data-points-to=\"matTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "matTab"
+    },
+    {
+     "kind": "li",
+     "text": "Edit a material — the editor tab (right edge, below materials), or right-click / double-click a part. Kind at the top (Plastic, Metal, Paint, Glass, Rubber, Cloth, Wood, Stone, Gem, Light, Special) shows the controls that matter for what it is made of, and choosing one sets starting values. Tune Color, Metal, Rough, Glass (transmission) + IOR, Coat, Sheen, Brushed (brushed/spun-metal streak — 0 is a round highlight, higher smears it into a directional one; the streak is fixed in world space, not the part’s own rotation, so turning the part doesn’t turn the streak with it), Translucency (light wraps past the shadow edge instead of stopping sharp: skin, wax, plush fabric, a thin plastic held to a light) and Glow. On a transmissive (Glass) material, Fire splits white light into color as it refracts — a diamond’s sparkle — and Dispersion (Abbe) next to it drives the SAME effect from the real optical-industry Abbe number instead of Fire’s own made-up units (lower Abbe = more fire; set it above 0 and it overrides Fire). Isolated refraction (pavé), also transmissive-only: turn it on for a pavé stone so its own light path passes straight through a DIFFERENT gem that also has it on, instead of refracting/reflecting off it — a dense cluster of stones set close together reads as clean individual gems instead of one muddied blur. No visible effect on a lone stone. Edits make a session copy; the library stays untouched.Generate palette in Tinct opens Juxt’s palette generator in a new tab, seeded with the part’s color; send a palette back here as a swatch dock. Interference is a thin-film coating (soap bubble, oil slick, anodized titanium), useful from about 100 to 1000 nm; its film IOR sets how strong the color shift is. → show me",
+     "html": "<b>Edit a material</b> — the <b>editor</b> tab (right edge, below materials), or right-click / double-click a part. <b>Kind</b> at the top (Plastic, Metal, Paint, Glass, Rubber, Cloth, Wood, Stone, Gem, Light, Special) shows the controls that matter for what it is made of, and choosing one sets starting values. Tune Color, Metal, Rough, Glass (transmission) + IOR, Coat, Sheen, <b>Brushed</b> (brushed/spun-metal streak — 0 is a round highlight, higher smears it into a directional one; the streak is fixed in <i>world</i> space, not the part’s own rotation, so turning the part doesn’t turn the streak with it), <b>Translucency</b> (light wraps past the shadow edge instead of stopping sharp: skin, wax, plush fabric, a thin plastic held to a light) and Glow. <details class=\"hmore\">On a transmissive (Glass) material, <b>Fire</b> splits white light into color as it refracts — a diamond’s sparkle — and <b>Dispersion (Abbe)</b> next to it drives the SAME effect from the real optical-industry Abbe number instead of Fire’s own made-up units (lower Abbe = more fire; set it above 0 and it overrides Fire). <b>Isolated refraction (pavé)</b>, also transmissive-only: turn it on for a pavé stone so its own light path passes straight through a DIFFERENT gem that also has it on, instead of refracting/reflecting off it — a dense cluster of stones set close together reads as clean individual gems instead of one muddied blur. No visible effect on a lone stone. Edits make a session copy; the library stays untouched.Generate palette in Tinct opens Juxt’s palette generator in a new tab, seeded with the part’s color; send a palette back here as a swatch dock. Interference is a thin-film coating (soap bubble, oil slick, anodized titanium), useful from about 100 to 1000 nm; its film IOR sets how strong the color shift is. </details><button class=\"helpPointLink\" data-points-to=\"pbrTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "pbrTab"
+    },
+    {
+     "kind": "li",
+     "text": "Volumes — materials with an inside — most materials are a surface: light arrives and comes back. A volume is the other thing — light goes in, scatters around, and some of it finds its way out. Search the drawer for volume (or smoke, fog, resin) and you get the Media shelf: Amber, Resin Smoke, Glass Bottle Green, Ink Indigo, Jade Milky and Wax Alabaster. Amber, jade and wax light from within the way real resin and stone do — thickness doing the work, not a shader pretending. Resin Smoke goes further: the mesh becomes a density that thins away to nothing at its own surface, a curl of noise drags it around, and what is left is smoke that remembers roughly where the object was without keeping its outline. It runs on its own clock, so it turns over while the camera orbits. The editor gains MEDIUM and FIELD panels — density, scatter tint, directionality, scatter depth, then Dissolve, Softness, Billow and a TIME scrub with a freeze per timebase.Scatter tint: black absorbs what it catches (colored glass, amber, ink), bright scatters it on (smoke, wax, milky jade) — it’s what separates a tinted solid from a cloud. Scatter depth is the volume’s own budget, not the scene’s bounce count — a scattering medium at 2 is a gray blob; higher is slower and softer. → show me",
+     "html": "<b>Volumes &mdash; materials with an inside</b> &mdash; most materials are a surface: light arrives and comes back. A <b>volume</b> is the other thing &mdash; light goes in, scatters around, and some of it finds its way out. Search the drawer for <b>volume</b> (or smoke, fog, resin) and you get the Media shelf: <b>Amber</b>, <b>Resin Smoke</b>, <b>Glass Bottle Green</b>, <b>Ink Indigo</b>, <b>Jade Milky</b> and <b>Wax Alabaster</b>. <details class=\"hmore\">Amber, jade and wax light from within the way real resin and stone do &mdash; thickness doing the work, not a shader pretending. <b>Resin Smoke</b> goes further: the mesh becomes a density that thins away to nothing at its own surface, a curl of noise drags it around, and what is left is smoke that remembers roughly where the object was without keeping its outline. It runs on its own clock, so it turns over while the camera orbits. The editor gains <b>MEDIUM</b> and <b>FIELD</b> panels &mdash; density, scatter tint, directionality, scatter depth, then Dissolve, Softness, Billow and a TIME scrub with a freeze per timebase.Scatter tint: black absorbs what it catches (colored glass, amber, ink), bright scatters it on (smoke, wax, milky jade) — it’s what separates a tinted solid from a cloud. Scatter depth is the volume’s own budget, not the scene’s bounce count — a scattering medium at 2 is a gray blob; higher is slower and softer. </details><button class=\"helpPointLink\" data-points-to=\"matTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "matTab"
+    },
+    {
+     "kind": "li",
+     "text": "Images — drop a picture onto a part, or Image › Choose… in the editor. It sits on the model’s own UV layout when the file has one (a .glb brings its colors, metal, rough and base-color picture with it) and projects from the sides (Box) when it doesn’t; Repeat tiles it, and the Color multiplies it. The picture travels inside the saved scene.→ show me",
+     "html": "<b>Images</b> &mdash; drop a picture onto a part, or <b>Image &rsaquo; Choose&hellip;</b> in the editor. It sits on the model&rsquo;s own <b>UV</b> layout when the file has one (a <b>.glb</b> brings its colors, metal, rough and base-color picture with it) and projects from the sides (<b>Box</b>) when it doesn&rsquo;t; <b>Repeat</b> tiles it, and the Color multiplies it. The picture travels inside the saved scene.<button class=\"helpPointLink\" data-points-to=\"pbrTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "pbrTab"
+    },
+    {
+     "kind": "li",
+     "text": "Weave — a twill is not a satin — any woven cloth material carries a Weave control beside its thread colors: Plain (over one under one — poplin, canvas), Twill (over two under two, shifted a thread each row — the diagonal wale of denim), Satin (one face thread in five, never adjacent — long floats, smooth and lustrous), Basket (threads in pairs — hopsack, open and chunky) and Rib (the weft rides across in cords — grosgrain, faille, corduroy). The threads, the colors and the pitch stay the same; what changes is the order they cross in, which is what actually makes a twill a twill. The library ships nine cloths built this way — Sateen, Twill, Hopsack, Oxford, Grosgrain, Faille, Corduroy, Slub Linen and Shantung Viscose.→ show me",
+     "html": "<b>Weave &mdash; a twill is not a satin</b> &mdash; any woven cloth material carries a <b>Weave</b> control beside its thread colors: <b>Plain</b> (over one under one &mdash; poplin, canvas), <b>Twill</b> (over two under two, shifted a thread each row &mdash; the diagonal wale of denim), <b>Satin</b> (one face thread in five, never adjacent &mdash; long floats, smooth and lustrous), <b>Basket</b> (threads in pairs &mdash; hopsack, open and chunky) and <b>Rib</b> (the weft rides across in cords &mdash; grosgrain, faille, corduroy). The threads, the colors and the pitch stay the same; what changes is the <i>order</i> they cross in, which is what actually makes a twill a twill. The library ships nine cloths built this way &mdash; Sateen, Twill, Hopsack, Oxford, Grosgrain, Faille, Corduroy, Slub Linen and Shantung Viscose.<button class=\"helpPointLink\" data-points-to=\"pbrTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "pbrTab"
+    },
+    {
+     "kind": "li",
+     "text": "3D print — search the drawer for print (FDM, SLA): layer lines stacked up from the ground, each layer a real height in millimeters read against the model’s size. Bump sets how much the layers stand out, Rough takes it from matte to gloss, the Grain axis tilts the build direction. In the editor, Pattern → 3D print gives any material the same layers, and None takes them off. Top draws straight lines or Rings about the print’s axis; Bottom → Glass makes the face that lay on the bed smooth and glossy; Spiral rises one layer per turn, as a vase mode prints; Follows → Part measures the layers from the part’s foot, so they move with it; First layer sets the first layer’s height.",
+     "html": "<b>3D print</b> &mdash; search the drawer for <b>print</b> (FDM, SLA): layer lines stacked up from the ground, each layer a real height in millimeters read against the model’s size. <b>Bump</b> sets how much the layers stand out, <b>Rough</b> takes it from matte to gloss, the <b>Grain</b> axis tilts the build direction. In the editor, <b>Pattern</b> → <b>3D print</b> gives any material the same layers, and <b>None</b> takes them off. <b>Top</b> draws straight lines or <b>Rings</b> about the print’s axis; <b>Bottom</b> → <b>Glass</b> makes the face that lay on the bed smooth and glossy; <b>Spiral</b> rises one layer per turn, as a vase mode prints; <b>Follows</b> → <b>Part</b> measures the layers from the part’s foot, so they move with it; <b>First layer</b> sets the first layer’s height.",
+     "pointsTo": "pbrTab"
+    },
+    {
+     "kind": "li",
+     "text": "MARMO marble — pick any Marmo material (20 stones of the Italian marble trade) and the editor gains a stone panel: choose the structure (veined · clouded · breccia · speckled · uniform), the vein and clast colors, vein scale & contrast, warp, redox, clast size & roundness, speckle, hue and seed. It is computed by world position (triplanar) — no UVs, and it survives any scale. ↑ Seed from a photo samples a marble photo into the params (ground & vein color, scale, warp) — no AI, no upload; an approximation that argues with the photo, never a texture of it. A starting point; the sliders take over. ▸ see it in Week Three→ show me",
+     "html": "<b>MARMO marble</b> — pick any <b>Marmo</b> material (20 stones of the Italian marble trade) and the editor gains a stone panel: choose the <b>structure</b> (veined · clouded · breccia · speckled · uniform), the <b>vein</b> and <b>clast</b> colors, vein scale &amp; contrast, warp, redox, clast size &amp; roundness, speckle, hue and seed. It is computed by world position (triplanar) — no UVs, and it survives any scale. <b>↑ Seed from a photo</b> samples a marble photo into the params (ground &amp; vein color, scale, warp) — no AI, no upload; an <i>approximation</i> that argues with the photo, never a texture of it. <details class=\"hmore\">A starting point; the sliders take over. <button class=\"helpDemoLink\" data-tour=\"week-three\">▸ see it in Week Three</button></details><button class=\"helpPointLink\" data-points-to=\"pbrTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "pbrTab"
+    },
+    {
+     "kind": "li",
+     "text": "Phantom (ghost) — the editor’s Phantom toggle turns a material into a non-refracting, facing-driven translucent shell: nearly transparent facing the camera, solid at the silhouette — the exploded-view “ghost” poster look, without glass’s bend or tint (the interior renders true, undistorted). Tune Front opacity, Edge opacity and Edge falloff to dial how much of the interior shows through and how sharply the rim holds the form. Right-click a part → ◐ Ghost flips it on the part’s current material instantly. A ready-made Ghost swatch (bone-warm tint) lives in the materials drawer too.→ show me",
+     "html": "<b>Phantom (ghost)</b> — the editor’s <b>Phantom</b> toggle turns a material into a non-refracting, facing-driven translucent shell: nearly transparent facing the camera, solid at the silhouette — the exploded-view &ldquo;ghost&rdquo; poster look, without glass’s bend or tint (the interior renders true, undistorted). Tune <b>Front opacity</b>, <b>Edge opacity</b> and <b>Edge falloff</b> to dial how much of the interior shows through and how sharply the rim holds the form. Right-click a part → <b>&#9680; Ghost</b> flips it on the part’s current material instantly. A ready-made <b>Ghost</b> swatch (bone-warm tint) lives in the materials drawer too.<button class=\"helpPointLink\" data-points-to=\"pbrTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "pbrTab"
+    },
+    {
+     "kind": "li",
+     "text": "Pattern Scale down to nothing — on a Grain, Mottle or Marmo material, the pattern’s Scale runs to 0, where the pattern becomes infinitely large — the surface reads flat, keeping the material’s color and finish without any figure in it. Slide right for finer, left for broader, 0 for none. (Bump scale is deliberately different: it is a real size rather than a frequency, so it keeps its floor — 0 there would mean infinitely fine detail, not a flat surface.)",
+     "html": "<b>Pattern Scale down to nothing</b> — on a <b>Grain</b>, <b>Mottle</b> or <b>Marmo</b> material, the pattern’s <b>Scale</b> runs to <b>0</b>, where the pattern becomes infinitely large — the surface reads flat, keeping the material’s color and finish without any figure in it. Slide right for finer, left for broader, 0 for none. (<b>Bump scale</b> is deliberately different: it is a real size rather than a frequency, so it keeps its floor — 0 there would mean infinitely fine detail, not a flat surface.)"
+    },
+    {
+     "kind": "li",
+     "text": "Relief carve — surface detail can be real geometry instead of a shading trick. The Relief carve slider, beside Bump in the material panel, cuts the surface down to a real depth in scene units: the recesses then hold their own shadows, catch grazing light and occlude one another. The difference is unmistakable under a low, raking light, where a bump-mapped floor still reads flat and a carved one does not. It follows the same pattern the material’s Bump already uses, at the same scale, so a stone stays the stone it was — and Bump scale sets how fine or coarse the carve reads, exactly as it does for bump. It carves the floor, including the swept backdrop, so it reads from any angle; on objects nothing is carved, and the material’s Bump still shades the surface. Because it is real geometry it costs real render time, so it ships at 0 — off — and only the materials you turn it on for pay for it.",
+     "html": "<b>Relief carve</b> — surface detail can be <i>real geometry</i> instead of a shading trick. The <b>Relief carve</b> slider, beside <b>Bump</b> in the material panel, cuts the surface down to a real depth in scene units: the recesses then hold their own shadows, catch grazing light and occlude one another. The difference is unmistakable under a low, raking light, where a bump-mapped floor still reads flat and a carved one does not. <details class=\"hmore\">It follows the same pattern the material’s <b>Bump</b> already uses, at the same scale, so a stone stays the stone it was — and <b>Bump scale</b> sets how fine or coarse the carve reads, exactly as it does for bump. It carves the <b>floor</b>, including the swept backdrop, so it reads from any angle; on objects nothing is carved, and the material’s Bump still shades the surface. Because it is real geometry it costs real render time, so it ships at <b>0</b> — off — and only the materials you turn it on for pay for it.</details>",
+     "pointsTo": "pbrTab"
+    },
+    {
+     "kind": "li",
+     "text": "Labels — + Label… in the editor puts a picture (a PNG, JPG or SVG: a logo, a mark, a number) on the part, then you click the part where it goes: it centers on the click, laid on the surface. A part takes as many labels as you like; each is listed under its part in PARTS, where you select, hide, reorder or delete it. Projection: Planar lays it flat along the surface, Cylinder wraps it around the part like a bottle label, UV follows the model’s own layout, Box projects it from whichever side faces it. Finish: Printed is ink over the material, Foil is polished metal in the picture’s colors, Etched is darker and rough, Embossed raises it from the surface. Size, Opacity and Rotation fit it; the blue outline shows where it lies. ▸ see it in Paint, Decal & Critique→ show me",
+     "html": "<b>Labels</b> — <b>+ Label…</b> in the editor puts a picture (a PNG, JPG or SVG: a logo, a mark, a number) on the part, then you click the part where it goes: it centers on the click, laid on the surface. A part takes as many labels as you like; each is listed under its part in PARTS, where you select, hide, reorder or delete it. <details class=\"hmore\"><b>Projection</b>: Planar lays it flat along the surface, Cylinder wraps it around the part like a bottle label, UV follows the model’s own layout, Box projects it from whichever side faces it. <b>Finish</b>: Printed is ink over the material, Foil is polished metal in the picture’s colors, Etched is darker and rough, Embossed raises it from the surface. <b>Size</b>, <b>Opacity</b> and <b>Rotation</b> fit it; the blue outline shows where it lies. <button class=\"helpDemoLink\" data-tour=\"paint-decal-crit\">▸ see it in Paint, Decal &amp; Critique</button></details><button class=\"helpPointLink\" data-points-to=\"pbrTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "pbrTab"
+    },
+    {
+     "kind": "li",
+     "text": "Paint — ◍ Paint… brushes a color directly onto the surface: pick a Color, Brush or Erase, Size, Hardness and Strength, then drag on the model. No UVs — it paints at mesh density, on top of whatever material the part is wearing, and only on the side facing you. Orbit pauses while painting; click ✓ Done painting to orbit normally. Fill Part covers the part in the color; Clear Part and Clear All remove it. Each stroke is one undo, and the paint is saved with the scene. ▸ see it in Paint, Decal & Critique→ show me",
+     "html": "<b>Paint</b> — <b>◍ Paint…</b> brushes a color directly onto the surface: pick a <b>Color</b>, <b>Brush</b> or <b>Erase</b>, <b>Size</b>, <b>Hardness</b> and <b>Strength</b>, then drag on the model. No UVs — it paints at mesh density, on top of whatever material the part is wearing, and only on the side facing you. Orbit pauses while painting; click <b>✓ Done painting</b> to orbit normally. <details class=\"hmore\"><b>Fill Part</b> covers the part in the color; <b>Clear Part</b> and <b>Clear All</b> remove it. Each stroke is one undo, and the paint is saved with the scene. <button class=\"helpDemoLink\" data-tour=\"paint-decal-crit\">▸ see it in Paint, Decal &amp; Critique</button></details><button class=\"helpPointLink\" data-points-to=\"pbrTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "pbrTab"
+    }
+   ]
+  },
+  {
+   "title": "Light",
+   "items": [
+    {
+     "kind": "li",
+     "text": "Light it — the environment drawer swaps the studio (the built-in Rendre Studio, Blank, and 33 more) to relight; Rotation / Height / Intensity dials aim it. Drag any .hdr (or a jpg/png) onto the viewport to use your own. Teach the light: drag Rotation and watch the highlights crawl across the gloss. That’s why the render looks how it does; image-based lighting stops being magic once you can see it. Behind the model chooses what sits behind it: surround is a clean infinity cove sweeping up from the floor, flat is the Background color on its own — no floor, no shadow. Rendre never shows the studio as the background. The environment lights your product; it is not a photograph of the room the product was lit in, and the color behind it is always yours to pick. Pick white and the studio floor turns white too, keeping the product’s shadows — a seamless white sweep; color the floor or give it a library material to see it again. The same drawer’s Background image loads a photo backdrop — a doorway, a porfido fan, a slab of marble — and the Render dialog composites the product onto it. ▸ see it in First Day→ show me",
+     "html": "<b>Light it</b> — the <b>environment</b> drawer swaps the studio (the built-in Rendre Studio, Blank, and 33 more) to relight; <b>Rotation / Height / Intensity</b> dials aim it. Drag any <b>.hdr</b> (or a jpg/png) onto the viewport to use your own. <b>Teach the light:</b> drag <b>Rotation</b> and watch the highlights crawl across the gloss. <details class=\"hmore\">That’s <i>why</i> the render looks how it does; image-based lighting stops being magic once you can see it. <b>Behind the model</b> chooses what sits behind it: <b>surround</b> is a clean infinity cove sweeping up from the floor, <b>flat</b> is the <b>Background color</b> on its own — no floor, no shadow. <b>Rendre never shows the studio as the background.</b> The environment lights your product; it is not a photograph of the room the product was lit in, and the color behind it is always yours to pick. Pick <b>white</b> and the studio floor turns white too, keeping the product&rsquo;s shadows &mdash; a seamless white sweep; color the floor or give it a library material to see it again. The same drawer’s <b>Background image</b> loads a photo backdrop — a doorway, a porfido fan, a slab of marble — and the Render dialog composites the product onto it. <button class=\"helpDemoLink\" data-tour=\"first-day\">▸ see it in First Day</button></details><button class=\"helpPointLink\" data-points-to=\"envTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "envTab"
+    },
+    {
+     "kind": "li",
+     "text": "Floor shadow and reflection — in the environment drawer: Floor shadow sets the shadow on a white floor and in a shadow-catcher still, 0 is off; Floor reflection is the floor material’s gloss, 0 is matte (a white background paints the floor flat, so it shows no reflection).→ show me",
+     "html": "<b>Floor shadow and reflection</b> — in the environment drawer: <b>Floor shadow</b> sets the shadow on a white floor and in a shadow-catcher still, 0 is off; <b>Floor reflection</b> is the floor material’s gloss, 0 is matte (a white background paints the floor flat, so it shows no reflection).<button class=\"helpPointLink\" data-points-to=\"envTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "envTab"
+    },
+    {
+     "kind": "li",
+     "text": "Light Rig + AfterImage — open the environment drawer and expand Light Rig + AfterImage at the top: real lights placed around the model, not just the studio’s own ambient glow. Six presets do the placing for you — Three-Point, High Key, Sweep, Rim, Dramatic, Sunset — each one drops a whole rig at once and dims the studio so the lights have room to read. + Add light adds one of your own; drag it into place with Rotation / Elevation / Distance / Size. Then the trick: pick each light’s color and intensity — even after the render has already started, or finished — and it recomposites instantly, no re-render, because every light’s contribution was kept separate from the start. Placement is the one thing that DOES re-render (you moved a real light); color and brightness never do. Clear removes the whole rig and gives the studio its brightness back. A LIGHTS folder also sits in the Parts tree (left edge) once a rig exists — click it to grab the whole rig with the gumball and move every light together, keeping its arrangement, or click one Light row inside it to grab just that one. If the gumball doesn’t show up, the light is simply off-frame at your current angle (a real light rig often sits outside the shot, same as a photo studio’s softbox) — zoom out or ⊡ Frame to bring it into view. ▸ see it in The Full Lap→ show me",
+     "html": "<b>Light Rig + AfterImage</b> — open the <b>environment</b> drawer and expand <b>Light Rig + AfterImage</b> at the top: real lights placed around the model, not just the studio’s own ambient glow. Six presets do the placing for you — <b>Three-Point, High Key, Sweep, Rim, Dramatic, Sunset</b> — each one drops a whole rig at once and dims the studio so the lights have room to read. <b>+ Add light</b> adds one of your own; drag it into place with <b>Rotation / Elevation / Distance / Size</b>. <details class=\"hmore\">Then the trick: pick each light’s <b>color and intensity</b> — even <b>after</b> the render has already started, or finished — and it recomposites <i>instantly</i>, no re-render, because every light’s contribution was kept separate from the start. Placement is the one thing that DOES re-render (you moved a real light); color and brightness never do. <b>Clear</b> removes the whole rig and gives the studio its brightness back. A <b>LIGHTS</b> folder also sits in the <b>Parts</b> tree (left edge) once a rig exists — click it to grab the <i>whole rig</i> with the gumball and move every light together, keeping its arrangement, or click one <b>Light</b> row inside it to grab just that one. If the gumball doesn’t show up, the light is simply off-frame at your current angle (a real light rig often sits outside the shot, same as a photo studio’s softbox) — zoom out or <b>⊡ Frame</b> to bring it into view. <button class=\"helpDemoLink\" data-tour=\"random-everything\">▸ see it in The Full Lap</button></details><button class=\"helpPointLink\" data-points-to=\"envTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "envTab"
+    },
+    {
+     "kind": "li",
+     "text": "Click for a highlight — in Light Rig + AfterImage, press ⊙ Click for a highlight, then click a point on the model: the light moves so its reflection lands right there, at the same distance. light moves the light picked in Parts (else Light 1); strobe aims the dome’s last strobe that is on. Either is added when there is none. Each click is one undo step; Esc or the button again stops. → show me",
+     "html": "<b>Click for a highlight</b> — in <b>Light Rig + AfterImage</b>, press <b>⊙ Click for a highlight</b>, then click a point on the model: the light moves so its reflection lands right there, at the same distance. <b>light</b> moves the light picked in Parts (else Light 1); <b>strobe</b> aims the dome’s last strobe that is on. Either is added when there is none. Each click is one undo step; Esc or the button again stops. <button class=\"helpPointLink\" data-points-to=\"envTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "envTab"
+    },
+    {
+     "kind": "li",
+     "text": "Breakup — each light in the rig has its own Breakup disclosure: throw a patterned shadow in front of it, like a gobo or cookie on a real fixture. Seven shapes — Blinds, Foliage, Caustics, Water, Window, Clouds, Iris (Water is pool light: bright wandering lines) — with Scale, Rotation, Contrast, Softness to fit it to the light, and a Seed (with ⟳ Re-roll) so no two lights land on the exact same pattern. In ▦ Film, once at least one light has Breakup on, an Animate Breakup switch appears — turn it on and the pattern drifts, spins, or scrolls across the clip via that light’s own Speed sliders (Drift U/V, Spin), in Film, Shots and the Turntable alike; off, it stays frozen at whichever phase you left it.→ show me",
+     "html": "<b>Breakup</b> — each light in the rig has its own <b>Breakup</b> disclosure: throw a patterned shadow in front of it, like a gobo or cookie on a real fixture. Seven shapes — <b>Blinds, Foliage, Caustics, Water, Window, Clouds, Iris</b> (Water is pool light: bright wandering lines) — with <b>Scale, Rotation, Contrast, Softness</b> to fit it to the light, and a <b>Seed</b> (with <b>⟳ Re-roll</b>) so no two lights land on the exact same pattern. In <b>▦ Film</b>, once at least one light has Breakup on, an <b>Animate Breakup</b> switch appears — turn it on and the pattern drifts, spins, or scrolls across the clip via that light’s own <b>Speed</b> sliders (Drift U/V, Spin), in Film, Shots and the Turntable alike; off, it stays frozen at whichever phase you left it.<button class=\"helpPointLink\" data-points-to=\"envTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "envTab"
+    },
+    {
+     "kind": "li",
+     "text": "Audio-reactive lights — drop an audio file in Environment › Light Rig + AfterImage and Rendre analyzes it once into an amplitude envelope; any light’s Audio-reactive disclosure then modulates that light’s intensity to the track wherever time-driven playback already runs (▦ Film render, or a live Turntable). Baked, not live — the same moment in the track always produces the same intensity, so it composites correctly into an offline render.→ show me",
+     "html": "<b>Audio-reactive lights</b> — drop an audio file in <b>Environment › Light Rig + AfterImage</b> and Rendre analyzes it once into an amplitude envelope; any light’s <b>Audio-reactive</b> disclosure then modulates that light’s intensity to the track wherever time-driven playback already runs (<b>▦ Film</b> render, or a live <b>Turntable</b>). Baked, not live — the same moment in the track always produces the same intensity, so it composites correctly into an offline render.<button class=\"helpPointLink\" data-points-to=\"envTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "envTab"
+    },
+    {
+     "kind": "li",
+     "text": "HDRI Edit — double-click any studio in the environment drawer to open it: your model on the left, lit live; the dome itself on the right. Add strobes — extra bright spots baked right into the environment image, not separate lights — and aim each with Rotation / Elevation / Size; ↺ Reset reverts the whole dome to its real recipe (or an empty one, for your own photo). Closing keeps your changes; they travel with the scene like any other edit. ↓ Export EXR saves the dome as a real .exr file that opens in Nuke, Houdini, Blender and the rest — and carries the exact strobe recipe inside it, so ↑ Import EXR brings every strobe back editable, not just the pixels.→ show me",
+     "html": "<b>HDRI Edit</b> — double-click any studio in the <b>environment</b> drawer to open it: your model on the left, lit live; the dome itself on the right. Add <b>strobes</b> — extra bright spots baked right into the environment image, not separate lights — and aim each with <b>Rotation / Elevation / Size</b>; <b>↺ Reset</b> reverts the whole dome to its real recipe (or an empty one, for your own photo). Closing keeps your changes; they travel with the scene like any other edit. <details class=\"hmore\"><b>↓ Export EXR</b> saves the dome as a real <b>.exr</b> file that opens in Nuke, Houdini, Blender and the rest — and carries the exact strobe recipe inside it, so <b>↑ Import EXR</b> brings every strobe back editable, not just the pixels.</details><button class=\"helpPointLink\" data-points-to=\"envTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "envTab"
+    },
+    {
+     "kind": "li",
+     "text": "Right-click a light — Edit Light… opens that light in the Environment drawer’s Light Rig (a double-click does the same) · Turn off · Delete light. The LIGHTS folder’s Edit Light Rig… opens the rig.→ show me",
+     "html": "<b>Right-click a light</b> — Edit Light… opens that light in the Environment drawer’s Light Rig (a double-click does the same) · Turn off · Delete light. The LIGHTS folder’s Edit Light Rig… opens the rig.<button class=\"helpPointLink\" data-menu=\"light\" title=\"close Help and open this menu\">&#8594; show me</button>"
+    },
+    {
+     "kind": "li",
+     "text": "AfterImage Retouch — any still you render with the Light Rig active quietly carries its own per-light data along in the saved PNG (AfterImage in renders, Preferences — On by default since it’s separate from and much lighter than Recipe in renders below, which carries the whole scene; switch it off there if you want a smaller file). Drag that PNG back onto the viewport later — no model needs to be loaded — and a dedicated retouch view opens: just the image and a slim panel with each light’s on/off, color and intensity, still free and instant. ↓ Resave writes a new PNG that’s still remixable next time; ⇄ Swap image… loads a different AfterImage PNG into the same view; ✕ closes it. If a PNG was saved with both AfterImage data and a full Recipe in renders scene, you’re asked which one you want — a quick light remix, or the whole scene reopened, ready to re-render. Turn on AfterImage: environment layer (Preferences, Off by default — it doubles this render’s time) and the retouch view also gets an Environment on/off + intensity control, so you can isolate just the Light Rig’s own contribution against a black background, or dial the studio’s ambient fill back in — works even with no lights at all, for an environment-only remix.",
+     "html": "<b>AfterImage Retouch</b> — any still you render with the Light Rig active quietly carries its own per-light data along in the saved PNG (<b>AfterImage in renders</b>, Preferences — On by default since it’s separate from and much lighter than <b>Recipe in renders</b> below, which carries the whole scene; switch it off there if you want a smaller file). <b>Drag that PNG back onto the viewport later</b> — no model needs to be loaded — and a dedicated retouch view opens: just the image and a slim panel with each light’s <b>on/off, color and intensity</b>, still free and instant. <b>↓ Resave</b> writes a new PNG that’s still remixable next time; <b>⇄ Swap image…</b> loads a different AfterImage PNG into the same view; <b>✕</b> closes it. <details class=\"hmore\">If a PNG was saved with <i>both</i> AfterImage data and a full <b>Recipe in renders</b> scene, you’re asked which one you want — a quick light remix, or the whole scene reopened, ready to re-render. Turn on <b>AfterImage: environment layer</b> (Preferences, Off by default — it doubles this render’s time) and the retouch view also gets an <b>Environment</b> on/off + intensity control, so you can isolate just the Light Rig’s own contribution against a black background, or dial the studio’s ambient fill back in — works even with no lights at all, for an environment-only remix.</details>"
+    }
+   ]
+  },
+  {
+   "title": "Looks and motion",
+   "items": [
+    {
+     "kind": "li",
+     "text": "Moods: a starting look — ◐ Moods (the LOOK drawer) dresses the whole scene in one click: colors and finishes on the parts, a studio, a Light Rig, an image style, a background and a floor. A shelf of moods, from bright and colorful to quiet and gray, plus Mix, which draws each piece from a different mood. While the strip is open, ↓ wears the next mood and ↑ the one before. Each pick draws a new seed, which changes which part gets which color and finish, and ⚄ Roll draws another for the mood worn; type a seed to come back to one. One undo step undoes the mood, and afterwards everything it set is ordinary: edit any part, the studio or the lights as usual, or Capture the colors as a Look. The contact sheet’s all moods shows them side by side.→ show me",
+     "html": "<b>Moods: a starting look</b> — <b>◐ Moods</b> (the LOOK drawer) dresses the whole scene in one click: colors and finishes on the parts, a studio, a Light Rig, an image style, a background and a floor. A shelf of moods, from bright and colorful to quiet and gray, plus <b>Mix</b>, which draws each piece from a different mood. While the strip is open, <b>↓</b> wears the next mood and <b>↑</b> the one before. Each pick draws a new seed, which changes which part gets which color and finish, and <b>⚄ Roll</b> draws another for the mood worn; type a seed to come back to one. One undo step undoes the mood, and afterwards everything it set is ordinary: edit any part, the studio or the lights as usual, or <b>Capture</b> the colors as a Look. The contact sheet’s <b>all moods</b> shows them side by side.<button class=\"helpPointLink\" data-points-to=\"rtMoodsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtMoodsBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Looks: colorways — ◧ Looks (the LOOK drawer) keeps colorways. + Capture saves every part’s material and visibility under a name; click a look to wear it again, in one undo step. Render all looks adds one Batch still per look at the current camera, each file named for its look; the contact sheet’s all looks puts them on one page, and a look dragged onto the Lens shows inside the circle. Looks save with the scene.→ show me",
+     "html": "<b>Looks: colorways</b> — <b>◧ Looks</b> (the LOOK drawer) keeps colorways. <b>+ Capture</b> saves every part’s material and visibility under a name; click a look to wear it again, in one undo step. <b>Render all looks</b> adds one Batch still per look at the current camera, each file named for its look; the contact sheet’s <b>all looks</b> puts them on one page, and a look dragged onto the Lens shows inside the circle. Looks save with the scene.<button class=\"helpPointLink\" data-points-to=\"rtLooksBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtLooksBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Compare A / B — ⇆ Compare A / B captures the look now, lets you change one thing (a material, a studio) with the camera held still, captures again, then wipes between the two with a draggable seam. The crit question made visible: “is the brushed or the polished finish stronger here?” ▸ see it in Paint, Decal & Critique→ show me",
+     "html": "<b>Compare A / B</b> — <b>⇆ Compare A / B</b> captures the look now, lets you change one thing (a material, a studio) with the camera held still, captures again, then <b>wipes between the two</b> with a draggable seam. The crit question made visible: &ldquo;is the brushed or the polished finish stronger <i>here</i>?&rdquo; <button class=\"helpDemoLink\" data-tour=\"paint-decal-crit\">▸ see it in Paint, Decal &amp; Critique</button><button class=\"helpPointLink\" data-points-to=\"rtABBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtABBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Lens: try a material or environment — ◎ Lens (the LOOK drawer) puts a circle on the stage, a loupe to preview a what-if: drag it, resize it by its knob or the wheel. Drop a material on it and the part under its center wears it inside the circle, following as you move; drop a studio and the whole look inside is that studio. Magnify zooms the inside up to 1.8×. Apply makes it real in one undo step; Discard or Esc changes nothing; ⇄ Swap in/out trades inside and outside, and again flips back. Compare A / B compares whole pictures; the lens, one area at a time. → show me",
+     "html": "<b>Lens: try a material or environment</b> — <b>◎ Lens</b> (the LOOK drawer) puts a circle on the stage, a loupe to preview a what-if: drag it, resize it by its knob or the wheel. Drop a material on it and the part under its center wears it inside the circle, following as you move; drop a studio and the whole look inside is that studio. <b>Magnify</b> zooms the inside up to 1.8×. <details class=\"hmore\"><b>Apply</b> makes it real in one undo step; <b>Discard</b> or Esc changes nothing; <b>⇄ Swap in/out</b> trades inside and outside, and again flips back. Compare A / B compares whole pictures; the lens, one area at a time. </details><button class=\"helpPointLink\" data-points-to=\"rtLensBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtLensBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Animation — what moves, and how to render it — the ANIMATION drawer holds every kind of animation on one clock: Length, frames per second and Loop, with ▶ Play and a scrub that play every type that is on, together; ■ Stop puts the stage back. The camera takes exactly one source: Still (it holds where you set it), a Shot move, the Turntable, or your Film keys. Three more types switch on and off on their own: Explodre (the parts come apart and back), Motion (rigged and Alembic clips) and Lighting (the studio, lights and materials your Film keys carry). Edit… beside each opens its card. At the bottom of the column, Still… under RENDER renders one picture and Animation… renders every type that is on, exactly as ▶ Play shows it; the line under it says what is in it, such as 8 s · Orbit + Motion (2 parts) + Explodre. A type that is off is left out: its parts hold as the stage shows them. + beside either adds that render to Batch as it is set now. Capturing a second ◆ Film key makes the Film keys the camera, and picking a move in Shots makes that move the camera, until you choose another source. A saved scene keeps every switch; a scene saved before the drawer existed opens playing what it always played. The render card picks Frame size, Aspect, Samples per frame and Transparent background, with a time estimate; ↓ Render video (.mp4) saves a QuickTime-ready file with a live per-frame progress bar, and ■ Stop render keeps the frames already done. On a browser without WebCodecs (an older Safari, Firefox before 130) it falls back to a .webm: same frames, but its timing follows how long the render took.→ show me",
+     "html": "<b>Animation — what moves, and how to render it</b> — the <b>ANIMATION</b> drawer holds every kind of animation on one clock: <b>Length</b>, frames per second and <b>Loop</b>, with <b>▶ Play</b> and a scrub that play every type that is on, together; <b>■ Stop</b> puts the stage back. The <b>camera</b> takes exactly one source: <b>Still</b> (it holds where you set it), a <b>Shot</b> move, the <b>Turntable</b>, or your <b>Film keys</b>. Three more types switch on and off on their own: <b>Explodre</b> (the parts come apart and back), <b>Motion</b> (rigged and Alembic clips) and <b>Lighting</b> (the studio, lights and materials your Film keys carry). <b>Edit…</b> beside each opens its card. At the bottom of the column, <b>Still…</b> under <b>RENDER</b> renders one picture and <b>Animation…</b> renders every type that is on, exactly as ▶ Play shows it; the line under it says what is in it, such as <i>8 s · Orbit + Motion (2 parts) + Explodre</i>. A type that is off is left out: its parts hold as the stage shows them. <b>+</b> beside either adds that render to Batch as it is set now. <details class=\"hmore\">Capturing a second ◆ Film key makes the Film keys the camera, and picking a move in Shots makes that move the camera, until you choose another source. A saved scene keeps every switch; a scene saved before the drawer existed opens playing what it always played. The render card picks <b>Frame size</b>, <b>Aspect</b>, <b>Samples per frame</b> and <b>Transparent background</b>, with a time estimate; <b>↓ Render video (.mp4)</b> saves a QuickTime-ready file with a live per-frame progress bar, and <b>■ Stop render</b> keeps the frames already done. On a browser without WebCodecs (an older Safari, Firefox before 130) it falls back to a <b>.webm</b>: same frames, but its timing follows how long the render took.</details><button class=\"helpPointLink\" data-points-to=\"rtAnimRenderBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtAnimRenderBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Tracks — keys at the clock for the camera, studio, parts and light colours — TRACKS in the ANIMATION drawer keys things at the scene second the clock shows: scrub to a moment, set the value, press its ◆ button. ◆ Camera keys the camera as it stands, with the Roll slider’s tilt; ◆ Dome keys the studio’s turn and brightness. Pick a part, set Part turn and the Part move sliders, then ◆ Part: the part turns about its vertical and moves between keys, and a label on it rides along. Pick a light or a glowing part and press ◆ Colour; Colours… loads a file of per-frame colours ({\"fps\":30,\"frames\":[[\"#rrggbb\", …], …]}) for the lights, or for the glowing parts in order. Every key is one undo step and saves with the file; Clear deletes them all. Tracks play over the Film keys in Play, the scrub and every render. Denoise on the Film card cleans every frame of a film as a still is. → show me",
+     "html": "<b>Tracks — keys at the clock for the camera, studio, parts and light colours</b> — <b>TRACKS</b> in the <b>ANIMATION</b> drawer keys things at the scene second the clock shows: scrub to a moment, set the value, press its <b>◆</b> button. <b>◆ Camera</b> keys the camera as it stands, with the <b>Roll</b> slider’s tilt; <b>◆ Dome</b> keys the studio’s turn and brightness. Pick a part, set <b>Part turn</b> and the <b>Part move</b> sliders, then <b>◆ Part</b>: the part turns about its vertical and moves between keys, and a label on it rides along. Pick a light or a glowing part and press <b>◆ Colour</b>; <b>Colours…</b> loads a file of per-frame colours (<code>{\"fps\":30,\"frames\":[[\"#rrggbb\", …], …]}</code>) for the lights, or for the glowing parts in order. Every key is one undo step and saves with the file; <b>Clear</b> deletes them all. Tracks play over the Film keys in Play, the scrub and every render. <b>Denoise</b> on the Film card cleans every frame of a film as a still is. <button class=\"helpPointLink\" data-points-to=\"trCam\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "trCam"
+    },
+    {
+     "kind": "li",
+     "text": "Shots — a ready-made camera move — Edit… on the Shot row in ANIMATION opens Shots: pick a move (orbit, dolly-zoom, boom, hero float…, or Explodre Reveal and Explodre Void, which take the product apart as they move) and it becomes the animation’s camera. Scrub it live in the viewport — Weight sets how the move feels: light arrives quick like an earring, heavy accelerates slowly and settles late like a cast-iron pan, same path, different mass. ▶ Preview plays it with every other type that is on, and RENDER › Animation… opens the render card. The dialog’s Stills tab is the same idea without a timeline — seven product-photography compositions (E-comm Hero, front / side / back elevations, Top / Flat Lay, Detail Callout, Lifestyle Context) that move the camera once and suggest an aspect to match, with ↓ Render this still instead of a scrub. Any move or still you have adjusted can be kept: + Save as new shot… names it, it joins the grid as its own tile, and it travels in the saved .rendre file. ▦ Film (Edit… on the Film keys or Lighting row) is the custom path: ◆ Capture a keyframe as you change the camera, lighting, depth of field, or a material, capture again, and Film moves between your keys at whatever aspect you render. Once you have keys, ◂ / ▸ step through them (each jump moves the camera/materials/lighting to exactly what that key captured), ✕ Delete removes only the one you’re viewing, and ✕ Clear all wipes every key. The keys’ camera plays when the camera source is Film keys; their lights and materials play while Lighting is on. ▸ see it in First Day ▸ see it in Week Three→ show me",
+     "html": "<b>Shots — a ready-made camera move</b> — <b>Edit…</b> on the Shot row in <b>ANIMATION</b> opens Shots: pick a move (orbit, dolly-zoom, boom, hero float…, or <b>Explodre Reveal</b> and <b>Explodre Void</b>, which take the product apart as they move) and it becomes the animation’s camera. Scrub it live in the viewport — <b>Weight</b> sets how the move feels: light arrives quick like an earring, heavy accelerates slowly and settles late like a cast-iron pan, same path, different mass. <b>▶ Preview</b> plays it with every other type that is on, and <b>RENDER › Animation…</b> opens the render card. The dialog’s <b>Stills</b> tab is the same idea without a timeline &mdash; seven product-photography compositions (<b>E-comm Hero</b>, front / side / back elevations, <b>Top / Flat Lay</b>, <b>Detail Callout</b>, <b>Lifestyle Context</b>) that move the camera once and suggest an aspect to match, with <b>↓ Render this still</b> instead of a scrub. Any move or still you have adjusted can be kept: <b>+ Save as new shot&hellip;</b> names it, it joins the grid as its own tile, and it travels in the saved <b>.rendre</b> file. <details class=\"hmore\"><b>▦ Film</b> (<b>Edit…</b> on the Film keys or Lighting row) is the custom path: <b>◆ Capture</b> a keyframe as you change the camera, lighting, depth of field, or a material, capture again, and Film moves between your keys at whatever <b>aspect</b> you render. Once you have keys, <b>◂ / ▸</b> step through them (each jump moves the camera/materials/lighting to exactly what that key captured), <b>✕ Delete</b> removes only the one you’re viewing, and <b>✕ Clear all</b> wipes every key. The keys’ camera plays when the camera source is <b>Film keys</b>; their lights and materials play while <b>Lighting</b> is on. <button class=\"helpDemoLink\" data-tour=\"first-day\">▸ see it in First Day</button> <button class=\"helpDemoLink\" data-tour=\"week-three\">▸ see it in Week Three</button></details><button class=\"helpPointLink\" data-points-to=\"rtShotsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtShotsBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Turntable — the one-click spin: choose Turntable as the camera in ANIMATION and the camera orbits a full 360° around your model over the animation’s length, no keyframes to capture and no move to pick. Edit… beside it adds Cam Pan (a gentle rise and fall through the turn) or Ease (slow → fast → slow). ▶ Preview plays the turn live with every other type that is on — nothing is saved, and a second click stops it. ↓ Render animation… renders it properly: every frame is a full offline render at the samples you pick, with a progress bar, a time estimate and a ■ Stop render that keeps the frames already finished. The spin re-frames itself for the aspect you choose — a 9:16 turn is composed for a vertical frame, not a landscape one cropped down — and it stays framed the whole way round, not just at the start. Motion clips play through the turn at an even pace, even with Ease on.→ show me",
+     "html": "<b>Turntable</b> — the one-click spin: choose <b>Turntable</b> as the camera in <b>ANIMATION</b> and the camera orbits a full 360° around your model over the animation’s length, no keyframes to capture and no move to pick. <b>Edit…</b> beside it adds <b>Cam Pan</b> (a gentle rise and fall through the turn) or <b>Ease</b> (slow → fast → slow). <b>▶ Preview</b> plays the turn live with every other type that is on — nothing is saved, and a second click stops it. <details class=\"hmore\"><b>↓ Render animation…</b> renders it properly: every frame is a full offline render at the samples you pick, with a progress bar, a time estimate and a <b>■ Stop render</b> that keeps the frames already finished. The spin <b>re-frames itself for the aspect you choose</b> — a 9:16 turn is composed for a vertical frame, not a landscape one cropped down — and it stays framed the whole way round, not just at the start. Motion clips play through the turn at an even pace, even with <b>Ease</b> on.</details><button class=\"helpPointLink\" data-points-to=\"turnBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "turnBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Motion — everything that moves — Motion in ANIMATION (its Edit… opens the card) has one row for every clock that moves: a rigged model’s clips and baked Alembic clips. In a row, pick the Clip, set Fit (Once holds at the end, Loop wraps, Stretch fills the whole shot), Speed and Offset; Edit opens that part’s full card. Solo plays one row while the rest hold, ▶ Play all plays every row and ■ Stop ends the preview. Previews are never saved; every render plays all rows while Motion is on in ANIMATION, and none of them while it is off — the parts then hold their pose. Film draws a bar per row over its timeline, showing where each one plays and where it loops or holds. Stills, Film, Shots, Turntable and Batch all play the motion. To bring in a baked animation, drag in an Alembic (.abc) file (a physics sim, cloth, or soft-body bake from Houdini, Blender, or Maya) the same way you’d drop in a model: it’s a clip, an ingredient, not a new animation-authoring surface. A ⏱ badge appears on the part’s row in Parts; click it for retime controls — Fit (Once holds at both ends, Loop wraps, Stretch spans the whole shot), Range, Speed, Offset — plus a live scrubber that previews any point in the bake instantly, no keyframes and no render needed. It plays back with any animation render at whatever settings you’ve dialed in, while Motion is on in ANIMATION. A multi-object bake lands as one group, every part riding the SAME clock: change Fit or Speed on any one member and the whole group follows. The source file itself is never embedded in a saved scene, only its settings — reopening a scene whose clip can’t be found shows a dimmed ⏱! badge naming what’s missing; click it to relink the same (or a replacement) file, and your Fit/Range/Speed/Offset come back exactly as you left them.Fit · Stretch ignores Speed and Offset — it always spans the whole shot. → show me",
+     "html": "<b>Motion — everything that moves</b> — <b>Motion</b> in <b>ANIMATION</b> (its <b>Edit…</b> opens the card) has one row for every clock that moves: a rigged model’s clips and baked Alembic clips. In a row, pick the <b>Clip</b>, set <b>Fit</b> (Once holds at the end, Loop wraps, Stretch fills the whole shot), <b>Speed</b> and <b>Offset</b>; <b>Edit</b> opens that part’s full card. <b>Solo</b> plays one row while the rest hold, <b>▶ Play all</b> plays every row and <b>■ Stop</b> ends the preview. Previews are never saved; every render plays all rows while <b>Motion</b> is on in ANIMATION, and none of them while it is off — the parts then hold their pose. <b>Film</b> draws a bar per row over its timeline, showing where each one plays and where it loops or holds. Stills, Film, Shots, Turntable and Batch all play the motion. <br>To bring in a baked animation, drag in an <b>Alembic (.abc)</b> file (a physics sim, cloth, or soft-body bake from Houdini, Blender, or Maya) the same way you’d drop in a model: it’s a <b>clip</b>, an ingredient, not a new animation-authoring surface. A <b>⏱ badge</b> appears on the part’s row in <b>Parts</b>; click it for retime controls — <b>Fit</b> (Once holds at both ends, Loop wraps, Stretch spans the whole shot), <b>Range</b>, <b>Speed</b>, <b>Offset</b> — plus a live <b>scrubber</b> that previews any point in the bake instantly, no keyframes and no render needed. It plays back with any animation render at whatever settings you’ve dialed in, while <b>Motion</b> is on in ANIMATION. <details class=\"hmore\">A multi-object bake lands as one <b>group</b>, every part riding the SAME clock: change Fit or Speed on any one member and the whole group follows. The source file itself is never embedded in a saved scene, only its settings — reopening a scene whose clip can’t be found shows a dimmed <b>⏱!</b> badge naming what’s missing; click it to relink the same (or a replacement) file, and your Fit/Range/Speed/Offset come back exactly as you left them.Fit · Stretch ignores Speed and Offset — it always spans the whole shot. </details><button class=\"helpPointLink\" data-points-to=\"rtMotionBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtMotionBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Rigged models — a GLB or glTF with a skeleton and animations plays its clips. The Motion card opens by itself when you import one: it starts on the idle clip, or the first, and loops. Pick another Clip in its row and press ▶ Play all to loop it on the stage. Animation and Batch renders follow Fit, Speed and Offset while Motion is on; a saved scene keeps the rig, its clips and your settings. → show me",
+     "html": "<b>Rigged models</b> — a <b>GLB or glTF</b> with a skeleton and animations plays its clips. The <b>Motion</b> card opens by itself when you import one: it starts on the idle clip, or the first, and loops. Pick another <b>Clip</b> in its row and press <b>▶ Play all</b> to loop it on the stage. Animation and Batch renders follow Fit, Speed and Offset while <b>Motion</b> is on; a saved scene keeps the rig, its clips and your settings. <button class=\"helpPointLink\" data-points-to=\"rtImportBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtImportBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Clip sequences — walk, then wave — a rigged row can play clips one after another. Press + in its Motion row to add a chip. Each chip picks a clip, how many times it plays (×) or how many seconds (s; 0 on the last chip repeats it for ever), and its blend, the seconds it crossfades from the chip before. ← and → move a chip, so does dragging it, and ✕ removes it. Each edit is one undo step. A sequence plays the whole of every clip, so Range is ignored. Film shows a block for each chip, with the blend where two overlap, and a queued Batch film keeps the sequence it was added with. ▸ see it in Week Three → show me",
+     "html": "<b>Clip sequences — walk, then wave</b> — a rigged row can play clips one after another. Press <b>+</b> in its <b>Motion</b> row to add a chip. Each chip picks a clip, how many times it plays (<b>×</b>) or how many seconds (<b>s</b>; <b>0</b> on the last chip repeats it for ever), and its <b>blend</b>, the seconds it crossfades from the chip before. <b>←</b> and <b>→</b> move a chip, so does dragging it, and <b>✕</b> removes it. Each edit is one undo step. A sequence plays the whole of every clip, so Range is ignored. Film shows a block for each chip, with the blend where two overlap, and a queued Batch film keeps the sequence it was added with. <button class=\"helpDemoLink\" data-tour=\"week-three\">▸ see it in Week Three</button> <button class=\"helpPointLink\" data-points-to=\"rtMotionBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtMotionBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Send to Wriggler — right-click a part or a selection (on the stage or in Parts), or a group’s folder in Parts, and choose Send to Wriggler… to rig and animate it in Wriggler; a group sends its imported parts. Back to Rendre in Wriggler puts the rig on the same parts in place, with their materials, and its clips appear in Motion. A part that came back shows Edit in Wriggler…, which reopens the whole rig as you left it. A part over about 200 k triangles asks first: Send a lighter copy (recommended) rigs a simpler copy and then puts the motion back on the full model, so every polygon moves and its materials and UVs stay; Send as is is there while Wriggler can take it. The row is there only when Wriggler is served beside Rendre; it takes imported parts and waits while a render runs. Wriggler… in a Motion row does the same.→ show me",
+     "html": "<b>Send to Wriggler</b> — right-click a part or a selection (on the stage or in <b>Parts</b>), or a group’s folder in Parts, and choose <b>Send to Wriggler…</b> to rig and animate it in Wriggler; a group sends its imported parts. <b>Back to Rendre</b> in Wriggler puts the rig on the same parts in place, with their materials, and its clips appear in <b>Motion</b>. A part that came back shows <b>Edit in Wriggler…</b>, which reopens the whole rig as you left it. A part over about 200 k triangles asks first: <b>Send a lighter copy</b> (recommended) rigs a simpler copy and then puts the motion back on the full model, so every polygon moves and its materials and UVs stay; <b>Send as is</b> is there while Wriggler can take it. The row is there only when Wriggler is served beside Rendre; it takes imported parts and waits while a render runs. <b>Wriggler…</b> in a Motion row does the same.<button class=\"helpPointLink\" data-menu=\"part\" title=\"close Help and open this menu\">&#8594; show me</button>"
+    },
+    {
+     "kind": "li",
+     "text": "A video with a transparent background — turn Transparent background on in the Render animation card and the product turns against nothing, ready to drop onto your own plate. No video codec a browser can reach carries an alpha channel — H.264 has no alpha plane at all — so the frames stay lossless PNG and the container does the work. Pick Movie (.mov) for a single QuickTime file that opens in Final Cut, Premiere, After Effects and Resolve with the background already gone, or PNG frames (.zip) for the same frames loose. Being lossless is the honest catch: reckon on ten to twenty times the size of the same clip rendered opaque — the panel tells you roughly what it will weigh before you commit the hours, and again when it lands.→ show me",
+     "html": "<b>A video with a transparent background</b> &mdash; turn <b>Transparent background</b> on in the <b>Render animation</b> card and the product turns against nothing, ready to drop onto your own plate. No video <i>codec</i> a browser can reach carries an alpha channel &mdash; H.264 has no alpha plane at all &mdash; so the frames stay lossless PNG and the <b>container</b> does the work. Pick <b>Movie (.mov)</b> for a single QuickTime file that opens in Final Cut, Premiere, After Effects and Resolve with the background already gone, or <b>PNG frames (.zip)</b> for the same frames loose. <details class=\"hmore\">Being lossless is the honest catch: reckon on ten to twenty times the size of the same clip rendered opaque &mdash; the panel tells you roughly what it will weigh before you commit the hours, and again when it lands.</details><button class=\"helpPointLink\" data-points-to=\"rtAnimRenderBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtAnimRenderBtn"
+    }
+   ]
+  },
+  {
+   "title": "Render and export",
+   "items": [
+    {
+     "kind": "li",
+     "text": "Quality — the Quality pills (Draft · Studio · Final) set how clean the render is; Exposure brightens or pulls highlights back; Depth of field (Aperture + Focus) adds a shallow-focus blur — or hit ⊙ Click to focus and click the spot on the model you want sharp; the focal plane snaps right there. The image converges live as you watch — the viewport is the render. Uncheck Denoise preview to watch the raw path-trace resolve — the sand and fireflies settling into the image; the grain is the honest signal of an unconverged frame, not a flaw to hide. The readout by the controls says how converged the frame is — resolving → settling → clean → converged — an honest sample count, not a fake 100%, so you decide when it’s good enough to save. On a narrow screen (720 px wide or less) the panel leaves the word out: it shows the sample count and, when a frame is slow or capped, that note.→ show me",
+     "html": "<b>Quality</b> — the <b>Quality</b> pills (Draft · Studio · Final) set how clean the render is; <b>Exposure</b> brightens or pulls highlights back; <b>Depth of field</b> (Aperture + Focus) adds a shallow-focus blur — or hit <b>⊙ Click to focus</b> and click the spot on the model you want sharp; the focal plane snaps right there. The image converges live as you watch — the viewport <i>is</i> the render. Uncheck <b>Denoise preview</b> to watch the <b>raw</b> path-trace resolve — the sand and fireflies settling into the image; the grain is the honest signal of an unconverged frame, not a flaw to hide. <details class=\"hmore\">The readout by the controls says how converged the frame is — <b>resolving → settling → clean → converged</b> — an honest sample count, not a fake 100%, so you decide when it’s good enough to save. On a narrow screen (720 px wide or less) the panel leaves the word out: it shows the sample count and, when a frame is slow or capped, that note.</details><button class=\"helpPointLink\" data-points-to=\"rtQualSeg\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtQualSeg"
+    },
+    {
+     "kind": "li",
+     "text": "Lens look — the Advanced / Lens disclosure (collapsed by default, below Exposure and Image style) adds two finishing touches that live on the FINISHED image only, never the render itself: Bloom softly blooms bright highlights and emitters, Chromatic aberration adds a faint lens color-fringe at the frame edges. Both redraw instantly as you drag — converge to a clean, high-sample image first, then dial the look live, with zero re-render.→ show me",
+     "html": "<b>Lens look</b> — the <b>Advanced / Lens</b> disclosure (collapsed by default, below Exposure and Image style) adds two finishing touches that live on the FINISHED image only, never the render itself: <b>Bloom</b> softly blooms bright highlights and emitters, <b>Chromatic aberration</b> adds a faint lens color-fringe at the frame edges. Both redraw instantly as you drag — converge to a clean, high-sample image first, then dial the look live, with zero re-render.<button class=\"helpPointLink\" data-points-to=\"rtPostDetails\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtPostDetails"
+    },
+    {
+     "kind": "li",
+     "text": "Image style — the Image style fold below Exposure grades the finished picture and never re-renders: White balance in kelvin (6500 K is neutral, lower is cooler, higher warmer), Contrast, Saturation (0 is black and white), Vignette (darkens the corners) and Sharpen.",
+     "html": "<b>Image style</b> — the <b>Image style</b> fold below Exposure grades the finished picture and never re-renders: <b>White balance</b> in kelvin (6500 K is neutral, lower is cooler, higher warmer), <b>Contrast</b>, <b>Saturation</b> (0 is black and white), <b>Vignette</b> (darkens the corners) and <b>Sharpen</b>.",
+     "pointsTo": "rtImageDetails"
+    },
+    {
+     "kind": "li",
+     "text": "Stills, films, turntables, batch frames and the contact sheet all get the same grade; EXR files and render passes stay scene-linear and ungraded.",
+     "html": "Stills, films, turntables, batch frames and the contact sheet all get the same grade; EXR files and render passes stay scene-linear and ungraded."
+    },
+    {
+     "kind": "li",
+     "text": "Render & export — RENDER › Still… saves the picture at the IMAGE size (with a time estimate before you commit; Denoise, on by default, cleans the grain out of the finished still, so far fewer samples look finished). Format saves a PNG at 8 or 16 bits, a JPEG for the web (on the background color), a TIFF · 16-bit for print, an EXR · float that keeps the light unclipped, or EXR · layered passes: one EXR with the beauty, one layer per Light Rig light (they add up to the beauty), albedo, normal, depth, object and material ids, and the denoised beauty. While a still or video render is actually running, the side panels and drawers dim and pause; the render dialog and the viewport stay live and front-and-center the whole time. Changed your mind mid-render? ■ Stop & save appears next to the progress bar — it saves exactly what’s accumulated so far (an honest sample count, not the target you asked for), it doesn’t just throw the render away. The ⊞ Export… button gathers the file exports behind one door: ↓ Save scene… writes the whole setup to one re-editable .rendre file, ⊶ Copy share link puts the whole render — model, materials, camera, lighting — inside a URL (no upload, no account, no backend); paste it anywhere and opening it rebuilds the exact scene, ready to spin — the fastest way to bring a live render to a crit without anyone downloading anything, and ↓ To Rhino / Blender… hands the scene off as a GLB — named parts at real scale, every material in Cycles’ PBR vocabulary, plus the camera and the lighting setup as a cited reference. In the Render dialog, ↓ Per-part mattes saves a ZIP of the beauty plus a transparent cutout of each part — stack them in Photoshop / Affinity / Figma to recolor or adjust parts on their own layers (the hand-off for finishing in a 2D editor, not another 3D app). ▦ Contact sheet renders your model under six studios (or six finishes) into one labeled grid PNG — the crit artifact: which reads best? For composites: Transparent background cuts the product out, a Background image (loaded from the environment drawer — it’s a backdrop choice) drops it onto your own image, and Shadow-catcher floor adds a grounding shadow so it sits down on the plate — this works even with Transparent background OFF, darkening the real floor in place, not just for cutouts (reads cleanest with a light studio floor — tune Shadow strength; Shadow accuracy → Accurate renders the floor a second time with the model hidden and compares the two, so an unevenly-lit floor doesn’t read as haze — and, on a glossy floor, a real reflection of the model survives into the cutout too, not just the shadow — costs roughly double the render time, worth it for a hero shot). A scene with a heavy imported mesh is too big for a share link — save the .rendre instead. ▸ see it in Week Three→ show me",
+     "html": "<b>Render &amp; export</b> — <b>RENDER › Still…</b> saves the picture at the <b>IMAGE</b> size (with a time estimate before you commit; <b>Denoise</b>, on by default, cleans the grain out of the finished still, so far fewer samples look finished). <b>Format</b> saves a PNG at 8 or 16 bits, a <b>JPEG</b> for the web (on the background color), a <b>TIFF · 16-bit</b> for print, an <b>EXR · float</b> that keeps the light unclipped, or <b>EXR · layered passes</b>: one EXR with the beauty, one layer per Light Rig light (they add up to the beauty), albedo, normal, depth, object and material ids, and the denoised beauty. While a still or video render is actually running, the side panels and drawers dim and pause; the render dialog and the viewport stay live and front-and-center the whole time. <details class=\"hmore\">Changed your mind mid-render? <b>■ Stop &amp; save</b> appears next to the progress bar — it saves exactly what’s accumulated so far (an honest sample count, not the target you asked for), it doesn’t just throw the render away. The <b>⊞ Export…</b> button gathers the file exports behind one door: <b>↓ Save scene…</b> writes the whole setup to one re-editable <b>.rendre</b> file, <b>⊶ Copy share link</b> puts the whole render — model, materials, camera, lighting — inside a URL (no upload, no account, no backend); paste it anywhere and opening it rebuilds the exact scene, ready to spin — the fastest way to bring a live render to a crit without anyone downloading anything, and <b>↓ To Rhino / Blender…</b> hands the scene off as a GLB — named parts at real scale, every material in Cycles&rsquo; PBR vocabulary, plus the camera and the lighting setup as a cited reference. In the Render dialog, <b>↓ Per-part mattes</b> saves a ZIP of the beauty plus a transparent cutout of <i>each part</i> — stack them in Photoshop / Affinity / Figma to recolor or adjust parts on their own layers (the hand-off for finishing in a 2D editor, not another 3D app). <b>▦ Contact sheet</b> renders your model under <b>six studios</b> (or six finishes) into one labeled grid PNG — the crit artifact: which reads best? For composites: <b>Transparent background</b> cuts the product out, a <b>Background image</b> (loaded from the environment drawer — it’s a backdrop choice) drops it onto your own image, and <b>Shadow-catcher floor</b> adds a grounding shadow so it sits down on the plate — this works even with Transparent background OFF, darkening the real floor in place, not just for cutouts (reads cleanest with a light studio floor — tune Shadow strength; <b>Shadow accuracy → Accurate</b> renders the floor a second time with the model hidden and compares the two, so an unevenly-lit floor doesn&rsquo;t read as haze — and, on a glossy floor, a real reflection of the model survives into the cutout too, not just the shadow — costs roughly double the render time, worth it for a hero shot). A scene with a heavy imported mesh is too big for a share link — save the .rendre instead. <button class=\"helpDemoLink\" data-tour=\"week-three\">▸ see it in Week Three</button></details><button class=\"helpPointLink\" data-points-to=\"rtRenderBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtRenderBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Batch — queue up renders and walk away — the batch drawer (right edge) queues stills and films to render later: + Still / + Animation in the drawer itself, the + beside ↓ Render still… and ↓ Render animation…, or + Batch in either render card, adding whatever’s currently set up. Adding an item opens the drawer automatically and brings it to the front. A queued item stays editable right up until it starts — W, H and samples, right in the row. The batch is kept in the scene file, with what has finished: if a run is cut short (a crash, a closed tab, a failed render), opening that file again says how many renders are left and ▶ Finish renders only those; a failed row says why and ↻ tries it again. A Time budget caps the whole queue’s total render time, scaling samples down first, then resolution if needed, always honoring what you actually asked for. ▶ Start batch works the list in order; ⏸ Pause holds between items, keeping whatever’s mid-render safe. A floating HUD at the bottom of the screen shows which item is rendering and how far along it is, even with the drawer closed — always something to watch, even during an offline render. A queued film plays the clips and sequences it was added with, and a film with clips but no keys can be queued too. When the queue reaches the end, the whole set downloads itself as one .zip — the point of walking away is coming back to the files, not to one more button. (A batch you stop yourself doesn’t: it keeps everything already rendered and waits for you to hit ↓ Download all, which bundles every finished render into that same .zip whenever you want it.)⇄ RendreJuxt opens every finished render in a new tab for side-by-side compare, N-way wipe, video sweep export and cull/rank. → show me",
+     "html": "<b>Batch — queue up renders and walk away</b> — the <b>batch</b> drawer (right edge) queues stills and films to render later: <b>+ Still</b> / <b>+ Animation</b> in the drawer itself, the <b>+</b> beside <b>↓ Render still…</b> and <b>↓ Render animation…</b>, or <b>+ Batch</b> in either render card, adding whatever’s currently set up. Adding an item opens the drawer automatically and brings it to the front. A queued item stays <b>editable</b> right up until it starts — W, H and samples, right in the row. The batch is kept in the scene file, with what has finished: if a run is cut short (a crash, a closed tab, a failed render), opening that file again says how many renders are left and <b>▶ Finish</b> renders only those; a failed row says why and <b>↻</b> tries it again. <details class=\"hmore\">A <b>Time budget</b> caps the whole queue’s total render time, scaling samples down first, then resolution if needed, always honoring what you actually asked for. <b>▶ Start batch</b> works the list in order; <b>⏸ Pause</b> holds between items, keeping whatever’s mid-render safe. A floating HUD at the bottom of the screen shows which item is rendering and how far along it is, even with the drawer closed — always something to watch, even during an offline render. A queued film plays the clips and sequences it was added with, and a film with clips but no keys can be queued too. When the queue reaches the end, the whole set <b>downloads itself as one .zip</b> — the point of walking away is coming back to the files, not to one more button. (A batch you <b>stop</b> yourself doesn’t: it keeps everything already rendered and waits for you to hit <b>↓ Download all</b>, which bundles every finished render into that same .zip whenever you want it.)⇄ RendreJuxt opens every finished render in a new tab for side-by-side compare, N-way wipe, video sweep export and cull/rank. </details><button class=\"helpPointLink\" data-points-to=\"batchTab\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "batchTab"
+    },
+    {
+     "kind": "li",
+     "text": "↓ Manifest (weight + watertight) — in the Render dialog, pick a real material and download an honest manifest: triangle count, exact mm bounding box, volume, a per-part watertight (closed 2-manifold) check that names any unclosed part with its open-edge count, and the weight at that material’s real density. The economics inside the file, not just the picture.→ show me",
+     "html": "<b>↓ Manifest (weight + watertight)</b> — in the Render dialog, pick a real material and download an honest manifest: triangle count, exact mm bounding box, volume, a per-part <b>watertight</b> (closed 2-manifold) check that names any unclosed part with its open-edge count, and the weight at that material’s real density. The economics inside the file, not just the picture.<button class=\"helpPointLink\" data-points-to=\"rtRenderBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "rtRenderBtn"
+    },
+    {
+     "kind": "li",
+     "text": "The render can carry its own recipe (sometimes called a “magic PNG”) — turn on Recipe in renders (Preferences) and every saved ↓ Render still… PNG embeds the scene that made it (model, materials, camera, lighting, exposure) right inside the image file — no upload, no account. Drag a Rendre render back onto the viewport and it rebuilds that exact scene. Hand in the image and the reproducible setup as one thing — this is the answer to “my class only accepts one file upload to the LMS”: one PNG, and your professor can drag it right back in and see the whole build, materials and all. Off by default — a render you hand out or post publicly won’t silently carry your whole scene setup unless you choose to include it. (A very heavy imported mesh is left out of the image either way — save the .rendre for those — but the look still travels.)→ show me",
+     "html": "<b>The render can carry its own recipe</b> (sometimes called a &ldquo;magic PNG&rdquo;) — turn on <b>Recipe in renders</b> (Preferences) and every saved <b>↓ Render still…</b> PNG embeds the scene that made it (model, materials, camera, lighting, exposure) right inside the image file — no upload, no account. <b>Drag a Rendre render back onto the viewport</b> and it rebuilds that exact scene. Hand in the image and the reproducible setup as one thing — this is the answer to <i>&ldquo;my class only accepts one file upload to the LMS&rdquo;</i>: one PNG, and your professor can drag it right back in and see the whole build, materials and all. <details class=\"hmore\"><b>Off by default</b> — a render you hand out or post publicly won’t silently carry your whole scene setup unless you choose to include it. (A very heavy imported mesh is left out of the image either way — save the <b>.rendre</b> for those — but the look still travels.)</details><button class=\"helpPointLink\" data-points-to=\"prefsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "prefsBtn"
+    },
+    {
+     "kind": "li",
+     "text": "A movie can carry its own keyed recipe too (experimental) — turn on Recipe in movies (Preferences) and every ↓ Render video — from Film, Shots, or a queued Batch item — embeds the keyed scene (camera, materials, lighting, your ◆ keys) inside the exported .mp4/.webm. Drag that movie back onto the viewport and it rebuilds the animation, keys and all, ready to re-render — a movie carries the recipe as text only, never an instant remix like the PNG’s heavier buffer mode. Off by default: messaging and social apps re-encode video on upload far more aggressively than they do images, which strips the embedded data (the movie still plays fine either way) — share the original file if you want it to stay re-openable.→ show me",
+     "html": "<b>A movie can carry its own keyed recipe too</b> (experimental) — turn on <b>Recipe in movies</b> (Preferences) and every <b>↓ Render video</b> — from Film, Shots, or a queued Batch item — embeds the keyed scene (camera, materials, lighting, your ◆ keys) inside the exported <b>.mp4</b>/<b>.webm</b>. <b>Drag that movie back onto the viewport</b> and it rebuilds the animation, keys and all, ready to re-render — a movie carries the recipe as text only, never an instant remix like the PNG’s heavier buffer mode. <b>Off by default</b>: messaging and social apps re-encode video on upload far more aggressively than they do images, which strips the embedded data (the movie still plays fine either way) — share the original file if you want it to stay re-openable.<button class=\"helpPointLink\" data-points-to=\"prefsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "prefsBtn"
+    }
+   ]
+  },
+  {
+   "title": "Preferences",
+   "items": [
+    {
+     "kind": "li",
+     "text": "Auto-rotate — idle auto-rotate lives in Preferences (the ⚙ by the wordmark).→ show me",
+     "html": "<b>Auto-rotate</b> — idle auto-rotate lives in Preferences (the ⚙ by the wordmark).<button class=\"helpPointLink\" data-points-to=\"prefsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "prefsBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Advanced dispersion (Preferences, off by default) — on a glass or gem material with Fire or Dispersion (Abbe) set above 0, this swaps the basic red/green/blue approximation of its fire for a continuous rainbow: every sample draws one true wavelength across the visible spectrum instead of picking one of 3 fixed colors. Real, physically-derived color, not a filter — and a genuinely noisier render than basic mode, so it’s a quality/cost dial you turn on when you want it, same as bounce count or aperture.→ show me",
+     "html": "<b>Advanced dispersion</b> (Preferences, off by default) — on a glass or gem material with <b>Fire</b> or <b>Dispersion (Abbe)</b> set above 0, this swaps the basic red/green/blue approximation of its fire for a continuous rainbow: every sample draws one true wavelength across the visible spectrum instead of picking one of 3 fixed colors. Real, physically-derived color, not a filter — and a genuinely noisier render than basic mode, so it’s a quality/cost dial you turn on when you want it, same as bounce count or aperture.<button class=\"helpPointLink\" data-points-to=\"prefsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "prefsBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Bananas Mode (Preferences, experimental) — lifts the safety caps that keep a render finite by default: samples up to 1,000,000 (a numeric field replaces the preset pills) and bounces up to 64. For experiments, not deadlines — a heavy setting can run for hours, or reset a weak GPU (it recovers on its own if it does). Resolution and import size stay capped either way, and it’s never remembered between sessions, so nobody inherits a bananas render by accident. A 🍌 tag stays visible the whole time it’s on.→ show me",
+     "html": "<b>Bananas Mode</b> (Preferences, experimental) — lifts the safety caps that keep a render finite by default: samples up to 1,000,000 (a numeric field replaces the preset pills) and bounces up to 64. For experiments, not deadlines — a heavy setting can run for hours, or reset a weak GPU (it recovers on its own if it does). Resolution and import size stay capped either way, and it’s never remembered between sessions, so nobody inherits a bananas render by accident. A 🍌 tag stays visible the whole time it’s on.<button class=\"helpPointLink\" data-points-to=\"prefsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "prefsBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Trace over a photo (Preferences → Reference image) — loads a photo to ghost faintly over the stage, so you can eyeball a real object’s proportions against it while you frame or position an import: Opacity and Size dial it in, Clear removes it. It’s a tracing aid only — never weighed, never exported, never saved into the scene file.→ show me",
+     "html": "<b>Trace over a photo</b> (Preferences → Reference image) — loads a photo to ghost faintly over the stage, so you can eyeball a real object’s proportions against it while you frame or position an import: <b>Opacity</b> and <b>Size</b> dial it in, <b>Clear</b> removes it. It’s a tracing aid only — never weighed, never exported, never saved into the scene file.<button class=\"helpPointLink\" data-points-to=\"prefsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "prefsBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Live preview auto-stop (Preferences, off by default) — caps the live viewport’s own accumulation at a chosen sample count, so it stops burning GPU (and battery) once the image already looks clean instead of grinding on toward the natural 4096-sample ceiling forever. Never touches a real ↓ Render — that always runs whatever sample count you asked for there, regardless of this cap.→ show me",
+     "html": "<b>Live preview auto-stop</b> (Preferences, off by default) — caps the live viewport’s own accumulation at a chosen sample count, so it stops burning GPU (and battery) once the image already looks clean instead of grinding on toward the natural 4096-sample ceiling forever. Never touches a real <b>↓ Render</b> — that always runs whatever sample count you asked for there, regardless of this cap.<button class=\"helpPointLink\" data-points-to=\"prefsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "prefsBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Ray visualization (Preferences, teaching, off by default) — click anywhere on the model and it draws that pixel’s actual bounce path through the scene: real hit points and surface normals straight from the BVH, with a simplified mirror-bounce direction at each hit, ending where the ray leaves toward the environment’s light. A diagram of how a ray finds its way through a scene, not a literal replay of one random path-trace sample.→ show me",
+     "html": "<b>Ray visualization</b> (Preferences, teaching, off by default) — click anywhere on the model and it draws that pixel’s actual bounce path through the scene: real hit points and surface normals straight from the BVH, with a simplified mirror-bounce direction at each hit, ending where the ray leaves toward the environment’s light. A diagram of how a ray finds its way through a scene, not a literal replay of one random path-trace sample.<button class=\"helpPointLink\" data-points-to=\"prefsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "prefsBtn"
+    },
+    {
+     "kind": "li",
+     "text": "System benchmark (Preferences) — renders a fixed test object (the “Rendre Twist”) at a fixed resolution and sample count and times it: a rough, comparable read on how fast THIS computer renders, on THIS build. Takes about 10-20 seconds.→ show me",
+     "html": "<b>System benchmark</b> (Preferences) — renders a fixed test object (the &ldquo;Rendre Twist&rdquo;) at a fixed resolution and sample count and times it: a rough, comparable read on how fast THIS computer renders, on THIS build. Takes about 10-20 seconds.<button class=\"helpPointLink\" data-points-to=\"prefsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "prefsBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Bounce-count override (Preferences, off by default) — surfaces the raw 1/2/4/8 light-bounce picker in Core Controls, a technical dial mainly useful on glass-heavy scenes. Off by default because Quality (Draft/Studio/Final) already sets a sensible bounce count for most work — this is for when you want to hand-tune it yourself.→ show me",
+     "html": "<b>Bounce-count override</b> (Preferences, off by default) — surfaces the raw 1/2/4/8 light-bounce picker in Core Controls, a technical dial mainly useful on glass-heavy scenes. Off by default because <b>Quality</b> (Draft/Studio/Final) already sets a sensible bounce count for most work — this is for when you want to hand-tune it yourself.<button class=\"helpPointLink\" data-points-to=\"prefsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "prefsBtn"
+    },
+    {
+     "kind": "li",
+     "text": "Film: interpolate part properties (Preferences, on by default) — between two ▦ Film keyframes, a part’s color/roughness/metalness and position blend smoothly instead of jump-cutting at the next key; geometry only blends when both keys share the same mesh topology (a mismatched part falls back to holding). Off, a part holds until the next key. Camera/exposure/DOF/environment always blend regardless of this setting; which studio or material a part is wearing always holds — a part can’t be “43% gold.”→ show me",
+     "html": "<b>Film: interpolate part properties</b> (Preferences, on by default) — between two <b>▦ Film</b> keyframes, a part’s color/roughness/metalness and position blend smoothly instead of jump-cutting at the next key; geometry only blends when both keys share the same mesh topology (a mismatched part falls back to holding). Off, a part holds until the next key. Camera/exposure/DOF/environment always blend regardless of this setting; which studio or material a part is wearing always holds — a part can’t be &ldquo;43% gold.&rdquo;<button class=\"helpPointLink\" data-points-to=\"prefsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "pointsTo": "prefsBtn"
+    }
+   ]
+  },
+  {
+   "title": "Works on",
+   "items": [
+    {
+     "kind": "p",
+     "text": "Rendre also runs without a browser: Rendre for Mac (Apple silicon) and Windows.",
+     "html": "Rendre also runs without a browser: <a href=\"https://renato.design/rendre/\" target=\"_blank\" rel=\"noopener\">Rendre for Mac (Apple silicon) and Windows</a>."
+    }
+   ]
+  },
+  {
+   "title": "How it renders",
+   "items": [
+    {
+     "kind": "p",
+     "text": "Rendre is a real path tracer, running on your GPU through WebGPU. Every pixel fires rays that bounce around the scene gathering light from the studio environment and the materials — the way light actually behaves — so reflections, soft shadows, glass refraction and color bleed are physically simulated, not faked. The image starts noisy and refines as it accumulates samples; that live, converging preview is the final render. The display transform is AgX, for filmic highlights. It needs WebGPU and a real GPU; Works on, just above, lists which browsers and systems have them.",
+     "html": "Rendre is a real <b>path tracer</b>, running on your GPU through <b>WebGPU</b>. Every pixel fires rays that bounce around the scene gathering light from the studio environment and the materials — the way light actually behaves — so reflections, soft shadows, glass refraction and color bleed are physically simulated, not faked. The image starts noisy and <b>refines as it accumulates samples</b>; that live, converging preview <i>is</i> the final render. The display transform is <b>AgX</b>, for filmic highlights. It needs WebGPU and a real GPU; <b>Works on</b>, just above, lists which browsers and systems have them."
+    }
+   ]
+  },
+  {
+   "title": "Credits & license",
+   "items": [
+    {
+     "kind": "p",
+     "text": "Made by Phil Renato and Claude (Anthropic), 2026 — part of ILCA, one app among the rest of renato.design. Rendre for Mac and Windows, and more about it: renato.design/rendre. MIT-licensed research software — your models and renders are yours (see LICENSE, DISCLAIMER & NOTICES alongside the app). Installable on iPad — Add to Home Screen for a fullscreen app that works offline.",
+     "html": "Made by <b>Phil Renato</b> and <b>Claude</b> (Anthropic), 2026 — part of <a href=\"https://renato.design/ilca/\" target=\"_blank\" rel=\"noopener\">ILCA</a>, one app among the rest of <a href=\"https://renato.design/\" target=\"_blank\" rel=\"noopener\">renato.design</a>. Rendre for Mac and Windows, and more about it: <a href=\"https://renato.design/rendre/\" target=\"_blank\" rel=\"noopener\">renato.design/rendre</a>. MIT-licensed research software — your models and renders are yours (see <a href=\"LICENSE.txt\" target=\"_blank\" rel=\"noopener\">LICENSE</a>, <a href=\"DISCLAIMER.txt\" target=\"_blank\" rel=\"noopener\">DISCLAIMER</a> &amp; <a href=\"NOTICES.txt\" target=\"_blank\" rel=\"noopener\">NOTICES</a> alongside the app). Installable on iPad — Add to Home Screen for a fullscreen app that works offline."
+    },
+    {
+     "kind": "p",
+     "text": "The science inside is the published literature: path tracing after Kajiya (1986); the GGX microfacet model (Walter et al., 2007) with Smith masking, Schlick’s Fresnel approximation and exact dielectric Fresnel; environment importance sampling after Pharr, Jakob & Humphreys (PBRT); BVH construction after Wald (2007); orthonormal bases after Duff et al. (2017); O’Neill’s PCG hash; and Troy Sobotka’s AgX display transform (polynomial fit after Benjamin Wrensch). The procedural MARMO marble is computed triplanar from value-noise and a Voronoi partition — after Georgy Voronoi (1908) and Steven Worley’s cellular texture (1996) — with hue rotation via Rodrigues’ formula. Ray–triangle tests after Möller & Trumbore (1997); the Henyey–Greenstein phase function (1941) and Woodcock delta tracking (Woodcock et al., 1965) in the volumes, their motion from curl noise after Bridson et al. (2007); sheen after Estevez & Kulla (2017) with Neubelt & Pettineo (2013); dispersion by Cauchy’s equation over hero wavelengths after Wilkie et al. (2014), weighted by the CIE 1931 2° color-matching functions (tables from colour-science, BSD-3-Clause). The WGSL / JS implementations are Rendre’s own — see NOTICES for details. Hear the fuller history at Classicery’s Canon: Kajiya’s rendering equation (track 13) and Cook, Porter & Carpenter’s distributed ray tracing (track 11) — the same physically-based thin-lens DOF this engine implements.",
+     "html": "The science inside is the published literature: <b>path tracing</b> after Kajiya (<b>1986</b>); the GGX microfacet model (Walter et al., <b>2007</b>) with Smith masking, Schlick’s Fresnel approximation and exact dielectric Fresnel; <b>environment importance sampling</b> after Pharr, Jakob &amp; Humphreys (<i>PBRT</i>); BVH construction after Wald (<b>2007</b>); orthonormal bases after Duff et al. (<b>2017</b>); O’Neill’s PCG hash; and Troy Sobotka’s <b>AgX</b> display transform (polynomial fit after Benjamin Wrensch). The procedural <b>MARMO</b> marble is computed triplanar from value-noise and a Voronoi partition — after Georgy Voronoi (<b>1908</b>) and Steven Worley’s cellular texture (<b>1996</b>) — with hue rotation via Rodrigues’ formula. Ray–triangle tests after Möller &amp; Trumbore (<b>1997</b>); the Henyey–Greenstein phase function (<b>1941</b>) and Woodcock delta tracking (Woodcock et al., <b>1965</b>) in the volumes, their motion from curl noise after Bridson et al. (<b>2007</b>); sheen after Estevez &amp; Kulla (<b>2017</b>) with Neubelt &amp; Pettineo (<b>2013</b>); dispersion by Cauchy’s equation over hero wavelengths after Wilkie et al. (<b>2014</b>), weighted by the CIE 1931 2° color-matching functions (tables from colour-science, BSD-3-Clause). The WGSL / JS implementations are Rendre’s own — see NOTICES for details. Hear the fuller history at Classicery’s Canon: <a href=\"https://renato.design/classicery/canon/?track=13\" target=\"_blank\" rel=\"noopener\">Kajiya’s rendering equation</a> (track 13) and <a href=\"https://renato.design/classicery/canon/?track=11\" target=\"_blank\" rel=\"noopener\">Cook, Porter &amp; Carpenter’s distributed ray tracing</a> (track 11) — the same physically-based thin-lens DOF this engine implements.",
+     "class": "foot"
+    },
+    {
+     "kind": "p",
+     "text": "Studio environments: the built-in Rendre Studio (synthesized) and Blank, plus 33 more in the drawer: 28 synthesized originals and 5 photographic sets from Poly Haven (CC0); per-file provenance in NOTICES. Built with three.js, rhino3dm, OpenCascade, Centina and Open Image Denoise — see NOTICES. A provisional, early-stage renderer — expect rough edges.",
+     "html": "Studio environments: the built-in Rendre Studio (synthesized) and Blank, plus 33 more in the drawer: 28 synthesized originals and 5 photographic sets from <a href=\"https://polyhaven.com\" target=\"_blank\" rel=\"noopener\">Poly Haven</a> (CC0); per-file provenance in NOTICES. Built with three.js, rhino3dm, OpenCascade, Centina and Open Image Denoise — see NOTICES. A provisional, early-stage renderer — expect rough edges.",
+     "class": "foot"
+    }
+   ]
+  }
+ ],
+ "legal": [
+  {
+   "title": "LICENSE.txt",
+   "text": "RENDRE (web edition) — LICENSE\n===========================================================\n\nThis software is released as research. It is provided \"as is\" with no warranty\nor fitness-for-purpose claim, implicit or explicit. The authors publish it to\ndocument an ongoing design inquiry authored through Iterative LLM Co-Authorship\n(ILCA) between Phil Renato and Claude (Anthropic) — not to support professional\nor commercial workflows. See DISCLAIMER.txt for full context before use.\n\nRendre is published as a research artifact — an investigation into\nbrowser-native, offline path-traced product rendering — not as a commercial\nproduct. It is made available for use, study, and teaching at renato.design free\nof charge, with no account and no payment. Your models, scenes and images stay on\nyour machine. The hosted page counts visits with GoatCounter and measures nothing else.\n\nWHAT YOU MAKE IS YOURS\n- Use it in the browser for any purpose, including in your own commercial\n  design work: the models, scenes, exports, and renders YOU make are YOURS,\n  entirely. No watermark, no attribution requirement.\n- Study it. The source is one readable HTML file by design.\n\nLINEAGE. Rendre (web edition) is forked from the WebGPU render room inside\nglisten, which is itself a sibling of the native Rendre desktop renderer (a\nBlender app-template fork). Same family, same render-view parity discipline.\n\n---\n\nMIT License\n\nCopyright (c) 2026 Phil Renato\n\n⚠ THIRD-PARTY CARVE-OUT. The MIT grant below covers the code and the material\nlibrary authored for this project. It does NOT cover the third-party components\nit bundles or the five photographic environments, each of which carries its own\nterms: three.js (MIT), rhino3dm (MIT), OpenCascade (LGPL-2.1 with exception),\nCentina (MIT), oidn-web (MIT), the Open Image Denoise weights (Apache-2.0),\nmp4-muxer (MIT), IBM Plex Mono, Renato Symbols and Syne (SIL Open Font License\n1.1), Poly Haven (CC0). Every one\nof them is named, with its license and its provenance, in NOTICES.txt: read that\nbefore redistributing any part of this. The grant also gives no right to use the\nRendre name to imply endorsement.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+  },
+  {
+   "title": "DISCLAIMER.txt",
+   "text": "RENDRE (web edition) — DISCLAIMER\n===========================================================\n\nRendre is RESEARCH SOFTWARE — a research\nartifact published for study and teaching, not a commercial\nproduct. It is provided AS IS, without warranty of any kind,\nexpress or implied. Use it at your own risk.\n\nWHAT RENDRE IS. A path-traced product renderer that runs\nentirely in your browser: import a model, drop a material,\nswap the studio environment, render a clean image. No\naccount, no upload, no cloud — your model never leaves your\nmachine. Offline-capable once installed.\n\nRENDERS ARE PREVISUALIZATION. Path-traced renders are a\nfaithful physical simulation of the bundled materials and\nenvironments, but they are previsualization — not\ncolor-managed proofs. The display transform is AgX; final\nprint/production color decisions need a managed pipeline.\n\nIMPORT. Rendre imports OBJ, STL, glTF/GLB, 3MF, USDZ, Alembic,\nRhino .3dm, STEP and IGES. .3dm, STEP and IGES surfaces are cut\nfrom their exact geometry (Preferences → Exact surfaces); with it\noff, a file's render meshes are used. A part that cannot be read\nis named. Check any import before relying on it.\n\nEXPORTS. Stills save as PNG, JPEG, TIFF or EXR; videos as\nMP4/WebM, or MOV/PNG frames with transparency; scenes as\n.rendre; hand-off to Rhino / Blender as a GLB carrying named\nparts at real scale, PBR materials in Cycles' vocabulary, the\ncamera, and the lighting setup as a cited reference.\n\nBROWSER REQUIREMENTS. Rendre needs WebGPU — Safari 26+ on\nMac, iPad or iPhone, or a current Chrome / Edge — and a real GPU. Older\niPhones and Safari versions that lack WebGPU cannot run the\npath tracer.\n"
+  },
+  {
+   "title": "NOTICES.txt",
+   "text": "RENDRE (web edition) — THIRD-PARTY NOTICES + ASSET PROVENANCE\n===========================================================\nRendre is RESEARCH SOFTWARE published as a\nresearch artifact by Phil Renato (see LICENSE.txt +\nDISCLAIMER.txt). This file lists what it uses and where the\nbundled assets came from.\n\nRUNTIME LIBRARIES (vendored locally in vendor/ — not fetched from\na CDN, so the app works fully offline once installed)\n-----------------------------------------------------------\n\nthree.js — MIT License\n  Copyright (c) 2010-2023 three.js authors\n\n  Permission is hereby granted, free of charge, to any person\n  obtaining a copy of this software and associated documentation\n  files (the \"Software\"), to deal in the Software without\n  restriction, including without limitation the rights to use,\n  copy, modify, merge, publish, distribute, sublicense, and/or\n  sell copies of the Software, and to permit persons to whom the\n  Software is furnished to do so, subject to the following\n  conditions:\n\n  The above copyright notice and this permission notice shall be\n  included in all copies or substantial portions of the Software.\n\n  THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\n  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\n  OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\n  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\n  HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\n  WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\n  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\n  OTHER DEALINGS IN THE SOFTWARE.\n\nrhino3dm / openNURBS — MIT License\n  Copyright (c) 2018-2026 Robert McNeel & Associates\n  (Same MIT terms as above. Loaded on demand, only when a\n  Rhino .3dm file is imported. \"Rhino\" and \"Rhinoceros\" are\n  trademarks of Robert McNeel & Associates; Rendre is not\n  affiliated with or endorsed by McNeel — the name is used only\n  to identify file-format compatibility. The build in\n  vendor/rhino3dm/ is Centina's, which adds read bindings for Brep\n  loops and trims; vendor/rhino3dm/NOTICE.txt states the patches.)\n\nOpenCascade Technology 7.9.3 — LGPL-2.1 with the Open CASCADE exception\n  Copyright (c) Open Cascade SAS — https://github.com/Open-Cascade-SAS/OCCT (tag V7_9_3)\n  (Loaded on demand, only when a STEP or IGES file is imported:\n  vendor/occt/rendre_occt.js + .wasm, OpenCascade's data exchange and\n  modeling toolkits linked with Rendre's reader. The reader's source\n  (rendre_occt_exact.cpp), the script that builds it (build_wasm.sh) and\n  the license and exception texts are in vendor/occt/, so the module can\n  be rebuilt against a modified OpenCascade. OpenCascade's source at that\n  tag: https://github.com/Open-Cascade-SAS/OCCT/releases/tag/V7_9_3\n  The module also carries the musl libc (MIT) and Emscripten (MIT) runtime.)\n\nCentina — MIT License, © Phil Renato\n  (Same MIT terms as three.js above. vendor/centina/centina_exact.js\n  bundles Centina's exchange record, B-rep tessellator and .3dm\n  reader, which cut a Rhino file's exact surfaces on import; its\n  header names the Centina commit.\n  https://github.com/philrenato/centina)\n\noidn-web — MIT License, © 2024 pissang\n  (Same MIT terms as three.js above. Vendored at vendor/oidn/oidn.js,\n  full text in vendor/oidn/LICENSE-oidn-web.txt; runs the denoiser\n  that cleans a finished render.)\n\nIntel Open Image Denoise weights (rt_hdr_alb_nrm.tza) — Apache License 2.0,\n  © Intel Corporation. Vendored at vendor/oidn/rt_hdr_alb_nrm.tza,\n  unmodified; full license text in vendor/oidn/LICENSE-oidn-weights.txt.\n\nmp4-muxer — MIT License, © 2023 Vanilagy\n  (Same MIT terms as three.js above. Vendored at\n  vendor/mp4-muxer/; writes the QuickTime-ready .mp4 that Film,\n  Shots, and Batch video renders export, fully offline.)\n\njuxt/ — Juxt, MIT License, © Phil Renato\n  (The comparison tool behind Batch's hand-off, embedded in\n  juxt/; its own NOTICES.txt lists what it uses.)\n\nFONTS\n-----------------------------------------------------------\nIBM Plex Mono — SIL Open Font License 1.1, © IBM. Vendored\nlocally (vendor/font/) so the app needs zero cross-origin\nfetches offline; not served from Google Fonts at runtime. License\ntext: vendor/font/OFL-IBM-Plex-Mono.txt.\n\nRenato Symbols — SIL Open Font License 1.1, © Phil Renato; the\narrows are derived from IBM Plex Mono, © IBM. Interface glyphs\n(arrows, disclosure, gear and the like), the rest drawn on Plex\nMono's advance and cap middle\n(vendor/font/renato-symbols-400.woff2, -600.woff2). License text:\nvendor/font/PLEX_OFL.txt.\n\nSyne — SIL Open Font License 1.1, © the Syne Project\nAuthors. Bold weight only, used for the \"Rendre\" wordmark —\nthe same display face renato.design's own marketing pages\nset their headings in. Vendored locally the same way as\nIBM Plex Mono above (vendor/font/syne-700.woff2). License text:\nvendor/font/OFL-Syne.txt.\n\nCODE PROVENANCE (algorithms re-implemented from literature)\n-----------------------------------------------------------\nRendre's own render path (what you actually use in this app):\n- AgX display transform: Troy Sobotka's AgX (the Blender 4.x\n  default look); the minimal polynomial fit follows the widely\n  shared approximation published by Benjamin Wrensch (iolite\n  engine blog). Reimplemented in WGSL for this app.\n- GGX microfacet model: Walter et al. 2007; Smith masking;\n  Schlick Fresnel approximation; exact dielectric Fresnel.\n- Environment importance sampling: piecewise-constant 2D\n  distribution after Pharr/Jakob/Humphreys, PBRT.\n- BVH: binned SAH construction after Wald 2007.\n- Orthonormal basis: Duff et al. 2017 (Pixar).\n- PCG hash RNG: O'Neill, PCG family.\n- Path tracing: Kajiya 1986, the rendering equation.\n- Ray-triangle intersection: Möller & Trumbore 1997.\n- Volumes: the Henyey–Greenstein phase function (1941);\n  delta tracking after Woodcock et al. 1965; field motion from\n  curl noise after Bridson et al. 2007.\n- Sheen: Estevez & Kulla 2017 (\"Charlie\" lobe) with the\n  Neubelt & Pettineo 2013 visibility term.\n- Dispersion: Cauchy's two-term equation over hero wavelengths\n  after Wilkie et al. 2014, weighted by the CIE 1931 2°\n  color-matching functions; the tables come from the\n  colour-science Python package (BSD-3-Clause, © Colour\n  Developers).\nThese are methods from published literature; the WGSL\nimplementations here were written for Rendre.\n\nPresent in this file but DORMANT in Rendre mode (Rendre (web\nedition) is served from the same HTML source as glisten's SDF\nclay modeler; the modeler's UI\nis hidden here, but its code ships in the same download):\n- Marching tetrahedra polygonization: after Doi & Koide 1991.\n- Mesh fairing: Taubin 1995 (λ|μ smoothing without shrinkage,\n  with Newton projection back to the true SDF surface).\n- Smooth-min SDF combines, and the analytic curve/segment\n  distance functions (the quadratic-bezier tube and capsule\n  behind the Tendrile / Spine / Braid organic builders):\n  popularized by Inigo Quilez.\n- L-systems (the GROW branching builder): the parallel\n  rewriting grammar of Aristid Lindenmayer 1968; 3-D\n  turtle interpretation after Prusinkiewicz & Lindenmayer,\n  \"The Algorithmic Beauty of Plants\" 1990. The stochastic\n  grammar + tropism model and the GLSL/JS code are glisten's.\n- Skeletal posing: linear-blend skinning of the grown bodies\n  (standard skeleton-subspace deformation).\n- The Alembic/Ogawa writer: original to glisten.\nAll of the above are methods from published literature; the\nGLSL/JS implementations were written for glisten.\n\nBUNDLED ASSET LIBRARIES (Rendre mode)\n-----------------------------------------------------------\nThe MATERIAL LIBRARY (567 entries) is written for this project and\ncovered by the MIT grant in LICENSE.txt. It was rebuilt in November\n2026 from physical data and the materials' own descriptions: metal\ncolors start from published reflectance measurements and are\nspread where needed so that two metals can be told apart, dielectrics use\nstandard IORs. Builds before r00000-448 carried an earlier material library,\nnow retired. In this one, 479 rows were written fresh from physical data and\neach material's description; the 88 rows written directly for Rendre carried\nover, along with Rendre's names and its bump and pattern parameters.\n\nThe ENVIRONMENT LIBRARY was REBUILT 2026-06-06 so every\nshipped studio has pinned provenance. ONE TELLING, used\neverywhere: 33 fetched studios in the drawer = 28\nsynthesized originals + 5 Poly Haven CC0 photographic sets,\nplus the embedded default studio (also synthesized). Two\nbuckets, no exceptions:\n\nSYNTHESIZED / ORIGINAL (28 in the drawer, + the embedded\ndefault + the modeler's reflective studio): procedurally\ngenerated, original work, made for this shared render pipeline\nby Phil Renato with a procedural generator\n(soft-panel / pinhole / tube / ring / gradient-wash synthesis\nin direction space).\n  annulus-low-contrast · backwash-cinnabar · backwash-sodium\n  · backwash-three-pinholes · backwash-tyrian ·\n  backwash-verdigris · cage-room · coved · five-light-studio\n  · floorlight-screen · four-light-studio ·\n  four-square-mirrored · full-wash-tyrian · low-contrast ·\n  paneled · plush-gray · rendre-studio · rimlit-three-point\n  · soft-back · soft-light · studio-panel ·\n  three-light-studio · three-point-high-contrast ·\n  three-point-two-pinholes · top-and-bottom-center-pinhole ·\n  tubes · underlit-square · vertical-bands · plus the\n  embedded \"Rendre Studio\" default and the modeler's\n  reflective studio image.\n\nPHOTOGRAPHIC, CC0 — Poly Haven (5 in the drawer): fetched\n2026-06-06 from polyhaven.com (CC0 1.0 — no attribution\nrequired; given with thanks; disused-warehouse re-encoded\nsame day to clean a malformed upstream header — pixel data\nidentical, see _provenance_cc0.json). Per-file source log\nships in\nenv/_provenance_cc0.json.\n  ballroom            <- polyhaven.com/a/dancing_hall\n  photo-studio-sienna <- polyhaven.com/a/brown_photostudio_02\n  empty-cell          <- polyhaven.com/a/small_empty_room_3\n  snow-wood           <- polyhaven.com/a/snowy_forest\n  disused-warehouse   <- polyhaven.com/a/empty_warehouse_01\n\nRASTER, CC BY-SA: NONE SHIPPED. The chrome materials are\nprocedural mirror finishes (no embedded image); no raster CC BY-SA\nasset ships in this build.\n\nTRADEMARKS\n-----------------------------------------------------------\nGlisten™ and RENDRE™ are marks of Phil Renato. Ideas and\nsource may travel; the names may not. All other trademarks\nare the property of their respective owners. Mentions of\nthird-party applications (e.g. Rhino, Blender) identify\nfile-format compatibility only and imply no affiliation or\nendorsement.\n\nCONTACT\n-----------------------------------------------------------\nPhil Renato · renato.design\n"
+  }
+ ],
+ "searchAliases": [
+  {
+   "typed": [
+    "mood",
+    "moods",
+    "mood board",
+    "moodboard",
+    "cmf",
+    "colorway starter",
+    "randomize",
+    "randomizer",
+    "random look",
+    "preset look",
+    "style preset"
+   ],
+   "text": "moods: a starting look"
+  },
+  {
+   "typed": [
+    "explode",
+    "exploded",
+    "exploder",
+    "exploding",
+    "explosion",
+    "exploded view",
+    "explodedview",
+    "blow apart",
+    "blown apart",
+    "blow-up",
+    "disassemble",
+    "disassembly",
+    "take apart",
+    "taken apart",
+    "break apart",
+    "pull apart",
+    "assembly view",
+    "ghost view",
+    "spread the parts"
+   ],
+   "text": "explodre"
+  },
+  {
+   "typed": [
+    "aov",
+    "aovs",
+    "render pass",
+    "render passes",
+    "compositing",
+    "nuke",
+    "z depth",
+    "zdepth",
+    "depth pass",
+    "object id",
+    "material id",
+    "id pass",
+    "normal pass",
+    "albedo pass",
+    "multilayer",
+    "openexr"
+   ],
+   "text": "layered passes"
+  },
+  {
+   "typed": [
+    "16-bit",
+    "16 bit",
+    "16bit",
+    "high bit depth",
+    "bit depth"
+   ],
+   "text": "16 bits"
+  },
+  {
+   "typed": [
+    "grade",
+    "grading",
+    "color grade",
+    "colour grade",
+    "temperature",
+    "kelvin",
+    "warm",
+    "cool",
+    "punch",
+    "sharpness",
+    "black and white"
+   ],
+   "text": "image style"
+  },
+  {
+   "typed": [
+    "image size",
+    "print size",
+    "resolution",
+    "pixels",
+    "inches",
+    "dpi",
+    "lock aspect",
+    "custom aspect",
+    "width",
+    "height",
+    "poster size",
+    "aspect ratio"
+   ],
+   "text": "image size"
+  },
+  {
+   "typed": [
+    "save camera",
+    "camera view",
+    "add camera",
+    "cycle cameras",
+    "saved view",
+    "camera list",
+    "camera views",
+    "save view"
+   ],
+   "text": "saved camera view"
+  },
+  {
+   "typed": [
+    "ground shadow",
+    "ground shadows",
+    "ground reflection",
+    "ground reflections",
+    "shadow off",
+    "floor reflection"
+   ],
+   "text": "floor shadow"
+  },
+  {
+   "typed": [
+    "jpeg",
+    "jpg",
+    "tiff",
+    "tif",
+    "psd",
+    "file format",
+    "screenshot",
+    "copy image"
+   ],
+   "text": "tiff · 16-bit"
+  },
+  {
+   "typed": [
+    "backplate",
+    "back plate",
+    "background photo",
+    "background plate"
+   ],
+   "text": "background image"
+  },
+  {
+   "typed": [
+    "orthographic",
+    "ortho",
+    "focal length",
+    "telephoto"
+   ],
+   "text": "lens"
+  },
+  {
+   "typed": [
+    "lighting preset",
+    "render preset"
+   ],
+   "text": "quality"
+  },
+  {
+   "typed": [
+    "render queue",
+    "queue"
+   ],
+   "text": "batch"
+  },
+  {
+   "typed": [
+    "multi-material",
+    "multi material",
+    "colorway",
+    "colorways",
+    "model set",
+    "model sets",
+    "variant",
+    "studio set"
+   ],
+   "text": "colorways"
+  },
+  {
+   "typed": [
+    "solo",
+    "show only",
+    "context menu",
+    "right click",
+    "right-click"
+   ],
+   "text": "right-click a part"
+  },
+  {
+   "typed": [
+    "edit light",
+    "edit lights",
+    "light properties",
+    "light settings"
+   ],
+   "text": "right-click a light"
+  },
+  {
+   "typed": [
+    "units",
+    "unit",
+    "scale",
+    "real size",
+    "scene units",
+    "millimeters",
+    "millimetres",
+    "inches",
+    "model size",
+    "set units",
+    "real-world size"
+   ],
+   "text": "model size"
+  }
+ ]
+}

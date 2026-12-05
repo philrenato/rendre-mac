@@ -1,0 +1,5 @@
+module COIDN {
+    header "../../../vendor/oidn/include/OpenImageDenoise/oidn.h"
+    link "OpenImageDenoise"
+    export *
+}

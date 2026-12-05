@@ -1,0 +1,16 @@
+# three materials: one a library plastic, one a library glass, one no row matches
+newmtl White_ABS
+Kd 0.9473 0.9373 0.9063
+Ks 0.5 0.5 0.5
+Ns 336
+
+newmtl Clear
+Kd 0.98 0.99 0.99
+Ks 1 1 1
+Ns 1000
+d 0.1
+
+newmtl Odd Teal
+Kd 0.1 0.6 0.55
+Ks 0.5 0.5 0.5
+Ns 200
