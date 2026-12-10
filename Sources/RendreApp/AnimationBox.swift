@@ -64,7 +64,7 @@ final class AnimationBox: NSStackView {
         fpsSeg.target = self; fpsSeg.action = #selector(fpsPicked(_:))
         for (i, r) in FilmSettings.rates.enumerated() { fpsSeg.setToolTip(Prefs.tooltips ? "\(r.fps) frames per second · \(r.tip)" : nil, forSegment: i) }
         tip(fpsSeg, "Frames per second")
-        fpsSeg.setAccessibilityLabel("Frames per second")
+        fpsSeg.setAccessibilityLabel("Frame rate")
         loopBox.font = .systemFont(ofSize: 12); loopBox.target = self; loopBox.action = #selector(loopPressed(_:))
         tip(loopBox, "The last frame steps into the first")
         for v in [clock, scrub, length, fpsSeg, loopBox] as [NSView] { addArrangedSubview(v) }
@@ -129,6 +129,9 @@ final class AnimationBox: NSStackView {
             b.title = "Edit…"; b.image = nil; b.bezelStyle = .push; b.controlSize = .small; b.font = .systemFont(ofSize: 11)
             b.setContentHuggingPriority(.required, for: .horizontal)
         }
+        // one title six times: VoiceOver and Help say which
+        for (b, n) in [(p.shotsButton, "Edit Shots"), (p.turnButton, "Edit Turntable"), (p.filmButton, "Edit Film"),
+                       (p.explodreButton, "Edit Explodre"), (p.motionButton, "Edit Motion"), (p.lightingButton, "Edit Lighting")] { b.setAccessibilityLabel(n) }
         // a section stands off what came before it and holds its own rows close
         for (i, v) in arrangedSubviews.enumerated() where (v as? NSTextField)?.font == PanelText.subheadFont {
             if i > 0 { setCustomSpacing(14, after: arrangedSubviews[i - 1]) }

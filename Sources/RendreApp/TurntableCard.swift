@@ -8,9 +8,9 @@ final class TurntableCard: StageCard {
     let duration = SliderRow(title: "Length", unit: "s", lo: 2, hi: 240, k: 1, digits: 0, tip: "Seconds for one full turn: the animation’s length")
     private(set) var panButton: NSButton!
     private(set) var easeButton: NSButton!
-    let start = SliderRow(title: "Start °", unit: "", lo: -360, hi: 360, k: 1, digits: 0, tip: "Where the turn begins; the view’s own angle until set")
-    let end = SliderRow(title: "End °", unit: "", lo: -1080, hi: 1080, k: 1, digits: 0, tip: "Where it stops; Start + 360 until set. Past 360 or below Start turns further or the other way")
-    let zoom = SliderRow(title: "Zoom %", unit: "", lo: 25, hi: 400, k: 1, digits: 0, tip: "100 fits the whole model; more is closer")
+    let start = SliderRow(title: "Start", unit: "°", lo: -360, hi: 360, k: 1, digits: 0, tip: "Where the turn begins; the view’s own angle until set")
+    let end = SliderRow(title: "End", unit: "°", lo: -1080, hi: 1080, k: 1, digits: 0, tip: "Where it stops; Start + 360 until set. Past 360 or below Start turns further or the other way")
+    let zoom = SliderRow(title: "Zoom", unit: "%", lo: 25, hi: 400, k: 1, digits: 0, tip: "100 fits the whole model; more is closer")
     private(set) var aimWhole: NSButton!
     private(set) var aimView: NSButton!
     private(set) var pingButton: NSButton!

@@ -14,7 +14,7 @@ final class MotionCard: StageCard {
     private(set) var wrigButton: NSButton!
     private var wrigRow: NSView!
     let rangeLabel = StageCard.label("")
-    private(set) var rangeStart = NSTextField(), rangeEnd = NSTextField()
+    private(set) var rangeStart = TypedField(), rangeEnd = TypedField()
     let scrub = SliderRow(title: "Scrub", unit: "", lo: 0, hi: 1, k: 100, digits: 2,
                           tip: "Preview any point in the clip right here, no render needed")
     let frameLabel = StageCard.label("")
@@ -127,7 +127,7 @@ final class MotionCard: StageCard {
         let r = rp.settings.range
         let v = Int(f.stringValue.trimmingCharacters(in: .whitespaces)) ?? (f === rangeStart ? r[0] : r[1])
         d.rigSetSettings(d.motionPart, range: f === rangeStart ? [min(v, r[1]), r[1]] : [r[0], max(v, r[0])])
-        d.window?.makeFirstResponder(nil)
+        if f.currentEditor() != nil { d.window?.makeFirstResponder(nil) }
         sync()
     }
     @objc private func fitChosen(_ s: NSSegmentedControl) {

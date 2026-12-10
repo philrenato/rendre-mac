@@ -476,7 +476,7 @@ final class Document: NSDocument {
 
     override func makeWindowControllers() {
         let side = MaterialDrawer.width + EdgeTabs.width
-        let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100 + side, height: 720),
+        let win = FieldWindow(contentRect: NSRect(x: 0, y: 0, width: 1100 + side, height: 720),
                            styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         win.minSize = NSSize(width: 480 + side, height: 360)
         win.tabbingMode = .disallowed
@@ -1242,7 +1242,7 @@ final class Document: NSDocument {
     /// pbrOpen: the editor shows the part's material and the part is selected.
     func openEditor(_ pi: Int) {
         guard let vp = viewport, let r = vp.renderer, pi >= 0, pi < r.scene.partCount else { return }
-        if pi != editorPart, !Self.mutated("colorCommitFollows") { editor?.flushPendingColor() }
+        if pi != editorPart, !Self.mutated("colorCommitFollows") { editor?.flushPending() }
         matDragStart = nil
         editorPart = pi
         if vp.selectedPart != pi { vp.selectedPart = pi; refreshActiveSwatch(); vp.parts.setSelected(pi) }

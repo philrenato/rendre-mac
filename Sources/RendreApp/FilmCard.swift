@@ -117,6 +117,7 @@ final class FilmCard: StageCard {
     private func syncSpans(_ d: Document, duration: Double) {
         let rows = d.motionRows()
         spansBox.isHidden = rows.isEmpty
+        TypedField.drop(in: spansBox)
         for v in spansBox.arrangedSubviews { spansBox.removeArrangedSubview(v); v.removeFromSuperview() }
         spanRows = []
         guard !rows.isEmpty else { return }

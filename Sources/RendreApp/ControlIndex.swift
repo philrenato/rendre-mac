@@ -20,12 +20,13 @@ struct ControlEntry: Sendable, Equatable {
 @MainActor
 enum ControlIndex {
     enum Host: String, CaseIterable, Sendable {
-        case window, render, film, turntable, shots, export, preferences, rightclick
+        case window, render, animation, film, turntable, shots, export, preferences, rightclick
         var title: String {
             switch self {
             case .window: ""
             case .rightclick: "Right-click"
             case .render: "Render…"
+            case .animation: "Render animation…"
             case .film: "Film"
             case .turntable: "Turntable"
             case .shots: "Shots"
@@ -137,6 +138,7 @@ enum ControlIndex {
         case .rightclick: nil
         case .window: d.windowControllers.first?.window?.contentView
         case .render: d.stillSheetOpen?.window.contentView
+        case .animation: d.animRenderCard
         case .film: d.filmCard
         case .turntable: d.turntableCard
         case .shots: d.shotsCard
@@ -150,6 +152,7 @@ enum ControlIndex {
         switch h {
         case .window, .rightclick: nil
         case .render: StillSheet(settings: d.stillSettings).window.contentView
+        case .animation: RenderAnimCard(document: d)
         case .film: FilmCard(document: d)
         case .turntable: TurntableCard(document: d)
         case .shots: ShotsCard(document: d)
@@ -163,6 +166,7 @@ enum ControlIndex {
         switch h {
         case .window, .rightclick: break
         case .render: if d.stillSheetOpen == nil { d.renderStill(nil) }
+        case .animation: d.openAnimRender()
         case .film: d.openFilm()
         case .turntable: d.openTurntable()
         case .shots: if d.shotsCard == nil { d.openShots() }
@@ -191,7 +195,8 @@ enum ControlIndex {
             if v !== root && v is StageCard { return }
             if v is NSCollectionView || v is NSScroller || v is RingView { return }
             if let s = v as? SliderRow {
-                if let n = firstLabel(in: s) { out.append(Found(view: s, name: n, heading: heading(of: s), words: [Tooltips.text(s.slider) ?? ""])) }
+                let n = Document.mutated("findUnitsInNames") ? firstLabel(in: s) ?? s.title : s.title
+                out.append(Found(view: s, name: n, heading: heading(of: s), words: [Tooltips.text(s.slider) ?? "", firstLabel(in: s) ?? ""]))
                 return
             }
             if let s = v as? SceneSizeRow {
@@ -230,7 +235,8 @@ enum ControlIndex {
     /// A button's own words, its leading glyph taken off.
     private static func buttonTitle(_ v: NSView) -> String? {
         guard let b = v as? NSButton, !(v is NSPopUpButton) else { return nil }
-        let t = HelpTopic.stripGlyphs(b.title).trimmingCharacters(in: CharacterSet(charactersIn: "◂▸◆+ ")).trimmingCharacters(in: .whitespaces)
+        // a tile says its name on the first line, what it is for below
+        let t = HelpTopic.stripGlyphs(b.title.components(separatedBy: "\n")[0]).trimmingCharacters(in: CharacterSet(charactersIn: "◂▸◆+ ")).trimmingCharacters(in: .whitespaces)
         guard t.count > 1 else { return nil }
         // a fold reads in capitals: say it as a name
         return t == t.uppercased() && t.contains(where: \.isLetter) ? t.prefix(1) + t.dropFirst().lowercased() : t
@@ -257,7 +263,7 @@ enum ControlIndex {
         return nil
     }
 
-    private static let genericTitles: Set<String> = ["Load…", "Choose…", "Clear", "Load", "Copy", "Reset"]
+    private static let genericTitles: Set<String> = ["Load…", "Choose…", "Clear", "Load", "Copy", "Reset", "Edit…"]
 
     static func name(of v: NSView) -> String? {
         let row = rowLabel(v), title = buttonTitle(v)
@@ -405,6 +411,7 @@ enum ControlIndex {
         if h == .rightclick { showRightClick(e, d); return }
         if !Document.mutated("findNoOpen") { open(h, d) }
         guard let root = live(h, d) else {
+            if h == .animation, !d.animDoesMove { return }   // opening it said what is missing
             d.viewport?.flash("“\(e.name)” is in \(h.title), which can’t open while the stage is busy", seconds: 4)
             return
         }
@@ -479,9 +486,9 @@ extension Document {
         if let rig = envDrawer?.rig, inside(rig.body), rig.body.isHidden { rig.setOpen(true) }
         if inside(vp.parts) && vp.parts.isCollapsed { vp.parts.setCollapsed(false) }
         guard v.isHiddenOrHasHiddenAncestor else { return (v, nil) }
-        let doors: [(NSView, NSButton)] = [(c.explodre, c.explodreButton), (c.moods, c.moodsButton), (c.looks, c.looksButton), (c.sectionRow, c.sectionButton)]
-        if let door = doors.first(where: { inside($0.0) })?.1, !door.isHiddenOrHasHiddenAncestor {
-            return (door, "“\(name)” shows while \(door.title) is on")
+        let doors: [(NSView, NSButton, String)] = [(c.explodre, c.explodreButton, "Explodre"), (c.moods, c.moodsButton, "Moods"), (c.looks, c.looksButton, "Looks"), (c.sectionRow, c.sectionButton, "Section")]
+        if let (_, door, feature) = doors.first(where: { inside($0.0) }), !door.isHiddenOrHasHiddenAncestor {
+            return (door, "“\(name)” shows while \(feature) is on")
         }
         var a = v.superview
         while let x = a, x.isHiddenOrHasHiddenAncestor { a = x.superview }

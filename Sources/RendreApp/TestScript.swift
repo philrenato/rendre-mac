@@ -140,7 +140,7 @@ final class TestScript {
 
     struct TestError: Error, CustomStringConvertible { let description: String; init(_ s: String) { description = s } }
 
-    private func doc() throws -> Document {
+    func doc() throws -> Document {
         guard let d = current else { throw TestError("no current document") }
         return d
     }
@@ -2533,6 +2533,8 @@ final class TestScript {
             st.set(pi, ls)
             d.commitLabels(st, from: d.labels, actionName: "Label")
             rec["labels"] = ls.count
+        case "typedFields":
+            try await typedFieldsStep(&rec, try doc())
         case "panelFit":
             try await panelFitStep(a, &rec, try doc())
         case "trackState":
@@ -4419,7 +4421,7 @@ final class TestScript {
     }
 
     /// A point of a view in its window's coordinates; `y` is the fraction down from the view's top.
-    private func center(_ v: NSView, y: Double = 0.5) -> NSPoint {
+    func center(_ v: NSView, y: Double = 0.5) -> NSPoint {
         let b = v.bounds
         return v.convert(NSPoint(x: b.midX, y: v.isFlipped ? b.minY + b.height * y : b.maxY - b.height * y), to: nil)
     }
@@ -4456,7 +4458,7 @@ final class TestScript {
     /// Presses at pts[0], moves through the rest and releases at the last, one event per 16 ms. A control that runs
     /// AppKit's tracking loop inside mouseDown (NSSlider, NSButton) takes the moves from the event queue while the
     /// press is still being delivered; any other view gets each one through NSWindow.sendEvent.
-    private func press(_ w: NSWindow, _ pts: [NSPoint]) async throws {
+    func press(_ w: NSWindow, _ pts: [NSPoint]) async throws {
         guard let first = pts.first else { return }
         final class Feed: @unchecked Sendable { var events: [(queued: NSEvent, sent: NSEvent)] = []; var next = 0; var tracking = false }
         let feed = Feed()
@@ -4563,7 +4565,7 @@ final class TestScript {
         return found!
     }
 
-    private func control(_ d: Document, _ name: String) throws -> NSView {
+    func control(_ d: Document, _ name: String) throws -> NSView {
         guard let vp = d.viewport else { throw TestError("no viewport") }
         let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
         let key = parts[0], arg = parts.count > 1 ? parts[1] : ""

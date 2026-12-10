@@ -169,6 +169,7 @@ final class LightRigPanel: NSView {
     }
 
     private func rebuildRows() {
+        TypedField.drop(in: lightsBox)
         for r in rows { lightsBox.removeArrangedSubview(r); r.removeFromSuperview() }
         rows = []
         expanded = expanded.filter { $0 < lights.count }

@@ -17,11 +17,11 @@ final class ShotsCard: StageCard {
     let azimuth = SliderRow(title: "Rotation", unit: "°", lo: -360, hi: 360, k: 1, digits: 0, tip: "Degrees around the subject from your framing")
     let elevation = SliderRow(title: "Elevation", unit: "°", lo: -30, hi: 80, k: 1, digits: 0, tip: "Camera height, degrees above the subject")
     let fov = SliderRow(title: "FOV", unit: "°", lo: 10, hi: 100, k: 1, digits: 0, tip: "Lens angle — wider holds more scene")
-    let az0 = SliderRow(title: "Rotation °", unit: "", lo: -360, hi: 360, k: 1, digits: 0, tip: "Rotation at the start of the move")
+    let az0 = SliderRow(title: "Rotation", unit: "°", lo: -360, hi: 360, k: 1, digits: 0, tip: "Rotation at the start of the move")
     let az1 = SliderRow(title: "→", unit: "", lo: -360, hi: 360, k: 1, digits: 0, tip: "Rotation at the end of the move")
-    let el0 = SliderRow(title: "Elevation °", unit: "", lo: -30, hi: 80, k: 1, digits: 0, tip: "Camera height at the start of the move")
+    let el0 = SliderRow(title: "Elevation", unit: "°", lo: -30, hi: 80, k: 1, digits: 0, tip: "Camera height at the start of the move")
     let el1 = SliderRow(title: "→", unit: "", lo: -30, hi: 80, k: 1, digits: 0, tip: "Camera height at the end of the move")
-    let fov0 = SliderRow(title: "FOV °", unit: "", lo: 10, hi: 100, k: 1, digits: 0, tip: "Lens angle at the start of the move")
+    let fov0 = SliderRow(title: "FOV", unit: "°", lo: 10, hi: 100, k: 1, digits: 0, tip: "Lens angle at the start of the move")
     let fov1 = SliderRow(title: "→", unit: "", lo: 10, hi: 100, k: 1, digits: 0, tip: "Lens angle at the end of the move")
     private(set) var lightButton: NSButton!
     private(set) var animBreakupButton: NSButton!

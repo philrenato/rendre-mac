@@ -44,19 +44,56 @@ final class ChoiceCell: NSButtonCell {
     }
 }
 
-/// A number typed into the left column counts when the field is left, as it does on Return (`takesOnLeave`): what the field
-/// shows is what the picture has. A field left untouched sends nothing.
+/// A typed number counts when its field is left, as it does on Return: what the field shows is what the picture has. A click
+/// anywhere else in the window takes it first, so it lands on the light or part it was typed for before the click changes
+/// which that is (`settle`). A field whose light, part or chip is already gone drops it, and one left untouched sends nothing.
 final class TypedField: NSTextField {
-    var takesOnLeave = false
-    private var typed = false
+    private(set) var typed = false
     override func textDidBeginEditing(_ n: Notification) { typed = false; super.textDidBeginEditing(n) }
     override func textDidChange(_ n: Notification) { typed = true; super.textDidChange(n) }
     override func textDidEndEditing(_ n: Notification) {
-        let take = typed && takesOnLeave && n.userInfo?["NSTextMovement"] as? Int != NSTextMovement.return.rawValue && !Document.mutated("typedLostOnLeave")
+        let take = typed && n.userInfo?["NSTextMovement"] as? Int != NSTextMovement.return.rawValue && !Document.mutated("typedLostOnLeave")
         typed = false
         super.textDidEndEditing(n)
         if take { sendAction(action, to: target) }
     }
+    override func viewWillMove(toWindow w: NSWindow?) {
+        if w == nil { drop() }
+        super.viewWillMove(toWindow: w)
+    }
+
+    /// Ends the editing and forgets what was typed.
+    func drop() {
+        typed = false
+        if currentEditor() != nil { abortEditing() }
+    }
+
+    /// The field being typed into in `w`.
+    static func editing(in w: NSWindow?) -> TypedField? {
+        guard let ed = w?.firstResponder as? NSTextView, ed.isFieldEditor, let f = ed.delegate as? TypedField, f.typed else { return nil }
+        return f
+    }
+
+    /// Before `view`'s rows are taken away: a number being typed in one of them has lost its light, item or part. AppKit ends the
+    /// editing in the middle of the removal, where taking the number would rebuild the rows being removed.
+    static func drop(in view: NSView) {
+        if let f = editing(in: view.window), f.isDescendant(of: view) { f.drop() }
+    }
+
+    /// Before a press reaches what it hit: a number being typed in another place is taken.
+    static func settle(_ w: NSWindow, before e: NSEvent) {
+        guard e.type == .leftMouseDown || e.type == .rightMouseDown, let f = editing(in: w), !Document.mutated("typedLostOnLeave"),
+              !f.bounds.contains(f.convert(e.locationInWindow, from: nil)) else { return }
+        w.makeFirstResponder(nil)
+    }
+}
+
+/// The document's window and the HDRI panel: a press settles a number being typed before it does anything else.
+final class FieldWindow: NSWindow {
+    override func sendEvent(_ e: NSEvent) { TypedField.settle(self, before: e); super.sendEvent(e) }
+}
+final class FieldPanel: NSPanel {
+    override func sendEvent(_ e: NSEvent) { TypedField.settle(self, before: e); super.sendEvent(e) }
 }
 
 /// A fold's head: its title starts on the rows' own left edge (a borderless button draws 2.5 pt in).

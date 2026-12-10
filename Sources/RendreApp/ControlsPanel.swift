@@ -209,8 +209,6 @@ final class ControlsPanel: StagePanel {
             f.tag = i; f.target = self; f.action = #selector(drawerPressed(_:)); tip(f, t)
             setDrawer(i, !Self.startsFolded)
         }
-        func takeOnLeave(_ v: NSView) { (v as? TypedField)?.takesOnLeave = true; v.subviews.forEach(takeOnLeave) }
-        (look.cameraViews + look.lowerViews + [sectionSlice]).forEach(takeOnLeave)
         animBox = AnimationBox(panel: self)
         lookDrawer.orientation = .vertical; lookDrawer.alignment = .leading; lookDrawer.spacing = 6
         for v in [abButton, lensButton, moodsButton, moods, looksButton, looks, sepL] + look.lowerViews { lookDrawer.addArrangedSubview(v) }

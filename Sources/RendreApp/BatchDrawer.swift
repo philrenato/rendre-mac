@@ -165,6 +165,7 @@ final class BatchDrawer: GlassPanel, NSTextFieldDelegate {
     }
 
     private func rebuildList(_ d: Document) {
+        TypedField.drop(in: list)
         for v in list.arrangedSubviews { list.removeArrangedSubview(v); v.removeFromSuperview() }
         rowControls = [:]; retryButtons = [:]
         runningDetail = nil
@@ -191,7 +192,7 @@ final class BatchDrawer: GlassPanel, NSTextFieldDelegate {
             let detail: NSView
             if it.status == .pending {
                 func field(_ v: Int, _ t: String) -> NSTextField {
-                    let f = NSTextField(string: "\(v)")
+                    let f = TypedField(string: "\(v)")
                     f.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular); f.controlSize = .mini; f.alignment = .right
                     f.tag = it.id; f.delegate = self; f.target = self; f.action = #selector(fieldCommitted(_:)); f.identifier = NSUserInterfaceItemIdentifier(t)
                     f.translatesAutoresizingMaskIntoConstraints = false

@@ -54,6 +54,7 @@ final class MotionsCard: StageCard {
                 && v.chips == d.motionChips(m)
         }
         if !same {
+            TypedField.drop(in: list)
             for v in rows { list.removeArrangedSubview(v); v.removeFromSuperview() }
             rows = motion.map { MotionRowView(document: d, row: $0) }
             for v in rows { list.addArrangedSubview(v); v.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true }
@@ -216,7 +217,7 @@ final class ChipView: NSStackView, NSTextFieldDelegate {
     let index: Int
     let multi: Bool
     private(set) var popup = NSPopUpButton(frame: .zero, pullsDown: false)
-    private(set) var countField = NSTextField()
+    private(set) var countField = TypedField()
     private(set) var unitButton: NSButton?
     private(set) var blendField: NSTextField?
     private(set) var leftButton: NSButton?, rightButton: NSButton?, removeButton: NSButton?
@@ -244,7 +245,7 @@ final class ChipView: NSStackView, NSTextFieldDelegate {
             unitButton = unit
             var views: [NSView] = [countField, unit]
             if k > 0 {
-                let b = NSTextField(); b.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular); b.alignment = .right; b.controlSize = .small
+                let b = TypedField(); b.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular); b.alignment = .right; b.controlSize = .small
                 b.target = self; b.action = #selector(blended(_:)); b.delegate = self
                 b.widthAnchor.constraint(equalToConstant: 38).isActive = true
                 tip(b, "blend: seconds it crossfades from the chip before")

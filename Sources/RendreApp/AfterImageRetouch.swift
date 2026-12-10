@@ -269,6 +269,7 @@ final class AfterImageRetouch: NSObject, NSWindowDelegate, MTKViewDelegate {
     }
 
     private func buildPanel() {
+        TypedField.drop(in: panel)
         for v in panel.arrangedSubviews { panel.removeArrangedSubview(v); v.removeFromSuperview() }
         rows = []; envRow = nil
         let title = NSTextField(labelWithString: "AfterImage")

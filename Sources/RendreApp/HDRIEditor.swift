@@ -41,7 +41,7 @@ final class HDRIEditor: NSWindowController, NSWindowDelegate {
         if let r = lib?.environments.first(where: { $0.slug == slug })?.recipe, let raster = EnvLibrary.shared.recipes[slug] {
             catalog = (raster, r.strobes)
         } else { catalog = nil }
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 720), styleMask: [.titled, .closable, .resizable, .utilityWindow],
+        let panel = FieldPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 720), styleMask: [.titled, .closable, .resizable, .utilityWindow],
                             backing: .buffered, defer: false)
         panel.title = "HDRI Edit"
         panel.isFloatingPanel = false; panel.hidesOnDeactivate = false
@@ -110,6 +110,7 @@ final class HDRIEditor: NSWindowController, NSWindowDelegate {
     func rebuildList() {
         note.stringValue = real ? "This studio's own lights."
             : "A fixed picture: strobes added here light on top of it."
+        TypedField.drop(in: list)
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if strobes.isEmpty {
             let n = NSTextField(labelWithString: "No strobes yet.")

@@ -142,6 +142,8 @@ final class MaterialEditor: GlassPanel {
 
     /// Shows a part's material without reporting it back.
     func show(part pi: Int, name: String, material: String, record m: MatRecord, canReset: Bool, kindBase base: MatRecord? = nil) {
+        // another part: a number typed for the last one is not this one's
+        if pi != part { TypedField.drop(in: self) }
         part = pi
         record = m
         kindBase = base
@@ -156,8 +158,10 @@ final class MaterialEditor: GlassPanel {
 
     func refreshRows() { for r in rows { r.refresh(record) } }
 
-    /// A color well's move still waiting to rest commits now, to the part it was made on (before the editor moves on).
-    func flushPendingColor() {
+    /// A number being typed, and a color well's move still waiting to rest, commit now, to the part they were made on (before the
+    /// editor moves on).
+    func flushPending() {
+        if let f = TypedField.editing(in: window), f.isDescendant(of: self) { window?.makeFirstResponder(nil) }
         guard let t = colorTimer, t.isValid else { return }
         t.invalidate(); colorTimer = nil
         onEdit?(record, true)
@@ -579,7 +583,7 @@ final class HeaderRow: EditorRow {
 final class MatSlider: EditorRow, NSTextFieldDelegate {
     let key: String
     let slider = TrackingSlider()
-    let field = NSTextField()
+    let field = TypedField()
     private let posLo: Double, posHi: Double, digits: Int
     let toValue: (Double) -> Double, toPos: (Double) -> Double
     private let read: (MatRecord) -> Double, write: (inout MatRecord, Double) -> Void
@@ -964,7 +968,7 @@ final class LabelRow: EditorRow {
     let offset = SliderRow(title: "Offset", unit: "s", lo: -30, hi: 120, k: 10, digits: 1, tip: "Where on the clock the video starts")
     let mode = NSSegmentedControl(labels: ["Follow", "Keyed"], trackingMode: .selectOne, target: nil, action: nil)
     let moment = SliderRow(title: "Time", unit: "s", lo: 0, hi: 60, k: 100, digits: 2, tip: "Which moment of the video shows")
-    let frameField = NSTextField()
+    let frameField = TypedField()
     let rate = SliderRow(title: "Rate", unit: "×", lo: 0.1, hi: 4, k: 100, digits: 2, tip: "How fast the video runs against the clock")
     let chapters = NSPopUpButton(frame: .zero, pullsDown: true)
     let keyBtn = NSButton(title: "◆", target: nil, action: nil)

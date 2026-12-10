@@ -263,10 +263,12 @@ final class SliderRow: NSView, NSTextFieldDelegate {
     /// A typed value may reach past the slider's top (the batch budget: slider to 12 h, field to 72 h).
     var fieldHi: Double?
     let slider = TrackingSlider()
+    /// The row's name without its unit (Help lists it so).
+    let title: String
     private let field = TypedField()
 
     init(title: String, unit: String, lo: Double, hi: Double, k: Double, digits: Int, tip text: String) {
-        self.lo = lo; self.hi = hi; self.k = k; self.digits = digits
+        self.lo = lo; self.hi = hi; self.k = k; self.digits = digits; self.title = title
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         // a unit sits beside the name, so every value field lines up at the right edge
