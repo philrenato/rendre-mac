@@ -22,13 +22,13 @@ final class StillSheet: NSObject {
     private let sppSeg: NSSegmentedControl
     private let sizeField = NSTextField()
     let sizeReadout = NSTextField(labelWithString: "")
-    private let denoiseBox = NSButton(checkboxWithTitle: "Denoise", target: nil, action: nil)
-    private let alphaBox = NSButton(checkboxWithTitle: "Transparent background", target: nil, action: nil)
+    private let denoiseBox = ChoiceButton(checkboxWithTitle: "Denoise", target: nil, action: nil)
+    private let alphaBox = ChoiceButton(checkboxWithTitle: "Transparent background", target: nil, action: nil)
     let formatPop = NSPopUpButton(frame: .zero, pullsDown: false)
-    let catcherBox = NSButton(checkboxWithTitle: "Shadow catcher floor", target: nil, action: nil)
-    let accurateBox = NSButton(checkboxWithTitle: "Accurate (traces the floor twice)", target: nil, action: nil)
+    let catcherBox = ChoiceButton(checkboxWithTitle: "Shadow catcher floor", target: nil, action: nil)
+    let accurateBox = ChoiceButton(checkboxWithTitle: "Accurate", target: nil, action: nil)
     let strength = SliderRow(title: "Shadow strength", unit: "", lo: 0.2, hi: 3, k: 100, digits: 2, tip: "How dark the caught shadow falls")
-    let mattesBox = NSButton(checkboxWithTitle: "Per-part mattes (a folder beside the still)", target: nil, action: nil)
+    let mattesBox = ChoiceButton(checkboxWithTitle: "Per-part mattes", target: nil, action: nil)
     let renderButton = NSButton(title: "Render…", target: nil, action: nil)
     private let cancelButton = NSButton(title: "Cancel", target: nil, action: nil)
     let batchButton = NSButton(title: "+ Batch", target: nil, action: nil)
@@ -64,7 +64,7 @@ final class StillSheet: NSObject {
         sizeField.target = self; sizeField.action = #selector(typedSize(_:))
         sizeField.widthAnchor.constraint(equalToConstant: 70).isActive = true
         tip(sizeField, "Type an exact long edge in pixels")
-        sizeReadout.textColor = .secondaryLabelColor
+        sizeReadout.textColor = .quietText
         sizeReadout.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         denoiseBox.target = self; denoiseBox.action = #selector(changed(_:))
         tip(denoiseBox, "Clean the grain from the finished still")
@@ -73,11 +73,11 @@ final class StillSheet: NSObject {
         catcherBox.target = self; catcherBox.action = #selector(changed(_:))
         tip(catcherBox, "Keep only the floor's shadow, to set the product on any background")
         accurateBox.target = self; accurateBox.action = #selector(changed(_:))
-        tip(accurateBox, "A second floor pass: clean on an uneven floor, keeps reflections")
+        tip(accurateBox, "Traces the floor twice: clean on an uneven floor, keeps reflections")
         strength.onChange = { [weak self] v, _ in self?.settings.shadowStrength = v }
         strength.widthAnchor.constraint(equalToConstant: 260).isActive = true
         mattesBox.target = self; mattesBox.action = #selector(changed(_:))
-        tip(mattesBox, "The beauty plus one cutout per part, for layer-by-layer edits")
+        tip(mattesBox, "The beauty plus one cutout per part, in a folder beside the still")
         formatPop.addItems(withTitles: StillFormat.allCases.map(\.title))
         formatPop.target = self; formatPop.action = #selector(changed(_:))
         tip(formatPop, "PNG or TIFF for print, JPEG for the web; EXR keeps the light unclipped")
@@ -109,7 +109,9 @@ final class StillSheet: NSObject {
         grid.rowSpacing = 9; grid.columnSpacing = 10
         grid.column(at: 0).xPlacement = .trailing
         grid.row(at: 1).topPadding = -4
+        for i in 0 ..< grid.numberOfRows { grid.row(at: i).yPlacement = .center }   // a name level with its control
         let buttons = NSStackView(views: [batchButton, cancelButton, renderButton]); buttons.spacing = 10
+        buttons.setHuggingPriority(.required, for: .horizontal)   // at the trailing edge, where a sheet's buttons sit
         let heading = NSTextField(labelWithString: "Render")
         heading.font = .systemFont(ofSize: 15, weight: .bold)
         let root = NSStackView(views: [heading, grid, buttons])
@@ -154,6 +156,7 @@ final class StillSheet: NSObject {
         accurateBox.state = settings.shadowAccurate ? .on : .off
         accurateBox.isEnabled = display && settings.shadowCatcher
         strength.isHidden = !(display && settings.shadowCatcher)
+        (strength.superview as? NSGridView)?.cell(for: strength)?.row?.isHidden = strength.isHidden   // no empty band where it was
         strength.show(settings.shadowStrength)
         mattesBox.state = settings.mattes && png ? .on : .off
         var line = settings.sizeLine

@@ -30,8 +30,8 @@ final class ComputersWindow: NSObject {
         w.title = "Computers"
         w.isReleasedWhenClosed = false
         list.orientation = .vertical; list.alignment = .leading; list.spacing = 6
-        let intro = NSTextField(wrappingLabelWithString: "With Use Other Computers on (Render menu), a still also traces on each computer here that is on, and a movie has some of its frames rendered there. "
-            + "Rendre reaches a computer over SSH at the address you give it, never by searching the network.")
+        let intro = NSTextField(wrappingLabelWithString: "With Render › Use Other Computers on, stills and movies also render on the computers here that are on. "
+            + "Rendre reaches each by SSH at its address; it never searches the network.")
         intro.font = .systemFont(ofSize: 11); intro.textColor = .secondaryLabelColor
         for (f, p) in [(name, "Name"), (address, "Address (name.local or IP)"), (user, "User"), (worker, "Worker program on that computer")] {
             f.placeholderString = p; f.font = .systemFont(ofSize: 12)

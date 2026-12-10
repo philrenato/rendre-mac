@@ -40,7 +40,7 @@ final class ExplodrePanel: NSView {
         opens.target = self; opens.action = #selector(opensPicked(_:))
         tip(opens, "How the part comes away — Auto finds hinges")
         opensRow = row(Self.label("Opens"), opens)
-        note.font = .systemFont(ofSize: 11); note.textColor = .secondaryLabelColor
+        note.font = .systemFont(ofSize: 11); note.textColor = .quietText
         note.maximumNumberOfLines = 3; note.lineBreakMode = .byWordWrapping
         note.preferredMaxLayoutWidth = ControlsPanel.width - 20
         let col = NSStackView(views: [spread, pr, orr, fr, turn, opensRow, note])
@@ -57,7 +57,7 @@ final class ExplodrePanel: NSView {
 
     static func label(_ s: String) -> NSTextField {
         let l = NSTextField(labelWithString: s)
-        l.font = .systemFont(ofSize: 11); l.textColor = .secondaryLabelColor
+        l.font = .systemFont(ofSize: 11); l.textColor = .quietText
         return l
     }
 

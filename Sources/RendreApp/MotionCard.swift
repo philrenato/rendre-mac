@@ -15,19 +15,19 @@ final class MotionCard: StageCard {
     private var wrigRow: NSView!
     let rangeLabel = StageCard.label("")
     private(set) var rangeStart = NSTextField(), rangeEnd = NSTextField()
-    let scrub = SliderRow(title: "Scrub — preview the clip right here, no render needed", unit: "", lo: 0, hi: 1, k: 100, digits: 2,
-                          tip: "Drag to preview any point in the clip’s own timeline")
+    let scrub = SliderRow(title: "Scrub", unit: "", lo: 0, hi: 1, k: 100, digits: 2,
+                          tip: "Preview any point in the clip right here, no render needed")
     let frameLabel = StageCard.label("")
     private(set) var fitSeg: NSSegmentedControl!
-    let speed = SliderRow(title: "Speed — multiplies the clip’s own rate", unit: "×", lo: 0.1, hi: 4, k: 100, digits: 2,
-                          tip: "1.0 is the clip’s own pace, read from the file")
-    let offset = SliderRow(title: "Offset — seconds into the shot before it starts", unit: "s", lo: 0, hi: 8, k: 10, digits: 1,
-                           tip: "Delays the clip’s own start by this many seconds of shot time")
+    let speed = SliderRow(title: "Speed", unit: "×", lo: 0.1, hi: 4, k: 100, digits: 2,
+                          tip: "Multiplies the clip’s own rate; 1.0 is its own pace")
+    let offset = SliderRow(title: "Offset", unit: "s", lo: 0, hi: 8, k: 10, digits: 1,
+                           tip: "Seconds into the shot before the clip starts")
     private static let fits = ["once", "loop", "stretch"]
 
     init(document d: Document) {
         document = d
-        super.init(title: "Motion — imported clips")
+        super.init(title: "Motion")
         onClose = { [weak d] in d?.closeMotion() }
         partLabel.lineBreakMode = .byTruncatingMiddle
         add(partLabel)
@@ -88,17 +88,17 @@ final class MotionCard: StageCard {
         if let lay = rp.clip.seqLay(s) {
             // a sequence plays each clip whole on one clock: the scrubber and the readout run in its seconds
             let fps = rp.clip.fps != 0 ? rp.clip.fps : Rig.fps
-            rangeLabel.stringValue = "Range — a sequence of \(lay.items.count) clips plays each whole (edit it on the Motion card)"
+            rangeLabel.stringValue = "Range · \(lay.items.count) clips, each whole"
             rangeStart.isEnabled = false; rangeEnd.isEnabled = false
             frameLabel.stringValue = String(format: "%.2f s / %.2f s · %d clips", f / fps, lay.L, lay.items.count)
             if frame == nil || d.rigPlaying(d.motionPart) { scrub.show(lay.L > 0 ? min(1, max(0, f / fps / lay.L)) : 0) }
             return
         }
         rangeStart.isEnabled = true; rangeEnd.isEnabled = true
-        rangeLabel.stringValue = "Range — trim to samples \(s.range[0] + 1)–\(s.range[1] + 1) of \(rp.clip.N)"
+        rangeLabel.stringValue = "Range · samples \(s.range[0] + 1)–\(s.range[1] + 1) of \(rp.clip.N)"
         if rangeStart.currentEditor() == nil { rangeStart.stringValue = String(s.range[0]) }
         if rangeEnd.currentEditor() == nil { rangeEnd.stringValue = String(s.range[1]) }
-        frameLabel.stringValue = "frame \(Int(f.rounded()) + 1) / \(rp.clip.N) · samples \(s.range[0] + 1)–\(s.range[1] + 1)"
+        frameLabel.stringValue = "frame \(Int(f.rounded()) + 1) / \(rp.clip.N)"
         if frame == nil || d.rigPlaying(d.motionPart) {
             let span = Double(s.range[1] - s.range[0])
             scrub.show(span > 0 ? min(1, max(0, (f - Double(s.range[0])) / span)) : 0)

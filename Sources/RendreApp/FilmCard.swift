@@ -32,7 +32,7 @@ final class FilmCard: StageCard {
 
     init(document d: Document) {
         document = d
-        super.init(title: "Film — keys for the camera, lights and materials")
+        super.init(title: "Film")
         onClose = { [weak d] in d?.closeFilm() }
         captureButton = StageCard.button("◆ Capture", tip: "Capture a film keyframe", target: self, action: #selector(capture(_:)))
         clearButton = StageCard.button("✕ Clear all", tip: "Delete every keyframe", target: self, action: #selector(clearAll(_:)))
@@ -103,8 +103,8 @@ final class FilmCard: StageCard {
         duration.show(f.duration)
         syncSpans(d, duration: f.duration)
         fpsSeg.selectedSegment = FilmSettings.rates.firstIndex { $0.fps == f.fps } ?? -1
-        note.stringValue = d.anim.cam == .film ? "The camera follows these keys." : "The camera is not following these keys: choose Film keys in ANIMATION."
-        if d.anim.look { note.stringValue += " Their lights and materials play." }
+        note.stringValue = d.anim.cam == .film ? "" : "Not the camera: pick Film keys in ANIMATION."
+        note.isHidden = note.stringValue.isEmpty
         let busy = d.movieRecording || d.animPlaying
         previewButton.title = d.animPlaying ? "■ Stop" : "▶ Preview"
         fpsSeg.isEnabled = !busy
@@ -200,7 +200,7 @@ final class FilmTimeline: NSView {
         return NSRect(x: p.x - s.width / 2 - 5, y: p.y - 8, width: s.width + 10, height: 16)
     }
     private func chipText(_ i: Int) -> NSString { ((document?.filmKeys[i].ease ?? .ease).glyph) as NSString }
-    private var chipAttrs: [NSAttributedString.Key: Any] { [.font: NSFont.systemFont(ofSize: 9.5), .foregroundColor: NSColor.secondaryLabelColor] }
+    private var chipAttrs: [NSAttributedString.Key: Any] { [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.quietText] }
 
     override func draw(_ dirty: NSRect) {
         let n = count

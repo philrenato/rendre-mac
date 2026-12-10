@@ -201,10 +201,14 @@ extension Document {
             if !vp.controls.look.open[4] { vp.controls.look.setOpen(4, true) }
             return name == "look.angles" ? vp.controls.look.angles : vp.controls.look.shiftV
         case "look.quality":
+            if !vp.controls.lookOpen { vp.controls.setLookOpen(true) }
             if !vp.controls.look.open[0] { vp.controls.look.setOpen(0, true) }
             return vp.controls.look.quality
-        case "look.advancedFold": return vp.controls.look.advancedFold
+        case "look.advancedFold":
+            if !vp.controls.lookOpen { vp.controls.setLookOpen(true) }
+            return vp.controls.look.advancedFold
         case "look.styleFold":
+            if !vp.controls.lookOpen { vp.controls.setLookOpen(true) }
             if !vp.controls.look.open[3] { vp.controls.look.setOpen(3, true) }
             return vp.controls.look.styleFold
         case "parts":

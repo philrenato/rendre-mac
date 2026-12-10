@@ -143,6 +143,7 @@ extension Document {
         case #selector(contactSheetMoods(_:)): v = free && !contactRunning
         case #selector(toggleRegion(_:)): on(viewport?.region != nil || viewport?.regionArmed == true); v = live
         case #selector(toggleLens(_:)): on(viewport?.lens != nil); v = live
+        case #selector(toggleStatsHUD(_:)): on(Prefs.statsHUD); v = true
         case #selector(toggleExplodre(_:)): on(ex.panelOpen); v = live
         case #selector(editHDRI(_:)): on(hdriEditor != nil); v = live
         case #selector(togglePartVisibleMenu(_:)):

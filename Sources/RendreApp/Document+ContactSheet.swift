@@ -56,7 +56,7 @@ extension Document {
         pop.target = picked; pop.action = #selector(Picked.picked(_:))
         let label = NSTextField(labelWithString: "Contact sheet")
         let note = NSTextField(labelWithString: "One labeled grid PNG of your model, four ways.")
-        note.font = .systemFont(ofSize: 11); note.textColor = .secondaryLabelColor
+        note.font = .systemFont(ofSize: 11); note.textColor = .quietText
         let row = NSStackView(views: [label, pop]); row.spacing = 8
         let col = NSStackView(views: [row, note]); col.orientation = .vertical; col.alignment = .leading; col.spacing = 4
         col.edgeInsets = NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)

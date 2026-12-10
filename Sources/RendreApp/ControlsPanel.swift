@@ -7,8 +7,19 @@ import AppKit
 /// the rows above Render… scroll and the foot stays put; PARTS keeps its height. ◂ puts the panel away to a MAIN ▸ tab.
 @MainActor
 final class ControlsPanel: StagePanel {
-    static let width: CGFloat = 184
-    static let lookOpenKey = "lookAnimationOpen"
+    /// Wide enough that no label, note, button or segmented row in any fold wraps, clips or leaves the column, with the scroller's
+    /// gutter taken out of the rows (gate panelfit; reds panelNarrow = 40 pt back, panelCramped = the 204 pt it was).
+    static var width: CGFloat { Document.mutated("panelOld") ? 184 : Document.mutated("panelNarrow") ? fitWidth - 40 : Document.mutated("panelCramped") ? 204 : fitWidth }
+    static let fitWidth: CGFloat = 252
+    /// Every window starts with all its folds shut, so the column fits the stage; one a person opens stays open in that window.
+    /// Test scripts start with the usual ones open (they click rows inside them) unless RENDRE_TEST_FOLDS=shut asks for the app's own start.
+    static var startsFolded: Bool {
+        (TestScript.path == nil || ProcessInfo.processInfo.environment["RENDRE_TEST_FOLDS"] == "shut") && !Document.mutated("foldsOpenAtStart")
+    }
+
+    /// Opening a section shuts the others, so the column stays short: SCENE, VIEW, CAMERA, IMAGE, LOOK, ANIMATION, and the
+    /// sections inside LOOK among themselves. Test scripts that start with the usual ones open keep them.
+    var oneAtATime = ControlsPanel.startsFolded && !Document.mutated("foldsFree")
 
     let explodreButton = NSButton(title: "Explodre", target: nil, action: nil)
     let measureButton = NSButton(title: "Measure", target: nil, action: nil)
@@ -26,27 +37,26 @@ final class ControlsPanel: StagePanel {
     private(set) var sectionRow: NSView!
     let explodre = ExplodrePanel()
     /// Filigrana (a .rendre's cage from Unreason): the switch and its three rows, shown only when the scene carries one.
-    let filiBox = NSButton(checkboxWithTitle: "Filigrana", target: nil, action: nil)
-    let filiLinesBox = NSButton(checkboxWithTitle: "Lines", target: nil, action: nil)
-    let filiCreaseBox = NSButton(checkboxWithTitle: "Crease & boundary dashes", target: nil, action: nil)
-    let filiMembraneBox = NSButton(checkboxWithTitle: "Membrane", target: nil, action: nil)
+    let filiBox = ChoiceButton(checkboxWithTitle: "Filigrana", target: nil, action: nil)
+    let filiLinesBox = ChoiceButton(checkboxWithTitle: "Lines", target: nil, action: nil)
+    let filiCreaseBox = ChoiceButton(checkboxWithTitle: "Crease & boundary dashes", target: nil, action: nil)
+    let filiMembraneBox = ChoiceButton(checkboxWithTitle: "Membrane", target: nil, action: nil)
     let filiRow = NSStackView()
     /// A switch flipped: "on", "lines", "creaseDashes" or "membrane", and its new state.
     var onFili: ((String, Bool) -> Void)?
     /// CAMERA, IMAGE, QUALITY, DEPTH OF FIELD, EXPOSURE, ADVANCED / LENS (LookPanel.swift).
     let look = LookPanel()
     let importButton = NSButton(title: "Import…", target: nil, action: nil)
-    let addToSceneBox = NSButton(checkboxWithTitle: "Add to scene", target: nil, action: nil)
+    let addToSceneBox = ChoiceButton(checkboxWithTitle: "Add to scene", target: nil, action: nil)
     let clearButton = NSButton(title: "Clear scene", target: nil, action: nil)
     /// The working strip under the panel's first line (WorkStrip.swift).
     let workStrip = WorkStrip(thickness: 2)
     /// Model size: the model's real long edge and where its scale came from (SceneSize.swift).
     let sceneSize = SceneSizeRow()
-    let lookFold = NSButton(title: "", target: nil, action: nil)
+    let lookFold = LookPanel.fold("LOOK", top: true)
     /// SCENE and VIEW fold as the other drawers do; each holds its rows in one box.
-    let sceneFold = LookPanel.fold("SCENE"), viewFold = LookPanel.fold("VIEW")
+    let sceneFold = LookPanel.fold("SCENE", top: true), viewFold = LookPanel.fold("VIEW", top: true)
     let sceneBox = NSStackView(), viewBox = NSStackView()
-    static let drawerKeys = ["panelSceneOpen", "panelViewOpen"]
     let abButton = NSButton(title: "Compare A/B", target: nil, action: nil)
     let lensButton = NSButton(title: "Lens", target: nil, action: nil)
     let moodsButton = NSButton(title: "Moods", target: nil, action: nil)
@@ -66,15 +76,14 @@ final class ControlsPanel: StagePanel {
     let animRenderButton = NSButton(title: "Animation…", target: nil, action: nil)
     let animBatchButton = NSButton(title: "+", target: nil, action: nil)
     let animSummary = NSTextField(wrappingLabelWithString: "")
-    let animFold = LookPanel.fold("ANIMATION")
+    let animFold = LookPanel.fold("ANIMATION", top: true)
     private(set) var animBox: AnimationBox!
     let lookDrawer = NSStackView()
     private(set) var animOpen = false
-    static let animOpenKey = "animationDrawerOpen"
     var onAnimPlay: (() -> Void)?, onAnimStop: (() -> Void)?, onAnimScrub: ((Double) -> Void)?, onAnimLength: ((Double) -> Void)?
     var onAnimFps: ((Int) -> Void)?, onAnimCam: ((AnimSettings.Cam) -> Void)?, onAnimShot: ((String) -> Void)?, onAnimSwitch: ((String, Bool) -> Void)?
     var onStillBatch: (() -> Void)?, onAnimRender: (() -> Void)?, onAnimBatch: (() -> Void)?, onAnimKey: (() -> Void)?
-    /// A TRACKS row: its action ("camera", "dome", "part", "colour", "colours", "clear", "roll") and the values it carries.
+    /// A TRACKS row: its action ("camera", "dome", "part", "colour", "material", "steep", "colours", "clear", "roll") and the values it carries.
     var onTrack: ((String, [String: Double]) -> Void)?
     let exportButton = NSButton(title: "Export…", target: nil, action: nil)
     let status = NSTextField(labelWithString: "")
@@ -130,15 +139,13 @@ final class ControlsPanel: StagePanel {
         addToSceneBox.target = self; addToSceneBox.action = #selector(addPressed(_:))
         addToSceneBox.font = .systemFont(ofSize: 12)
         tip(addToSceneBox, "The next Import lands beside what’s on the stage")
-        lookFold.isBordered = false; lookFold.bezelStyle = .regularSquare
-        lookFold.imagePosition = .imageTrailing; lookFold.imageHugsTitle = true
         lookFold.target = self; lookFold.action = #selector(foldPressed(_:))
         tip(lookFold, "Compare, lens, moods, looks, quality, exposure")
         animFold.target = self; animFold.action = #selector(animFoldPressed(_:))
         tip(animFold, "Play, camera, explode, motion, lighting")
         wireAnimation()
         status.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
-        status.textColor = .secondaryLabelColor
+        status.textColor = .quietText
         status.lineBreakMode = .byTruncatingTail
         explodreButton.setButtonType(.pushOnPushOff)
         looksButton.setButtonType(.pushOnPushOff)
@@ -146,7 +153,7 @@ final class ControlsPanel: StagePanel {
         measureButton.setButtonType(.pushOnPushOff)
         markupButton.setButtonType(.pushOnPushOff)
         regionButton.setButtonType(.pushOnPushOff)
-        guidesSeg.controlSize = .small; guidesSeg.font = .systemFont(ofSize: 11); guidesSeg.segmentDistribution = .fillEqually
+        guidesSeg.controlSize = .small; guidesSeg.font = .systemFont(ofSize: 11); guidesSeg.segmentDistribution = .fillProportionally
         guidesSeg.target = self; guidesSeg.action = #selector(guidesPicked(_:))
         for (i, t) in ["No guides", "Rule of thirds", "Center cross", "Thirds and center"].enumerated() { guidesSeg.setToolTip(Prefs.tooltips ? t : nil, forSegment: i) }
         tip(guidesSeg, "Composition guides on the frame, never rendered")
@@ -186,7 +193,7 @@ final class ControlsPanel: StagePanel {
         collapseButton.image = NSImage(systemSymbolName: "chevron.left", accessibilityDescription: "Collapse")?
             .withSymbolConfiguration(.init(pointSize: 9, weight: .bold))
         collapseButton.isBordered = false; collapseButton.bezelStyle = .regularSquare
-        collapseButton.contentTintColor = .secondaryLabelColor
+        collapseButton.contentTintColor = .quietText
         collapseButton.target = self; collapseButton.action = #selector(collapsePressed(_:))
         tip(collapseButton, "Collapse the main panel")
         collapseButton.setAccessibilityLabel("Collapse the main panel")
@@ -200,8 +207,10 @@ final class ControlsPanel: StagePanel {
         viewBox.setCustomSpacing(10, after: regionButton); viewBox.setCustomSpacing(3, after: guidesKey)
         for (i, (f, t)) in [(sceneFold, "Import, size, add to the scene, clear it"), (viewFold, "Measure, markup, region, guides, section")].enumerated() {
             f.tag = i; f.target = self; f.action = #selector(drawerPressed(_:)); tip(f, t)
-            setDrawer(i, TestScript.path == nil ? UserDefaults.standard.object(forKey: Self.drawerKeys[i]) as? Bool ?? true : true, remember: false)
+            setDrawer(i, !Self.startsFolded)
         }
+        func takeOnLeave(_ v: NSView) { (v as? TypedField)?.takesOnLeave = true; v.subviews.forEach(takeOnLeave) }
+        (look.cameraViews + look.lowerViews + [sectionSlice]).forEach(takeOnLeave)
         animBox = AnimationBox(panel: self)
         lookDrawer.orientation = .vertical; lookDrawer.alignment = .leading; lookDrawer.spacing = 6
         for v in [abButton, lensButton, moodsButton, moods, looksButton, looks, sepL] + look.lowerViews { lookDrawer.addArrangedSubview(v) }
@@ -219,6 +228,8 @@ final class ControlsPanel: StagePanel {
         rows.setCustomSpacing(10, after: look.viewsRow)
         rows.setCustomSpacing(3, after: look.angleKey); rows.setCustomSpacing(3, after: look.cropKey); rows.setCustomSpacing(10, after: look.angles)
         look.onFold = { [weak self] in self?.needsLayout = true }
+        look.onOpening = { [weak self] f in self?.shutOthers(than: f) }
+        look.onOpened = { [weak self] f in self?.bringIntoView(f) }
         rows.translatesAutoresizingMaskIntoConstraints = false
         for b in [stillBatchButton, animBatchButton] {
             b.bezelStyle = .push; b.controlSize = .large; b.target = self
@@ -230,7 +241,7 @@ final class ControlsPanel: StagePanel {
         let renderHead = Self.head("RENDER")
         let stillRow = NSStackView(views: [renderButton, stillBatchButton]), animRow = NSStackView(views: [animRenderButton, animBatchButton])
         for r in [stillRow, animRow] { r.spacing = 6; r.distribution = .fill }
-        animSummary.font = .systemFont(ofSize: 10); animSummary.textColor = .secondaryLabelColor
+        animSummary.font = .systemFont(ofSize: 10); animSummary.textColor = .quietText
         animSummary.maximumNumberOfLines = 3; animSummary.preferredMaxLayoutWidth = Self.width - 20
         let foot = NSStackView(views: [sep2, renderHead, stillRow, animRow, animSummary, exportButton, status])
         foot.orientation = .vertical; foot.alignment = .leading; foot.spacing = 6
@@ -240,7 +251,9 @@ final class ControlsPanel: StagePanel {
         rowsDoc.addSubview(rows)
         scroll.documentView = rowsDoc
         scroll.drawsBackground = false; scroll.hasVerticalScroller = true; scroll.autohidesScrollers = true
-        scroll.scrollerStyle = .overlay; scroll.verticalScrollElasticity = .none
+        scroll.scrollerStyle = .legacy;   // drawn while there is more below, never over a control
+        scroll.scrollerInsets = NSEdgeInsets(top: 20, left: 0, bottom: 0, right: 0);   // clear of ‹
+        scroll.verticalScrollElasticity = .none
         scroll.automaticallyAdjustsContentInsets = false; scroll.contentInsets = NSEdgeInsets()   // else a title-bar inset shifts the rows
         scroll.translatesAutoresizingMaskIntoConstraints = false
         addSubview(scroll); addSubview(foot)
@@ -265,7 +278,7 @@ final class ControlsPanel: StagePanel {
         }
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: Self.width),
-            scroll.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10), scroll.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            scroll.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10), scroll.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -3),   // its scroller stands in the margin
             scroll.topAnchor.constraint(equalTo: topAnchor, constant: 10),
             scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 60),
             scroll.heightAnchor.constraint(lessThanOrEqualTo: rows.heightAnchor),
@@ -277,13 +290,12 @@ final class ControlsPanel: StagePanel {
             foot.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10), foot.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             foot.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
             collapseButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-            collapseButton.centerYAnchor.constraint(equalTo: topAnchor, constant: 17),   // on the SCENE line, unscrolled
+            collapseButton.centerYAnchor.constraint(equalTo: topAnchor, constant: 21),   // on the SCENE line, unscrolled
             workStrip.topAnchor.constraint(equalTo: topAnchor, constant: 27), workStrip.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             workStrip.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
         ])
-        let stored = TestScript.path == nil ? UserDefaults.standard.object(forKey: Self.lookOpenKey) as? Bool : nil
-        setLookOpen(stored ?? true, remember: false)
-        setAnimationOpen(TestScript.path == nil ? UserDefaults.standard.object(forKey: Self.animOpenKey) as? Bool ?? false : false, remember: false)
+        setLookOpen(!Self.startsFolded)
+        setAnimationOpen(false)
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -311,48 +323,84 @@ final class ControlsPanel: StagePanel {
         if avail < total {
             let H = rowsStack.bounds.height
             // a tall row (the Moods or Looks strip, Explodre's rows) cuts between its own controls, never above the whole of it
-            func controls(_ v: NSView) -> [NSView] { v.isHidden ? [] : (v is NSControl ? [v] : v.subviews.flatMap(controls)) }
+            func controls(_ v: NSView) -> [NSView] { v.isHidden ? [] : (v is NSControl || v is SliderRow || v is SceneSizeRow ? [v] : v.subviews.flatMap(controls)) }
             var edges: [CGFloat] = []
-            for v in rowsStack.arrangedSubviews where !v.isHidden {
+            for v in rowsStack.arrangedSubviews where !v.isHidden && !(v is NSBox) {   // a rule at the cut would double the foot's
                 edges.append(H - v.frame.minY)
                 if v.frame.height > 80 { edges += controls(v).map { H - $0.convert($0.bounds, to: rowsStack).minY } }
             }
             cap = max(60, edges.filter { $0 <= avail }.max() ?? avail)
         }
         if abs(rowsCap.constant - cap) > 0.5 { rowsCap.constant = cap }
-        let trail: CGFloat = avail < total ? -(NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) + 2) : 0
+        let trail: CGFloat = avail < total ? -4 : -7   // beside the scroller, or on the foot's edge
         if rowsTrail.constant != trail { rowsTrail.constant = trail }
     }
 
+    /// The rows are taller than the stage leaves for them.
+    var rowsScroll: Bool { rowsStack.fittingSize.height > scroll.frame.height + 1 }
+
     static func head(_ s: String) -> NSTextField {
         let l = NSTextField(labelWithString: s)
-        l.font = .systemFont(ofSize: 10, weight: .semibold); l.textColor = .secondaryLabelColor
+        l.font = PanelText.headFont; l.textColor = .labelColor
         return l
     }
 
+    /// The section heads in the column's order, each with whether it is open and how it shuts.
+    private var sections: [(head: NSButton, open: Bool, shut: () -> Void)] {
+        [(sceneFold, !sceneBox.isHidden, { self.setDrawer(0, false) }), (viewFold, !viewBox.isHidden, { self.setDrawer(1, false) }),
+         (look.cameraHead, look.open[4], { self.look.setOpen(4, false) }), (look.image.fold, look.open[6], { self.look.setOpen(6, false) }),
+         (lookFold, lookOpen, { self.setLookOpen(false) }), (animFold, animOpen, { self.setAnimationOpen(false) })]
+    }
+    private var lookSections: [(head: NSButton, open: Bool, shut: () -> Void)] {
+        look.lowerFolds.map { i, f in (f, look.open[i], { self.look.setOpen(i, false) }) }
+    }
+
+    /// A section is about to open: its neighbors shut, a number still being typed in one of them taken first.
+    private func shutOthers(than head: NSButton) {
+        guard oneAtATime else { return }
+        let others = (lookSections.contains { $0.head === head } ? lookSections : sections).filter { $0.head !== head && $0.open }
+        guard !others.isEmpty else { return }
+        if let field = (window?.firstResponder as? NSText)?.delegate as? NSView, field.isDescendant(of: rowsDoc) { window?.makeFirstResponder(nil) }
+        others.forEach { $0.shut() }
+    }
+
+    /// A section just opened: its head and rows come into view, from the head down when they are taller than the column.
+    private func bringIntoView(_ head: NSButton) {
+        guard oneAtATime, window != nil else { return }
+        needsLayout = true; layoutSubtreeIfNeeded()
+        superview?.layoutSubtreeIfNeeded()
+        // the rows down to the next head (or the end of the stack that holds this one)
+        guard let stack = head.superview as? NSStackView, let at = stack.arrangedSubviews.firstIndex(of: head) else { return }
+        var r = head.convert(head.bounds, to: rowsDoc)
+        for v in stack.arrangedSubviews[(at + 1)...] {
+            if v is FoldButton { break }
+            if !v.isHidden { r = r.union(v.convert(v.bounds, to: rowsDoc)) }
+        }
+        r.size.height = min(r.height, scroll.contentView.bounds.height)
+        rowsDoc.scrollToVisible(r)
+    }
+
     /// The fold's header reads as the section heads do, its chevron down while open.
-    func setLookOpen(_ open: Bool, remember: Bool = true) {
+    func setLookOpen(_ open: Bool) {
+        let opens = open && !lookOpen
+        if opens { shutOthers(than: lookFold) }
+        defer { if opens { bringIntoView(lookFold) } }
         lookOpen = open
-        lookFold.attributedTitle = NSAttributedString(string: "LOOK", attributes: [
-            .font: NSFont.systemFont(ofSize: 10, weight: .semibold), .foregroundColor: NSColor.secondaryLabelColor])
         lookFold.image = NSImage(systemSymbolName: open ? "chevron.down" : "chevron.right", accessibilityDescription: open ? "Collapse" : "Expand")?
             .withSymbolConfiguration(.init(pointSize: 8, weight: .bold))
-        lookFold.contentTintColor = .secondaryLabelColor
         lookDrawer.isHidden = !open
-        if remember && TestScript.path == nil { UserDefaults.standard.set(open, forKey: Self.lookOpenKey) }
         needsLayout = true
     }
 
-    /// ANIMATION open or folded, its chevron down while open; kept per person.
-    func setAnimationOpen(_ open: Bool, remember: Bool = true) {
+    /// ANIMATION open or folded, its chevron down while open.
+    func setAnimationOpen(_ open: Bool) {
+        let opens = open && !animOpen
+        if opens { shutOthers(than: animFold) }
+        defer { if opens { bringIntoView(animFold) } }
         animOpen = open
-        animFold.attributedTitle = NSAttributedString(string: "ANIMATION", attributes: [
-            .font: NSFont.systemFont(ofSize: 10, weight: .semibold), .foregroundColor: NSColor.secondaryLabelColor])
         animFold.image = NSImage(systemSymbolName: open ? "chevron.down" : "chevron.right", accessibilityDescription: open ? "Collapse" : "Expand")?
             .withSymbolConfiguration(.init(pointSize: 8, weight: .bold))
-        animFold.contentTintColor = .secondaryLabelColor
         animBox.isHidden = !open
-        if remember && TestScript.path == nil { UserDefaults.standard.set(open, forKey: Self.animOpenKey) }
         needsLayout = true
     }
 
@@ -361,7 +409,7 @@ final class ControlsPanel: StagePanel {
                        (motionButton, #selector(motionPressed(_:))), (turnButton, #selector(turnPressed(_:))), (explodreButton, #selector(explodrePressed(_:)))] {
             b.target = self; b.action = a
         }
-        tip(shotsButton, "Pick a move, scrub it, weigh it"); tip(turnButton, "Cam Pan and Ease for the spin")
+        tip(shotsButton, "Pick a move, scrub it, weigh it"); tip(turnButton, "Start, End, Zoom, Cam Pan and Ease for the spin")
         tip(filmButton, "Capture ◆ keys for the camera, lights and materials"); tip(lightingButton, "Capture ◆ keys for the camera, lights and materials")
         tip(motionButton, "Every moving part: choose, retime, solo, play all"); tip(explodreButton, "Spread, pattern, order and feel of the explode")
     }
@@ -385,7 +433,7 @@ final class ControlsPanel: StagePanel {
     func setStatus(spp: Int?) {
         guard let spp else { status.stringValue = ""; return }
         let s = NSMutableAttributedString(string: "\(Self.convergence(spp)) · ", attributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular), .foregroundColor: NSColor.secondaryLabelColor])
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular), .foregroundColor: NSColor.quietText])
         s.append(NSAttributedString(string: "\(spp) sample\(spp == 1 ? "" : "s")", attributes: [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold), .foregroundColor: NSColor.labelColor]))
         status.attributedStringValue = s
@@ -394,7 +442,8 @@ final class ControlsPanel: StagePanel {
     /// The Explodre button lit and its rows shown (opening LOOK / ANIMATION, where they live), or both put away.
     func setExplodreOpen(_ on: Bool) {
         explodreButton.state = on ? .on : .off
-        if on && !animOpen { setAnimationOpen(true) }
+        // only as its rows first show: the solve landing later leaves the section a person has moved on to
+        if on && !animOpen && explodre.isHidden { setAnimationOpen(true) }
         explodre.isHidden = !on
     }
 
@@ -460,13 +509,15 @@ final class ControlsPanel: StagePanel {
     @objc private func animBatchPressed(_ s: Any?) { onAnimBatch?() }
     @objc private func drawerPressed(_ s: NSButton) { setDrawer(s.tag, sceneBox.isHidden && s.tag == 0 || viewBox.isHidden && s.tag == 1) }
 
-    /// SCENE (0) or VIEW (1) open or folded, its chevron down while open; kept per person.
-    func setDrawer(_ i: Int, _ open: Bool, remember: Bool = true) {
+    /// SCENE (0) or VIEW (1) open or folded, its chevron down while open.
+    func setDrawer(_ i: Int, _ open: Bool) {
         let (f, box) = i == 0 ? (sceneFold, sceneBox) : (viewFold, viewBox)
+        let opens = open && box.isHidden
+        if opens { shutOthers(than: f) }
+        defer { if opens { bringIntoView(f) } }
         box.isHidden = !open
         f.image = NSImage(systemSymbolName: open ? "chevron.down" : "chevron.right", accessibilityDescription: open ? "Collapse" : "Expand")?
             .withSymbolConfiguration(.init(pointSize: 8, weight: .bold))
-        if remember && TestScript.path == nil { UserDefaults.standard.set(open, forKey: Self.drawerKeys[i]) }
         needsLayout = true
     }
     @objc private func abPressed(_ s: Any?) { onCompare?() }
@@ -488,15 +539,15 @@ final class ExportCard: StageCard {
     var onSave: (() -> Void)?, onLoad: (() -> Void)?, onShare: (() -> Void)?, onGLB: (() -> Void)?
 
     init() {
-        saveButton = NSButton(title: "Save scene — re-editable .rendre", target: nil, action: nil)
+        saveButton = NSButton(title: "Save scene", target: nil, action: nil)
         loadButton = NSButton(title: "Load scene…", target: nil, action: nil)
-        shareButton = NSButton(title: "Copy share link — no backend, in the URL", target: nil, action: nil)
-        glbButton = NSButton(title: "To Rhino / Blender — GLB handoff", target: nil, action: nil)
+        shareButton = NSButton(title: "Copy share link", target: nil, action: nil)
+        glbButton = NSButton(title: "To Rhino / Blender", target: nil, action: nil)
         super.init(title: "Export & save")
-        for (b, sym, t, a) in [(saveButton, "arrow.down", "Your model, materials, floor and lighting; imported meshes ride inside", #selector(savePressed(_:))),
+        for (b, sym, t, a) in [(saveButton, "arrow.down", "A re-editable .rendre: model, materials, floor, lighting, imported meshes", #selector(savePressed(_:))),
                                (loadButton, "arrow.up.doc", "A .rendre you saved earlier, or drag one onto the viewport", #selector(loadPressed(_:))),
-                               (shareButton, "link", "Copy a link holding this render’s setup: materials, camera, lighting", #selector(sharePressed(_:))),
-                               (glbButton, "arrow.up", "Named parts at real scale, PBR materials, the camera and lighting", #selector(glbPressed(_:)))] {
+                               (shareButton, "link", "A link holding this render’s setup, no backend", #selector(sharePressed(_:))),
+                               (glbButton, "arrow.up", "A GLB handoff: named real-scale parts, PBR materials, camera, lighting", #selector(glbPressed(_:)))] {
             b.image = NSImage(systemSymbolName: sym, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 11, weight: .semibold))
             b.imagePosition = .imageLeading; b.imageHugsTitle = true
             b.bezelStyle = .push; b.controlSize = .large; b.alignment = .left
@@ -505,10 +556,6 @@ final class ExportCard: StageCard {
             add(b)
         }
         saveButton.bezelColor = .controlAccentColor
-        let note = StageCard.label("An image comes from Render…; a video from Shots or Film.")
-        note.lineBreakMode = .byWordWrapping; note.maximumNumberOfLines = 2
-        note.preferredMaxLayoutWidth = StageCard.inner
-        add(note)
     }
     required init?(coder: NSCoder) { fatalError() }
 

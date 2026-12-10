@@ -52,7 +52,7 @@ extension Document {
         if Self.mutated("farmEverything") { return nil }
         if let why = labelFarmBlocker() { return why }
         if recut.base != nil && Prefs.viewCut { return "this scene's exact surfaces are cut to each frame's view, which only this Mac does" }
-        if EnvLibrary.isDropped(env.slug) { return "the environment is a picture opened on this Mac (Environment from Image), which isn't in the scene file another computer gets" }
+        if EnvLibrary.isDropped(env.slug) { return "the environment is a picture opened on this Mac, not in the scene file" }
         if r.scene.fieldPart >= 0 { return "this scene's volume field moves with the film's clock, which only this Mac traces" }
         if film.animateBreakup && !lights.isEmpty { return "Animate Breakup moves the lights with the film's clock, which only this Mac traces" }
         if lights.contains(where: { $0.audioReact.on }) { return "audio-reactive lights follow the track, which only this Mac traces" }

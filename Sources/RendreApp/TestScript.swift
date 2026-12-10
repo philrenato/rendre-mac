@@ -12,6 +12,7 @@ import RendreSuperimpute
 /// RENDRE_TEST_SCRIPT names a JSON file: {"result": path, "actions": [{"op": ...}, ...]}. The app
 /// runs the actions in order on launch through the same calls its menus and drop target make, writes
 /// one record per action to `result`, then exits. Ops:
+///   historyState · revertTo {item: opened|saved|v0|v1…} (File › Revert To)
 ///   new · open {path} · close · saveAs {path} · saveImage {path, samples} · revert · drop {path}
 ///   orbit {dx, dy} · probeSavePanel · probeImagePanel (open the menu's panel, record its proposed name, cancel)
 ///   idmap {path} (idBuf as little-endian uint32, part + 1 per pixel) · select {atPart: rank} (clicks the pixel
@@ -50,6 +51,7 @@ import RendreSuperimpute
 ///   · exState (Explodre: solve, motion, transforms, panel, words, rest bytes, subject extent) · exFrame {ts} (an open shot
 ///   scrubbed to each t: extent in the safe box and the explode channel) · exAim {part, dx, dy, select} (a click on the
 ///   part, then a drag from it: camera, selection, the part's center on the stage before and after)
+///   · about {do: open|state|licenses|licensesState|text|close|prefs} (About Rendre and its licenses window; TestScript+About.swift)
 ///   · wriggler {do: open|wait|eval|close|state, …} (the Wriggler link and its window's page; TestScript+Wriggler.swift)
 ///   · drawerScroll {to: bottom|top} (wheel ticks over the materials grid) · drawerSwatches {wait} (shown cells, blank ones)
 /// Script windows ignore the pointer and keep their size, so nothing outside the script moves the scene.
@@ -65,7 +67,7 @@ final class TestScript {
         return p.isEmpty ? nil : p
     }
 
-    private var current: Document?
+    private var current: Document? { didSet { RevertMenuSource.shared.scriptDocument = current } }
     /// The stored Show tooltips value before the script ran; restored on exit.
     private let tooltipsAtStart = UserDefaults.standard.object(forKey: Prefs.tooltipsKey)
     private var steps: [[String: Any]] = []
@@ -105,7 +107,9 @@ final class TestScript {
             for a in o["actions"] as? [[String: Any]] ?? [] {
                 var rec: [String: Any] = ["op": a["op"] as? String ?? "?"]
                 do {
+                    let stepStart = Date()
                     try await perform(a, &rec)
+                    rec["ms"] = Date().timeIntervalSince(stepStart) * 1000
                     // a picture being read off the main thread lands before the next step looks
                     if let d = current, d.imageLoads > 0 || d.imports > 0 { try await waitUntil(120, "the picture or import to land") { d.imageLoads == 0 && d.imports == 0 } }
                     rec["ok"] = true
@@ -292,12 +296,12 @@ final class TestScript {
             let d = try doc()
             // a scene still loading puts the film's settings back to the file's: the drawer is driven once the scene is up
             try await waitUntil(120, "the scene to load") { d.isReady && d.imports == 0 }
-            d.viewport?.controls.setAnimationOpen(a["open"] as? Bool ?? true, remember: false)
+            d.viewport?.controls.setAnimationOpen(a["open"] as? Bool ?? true)
             try await Task.sleep(nanoseconds: 600_000_000)   // the drawer lays out before a control in it is driven
         case "paintCount":
             rec["paint"] = (try doc()).capturePaint().map { $0.tris.count + $0.logs.count } ?? 0
         case "batchTrackSeconds":
-            rec["seconds"] = Document.lastBatchTrackSeconds
+            rec["seconds"] = Document.lastBatchTrackSeconds; rec["mats"] = Document.lastBatchMats
         case "batchAddAnim":
             let d = try doc()
             d.batchAddAnim()
@@ -582,6 +586,32 @@ final class TestScript {
             rec["flash"] = current?.viewport?.flashShown ?? ""
             rec["parts"] = current?.partNames ?? []
             rec["triangles"] = current?.viewport?.renderer?.scene.triangleCount ?? -1
+        case "restoreAskLaunch", "restoreAskPress", "restoreAskState":
+            // crash restore asks first (RestoreAsk): launch = the launch decision (nothing opens), press = the card's real button, state = what is shown
+            let before = Set(NSDocumentController.shared.documents.map { ObjectIdentifier($0) })
+            if a["op"] as? String == "restoreAskLaunch" { rec["asked"] = RestoreAsk.launch() }
+            if a["op"] as? String == "restoreAskPress" {
+                let want = a["button"] as? String ?? "Reopen"
+                guard let b = RestoreAsk.button(want) else { throw TestError("no \(want) button on the card") }
+                b.performClick(nil)
+                if want == "Reopen" {
+                    try await waitUntil(30, "the reopened window") { NSDocumentController.shared.documents.contains { !before.contains(ObjectIdentifier($0)) } }
+                    current = NSDocumentController.shared.documents.first { !before.contains(ObjectIdentifier($0)) } as? Document
+                    try await ready(current!)
+                    rec["flash"] = current?.viewport?.flashShown ?? ""
+                    rec["edited"] = current?.isDocumentEdited ?? false
+                    rec["parts"] = current?.partNames ?? []
+                } else { try await Task.sleep(nanoseconds: 300_000_000) }
+            }
+            rec["cardShown"] = RestoreAsk.panel?.isVisible ?? false
+            rec["cardButtons"] = { () -> [String] in
+                func bs(_ v: NSView) -> [String] { ((v as? NSButton).map { [$0.title] } ?? []) + v.subviews.flatMap(bs) }
+                return RestoreAsk.panel?.contentView.map(bs) ?? []
+            }()
+            rec["listed"] = RestoreAsk.items.map { ["name": $0.name, "size": $0.size] as [String: Any] }
+            rec["documents"] = NSDocumentController.shared.documents.count
+            rec["stored"] = Autosave.storedSessions()
+            rec["available"] = RestoreAsk.available()
         case "closeWindow":
             // the window's close button pressed (performClose): the save sheet, its message and buttons, then `answer`
             let d = try doc(), w = try window(d)
@@ -645,6 +675,67 @@ final class TestScript {
             try await Task.sleep(nanoseconds: 100_000_000)
             rec["edited"] = d.isDocumentEdited
             rec["undoGroupOpen"] = (d.undoManager?.groupingLevel ?? 0) > 0
+        case "historyState":
+            // File › Revert To as opened: each row's id, title and enabled (as the menu bar validates it), the saves
+            // kept for this file, the opened copy, whether the last revert asked, the version count
+            let d = try doc()
+            guard let m = MainMenu.item(id: "file.revert")?.submenu else { throw TestError("no File › Revert To") }
+            m.delegate?.menuNeedsUpdate?(m)
+            let w = d.windowControllers.first?.window
+            rec["rows"] = m.items.filter { !$0.isSeparatorItem }.map { it -> [String: Any] in
+                ["id": it.identifier?.rawValue ?? "", "title": it.title, "enabled": menuTarget(it, w).1]
+            }
+            rec["versions"] = d.historyVersions.count
+            rec["openedCopy"] = d.openedCopy != nil
+            rec["asked"] = d.revertAsked
+            rec["otherVersionsOnDisk"] = d.fileURL.map { (NSFileVersion.otherVersionsOfItem(at: $0) ?? []).count } ?? -1
+        case "revertTo":
+            // a row of File › Revert To by its id suffix: opened · saved · v0 (newest save) · v1 …
+            let d = try doc()
+            guard let m = MainMenu.item(id: "file.revert")?.submenu, let w = d.windowControllers.first?.window else { throw TestError("no File › Revert To") }
+            m.delegate?.menuNeedsUpdate?(m)
+            let id = "file.revert." + (a["item"] as? String ?? "")
+            guard let it = m.items.first(where: { $0.identifier?.rawValue == id }) else { throw TestError("no row \(id)") }
+            let (t, en) = menuTarget(it, w)
+            rec["enabled"] = en
+            guard en, let t, let act = it.action else { throw TestError("\(it.title) is disabled") }
+            NSApp.sendAction(act, to: t, from: it)
+            try await ready(d)
+            rec["edited"] = d.isDocumentEdited
+            rec["asked"] = d.revertAsked
+        case "revertMenuShot":
+            // File › Revert To's rows open over the document window (its own popup, targets set to the document), captured
+            // to `path` once drawn: the window is placed mid-screen first, so the capture holds this app's pixels
+            let d = try doc(), w = try window(d)
+            guard let m = MainMenu.item(id: "file.revert")?.submenu, let cv = w.contentView else { throw TestError("no File › Revert To") }
+            w.setFrame(NSRect(x: 160, y: 140, width: 1100, height: 760), display: true)
+            w.makeKeyAndOrderFront(nil)
+            try await Task.sleep(nanoseconds: 700_000_000)
+            m.delegate?.menuNeedsUpdate?(m)
+            m.autoenablesItems = false
+            for it in m.items where !it.isSeparatorItem { it.target = d; it.isEnabled = d.validateUserInterfaceItem(it) }
+            defer { m.autoenablesItems = true }
+            let at = NSPoint(x: cv.bounds.midX - 120, y: cv.bounds.midY + 80)
+            let scr = w.convertToScreen(cv.convert(NSRect(origin: at, size: .zero), to: nil)).origin
+            let H = NSScreen.screens.first?.frame.height ?? 0
+            let shot = a["path"] as? String ?? ""
+            final class Hold: @unchecked Sendable { let m: NSMenu; init(_ m: NSMenu) { self.m = m } }
+            let hold = Hold(m)
+            let t = Timer(timeInterval: 1.0, repeats: false) { _ in
+                MainActor.assumeIsolated {
+                    let m = hold.m
+                    let r = NSRect(x: scr.x - 30, y: H - scr.y - 20, width: m.size.width + 60, height: m.size.height + 50)
+                    let pr = Process()
+                    pr.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+                    pr.arguments = ["-x", "-R\(Int(r.minX)),\(Int(r.minY)),\(Int(r.width)),\(Int(r.height))", shot]
+                    if (try? pr.run()) != nil { pr.waitUntilExit() }
+                    m.cancelTracking()
+                }
+            }
+            RunLoop.main.add(t, forMode: .common)
+            m.popUp(positioning: nil, at: at, in: cv)
+            for it in m.items { it.target = nil }
+            rec["shot"] = shot
         case "revert":
             let d = try doc()
             guard let u = d.fileURL, let t = d.fileType else { throw TestError("document has no file to revert to") }
@@ -1769,6 +1860,9 @@ final class TestScript {
             rec["safeAspect"] = d.viewport?.safeAspect ?? 0
             if let s = d.turntableSpin() { rec["spin"] = ["radius": s.radius, "el": s.el, "floorClip": s.floorClip] }
             if let c = d.viewport?.camera { rec["camera"] = [c.position.x, c.position.y, c.position.z] }
+        case "about":
+            // About Rendre and its licenses window (TestScript+About.swift)
+            try await aboutStep(a, &rec)
         case "wriggler":
             // the Wriggler link (TestScript+Wriggler.swift)
             try await wrigglerStep(a, &rec, try doc())
@@ -1941,6 +2035,34 @@ final class TestScript {
             rec["playing"] = d.rigPlay != nil; rec["previewing"] = d.filmPreviewing
         case "sleep":
             try await Task.sleep(nanoseconds: UInt64((a["seconds"] as? Double ?? 0.5) * 1e9))
+        case "turnSpan":
+            // Turntable's Start, End, Zoom, Aim and Back and forth, set as the card sets them (`card`: through its rows) or as the
+            // document does; `reset`, `fromView`, `aimView`; the spin's camera at p = 0, .5, 1 and what the file would carry
+            let d = try doc()
+            let viaCard = a["card"] as? Bool ?? false
+            if a["reset"] as? Bool == true { d.turnResetSpan() }
+            if a["fromView"] as? Bool == true { d.turnFromView() }
+            if let on = a["aimView"] as? Bool { d.turnAimView(on) }
+            if let v = a["start"] as? Double { if viaCard, let c = d.turntableCard { c.start.slide(to: v, final: true) } else { d.setTurnSpan("Turntable Start") { $0.turnStart = v } } }
+            if let v = a["end"] as? Double { if viaCard, let c = d.turntableCard { c.end.slide(to: v, final: true) } else { d.setTurnSpan("Turntable End") { $0.turnEnd = v } } }
+            if let v = a["zoom"] as? Double { if viaCard, let c = d.turntableCard { c.zoom.slide(to: v, final: true) } else { d.setTurnSpan("Turntable Zoom") { $0.turnZoom = v / 100 } } }
+            if let v = a["pingPong"] as? Bool { d.setTurnSpan("Back and Forth") { $0.turnPingPong = v } }
+            if let v = a["aimTarget"] as? [Double], v.count == 3, let dist = a["aimDist"] as? Double { d.setTurnSpan("Turntable Aim") { $0.turnAim = TurnAim(target: SIMD3(v[0], v[1], v[2]), dist: dist) } }
+            // an edit's undo group closes when its event's pass ends; one posted event gives this call the same close
+            if let e = NSEvent.otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0) {
+                NSApp.postEvent(e, atStart: false)
+            }
+            try await Task.sleep(nanoseconds: 200_000_000)
+            if a["undo"] as? Bool == true { d.undoManager?.undo(); try await Task.sleep(nanoseconds: 200_000_000) }
+            rec["turn"] = d.animRecordAny["turn"] ?? [:]
+            rec["loop"] = d.anim.loop; rec["session"] = d.animRun != nil
+            if let s = d.turntableSpin() {
+                func pose(_ p: Double) -> [Double] { let c = s.camera(at: p); return [c.position.x, c.position.y, c.position.z, c.target.x, c.target.y, c.target.z] }
+                rec["poses"] = [pose(0), pose(0.5), pose(1)]
+                rec["loops"] = s.loops; rec["radius"] = s.radius; rec["sweep"] = s.sweep
+            }
+            if let c = d.viewport?.camera { rec["camera"] = [c.position.x, c.position.y, c.position.z, c.target.x, c.target.y, c.target.z] }
+            if let c = d.turntableCard { rec["fields"] = [c.start.value, c.end.value, c.zoom.value] }
         case "turnPose":
             // the Turntable's pose at progress p as the preview and the render step it: the camera, and the clip sample
             // each rigged part shows beside the sample its Fit/Speed/Offset put it at on the turn's own clock
@@ -2028,6 +2150,24 @@ final class TestScript {
             rec["sppAfter"] = vp.spp
             rec["style"] = d.look.style.dictionary
             rec["block"] = (vp.renderer?.style.block() ?? []).map { Double($0) }
+        case "benchStage":
+            // no-regression benchmark (scripts/noregress.py): the stage's samples per second at rest, `windows` windows of
+            // `seconds` each, after `warm` samples; and the renderer's pixel count (the window layout differs between builds)
+            let d = try doc()
+            guard let vp = d.viewport else { throw TestError("no viewport") }
+            try await waitUntil(60, "a frame at rest") { vp.hasFrame && !vp.isMoving && vp.isFullResolution }
+            try await waitUntil(120, "warm samples") { vp.spp >= (a["warm"] as? Int ?? 8) }
+            let secs = a["seconds"] as? Double ?? 2, n = a["windows"] as? Int ?? 3
+            var rates: [Double] = []
+            for _ in 0 ..< n {
+                let s0 = vp.spp, t0 = Date()
+                try await Task.sleep(nanoseconds: UInt64(secs * 1e9))
+                rates.append(Double(vp.spp - s0) / Date().timeIntervalSince(t0))
+            }
+            rec["rates"] = rates
+            rec["pixels"] = (vp.renderer?.width ?? 0) * (vp.renderer?.height ?? 0)
+            rec["lights"] = d.lights.count
+            rec["spp"] = vp.spp
         case "waitSamples":
             let d = try doc()
             guard let vp = d.viewport else { throw TestError("no viewport") }
@@ -2242,7 +2382,7 @@ final class TestScript {
                 ["id": it.id, "label": it.label, "status": it.status.rawValue, "W": it.W, "H": it.H, "SPP": it.SPP, "alpha": it.alpha,
                  "denoise": it.denoise, "result": it.resultURL?.path ?? "", "thumb": it.thumb != nil, "error": it.error ?? "",
                  "format": it.format.rawValue, "mattes": it.mattes, "catcher": it.catcher.on, "accurate": it.catcher.accurate, "kind": it.kind.rawValue,
-                 "frames": it.frames, "filmDenoise": it.filmDenoise, "animCam": it.anim?.cam.rawValue ?? "", "animSummary": it.kind == .film ? d.animSummary : "", "estimate": d.batchItemSeconds(it), "estimateAtStart": it.estimateAtStart ?? -1,
+                 "frames": it.frames, "filmDenoise": it.filmDenoise, "animCam": it.anim?.cam.rawValue ?? "", "animTurn": it.anim.flatMap { try? JSONSerialization.jsonObject(with: JSONCodec.serialize(.object($0.json))) as? [String: Any] }?["turn"] ?? [:], "animMatKeys": it.anim?.tracks?.mats.map { $0.keys } ?? [], "animSummary": it.kind == .film ? d.animSummary : "", "estimate": d.batchItemSeconds(it), "estimateAtStart": it.estimateAtStart ?? -1,
                  "estimateAtItemStart": it.estimateAtItemStart ?? -1, "seconds": it.seconds ?? -1, "times": it.times,
                  "source": d.batchItemEstimate(it).source.rawValue, "rough": d.batchItemEstimate(it).rough]
             }
@@ -2342,10 +2482,35 @@ final class TestScript {
                              "length": d.viewport!.controls.animBox.length.slider.doubleValue, "fpsSeg": b.fpsSeg.selectedSegment,
                              "footSummary": d.viewport!.controls.animSummary.stringValue, "open": d.viewport!.controls.animOpen]
             rec["keys"] = d.filmKeys.count; rec["card"] = d.viewport?.card.map { String(describing: type(of: $0)) } ?? ""
+        case "stageEdit":
+            // a person's edits through the same calls the panels make, each one undo step, then the stage's values:
+            // exposure (EV multiplier) · quality (draft|studio|final) · material {row, part} · env (slug) · bg [r,g,b] · bloom ·
+            // visible {part, on} · dispersion (0|1, the Preferences switch) · undo (count) · record: always
+            let d = try doc()
+            guard let vp = d.viewport, let r = vp.renderer else { throw TestError("no viewport") }
+            if let e = a["exposure"] as? Double { d.editLook(final: true, "Exposure") { $0.exposure = e } }
+            if let b = a["bloom"] as? Double { d.editLook(final: true, "Bloom") { $0.bloom = b } }
+            if let q = a["quality"] as? String { d.applyQuality(q) }
+            if let m = a["material"] as? Int { d.apply(m, to: a["part"] as? Int ?? 0) }
+            if let v = a["visible"] as? [Any], v.count == 2, let pi = v[0] as? Int, let on = v[1] as? Bool { d.showPart(pi, on) }
+            if let n = a["env"] as? String, let ed = d.envDrawer, let e = EnvLibrary.shared.find(n) { ed.studioClicked(e.slug); try await waitUntil(60, "the environment upload") { d.environmentSettled } }
+            if let c = a["bg"] as? [Double] { d.applyBackground(c) }
+            if let v = a["dispersion"] as? Double { d.setDispersionAdvanced(v > 0.5) }
+            if let n = a["undo"] as? Int { for _ in 0 ..< n { d.undoManager?.undo() } }
+            try await afterEdit(d, &rec)
+            rec["exposure"] = Double(r.lookWord(29)); rec["bloom"] = d.look.bloom; rec["samples"] = d.stillSettings.samples; rec["quality"] = d.look.quality ?? ""
+            rec["bounces"] = d.look.bounces; rec["env"] = d.env.slug; rec["bg"] = d.bgColor; rec["dispersion"] = Double(r.lookWord(44))
+            rec["rows"] = (0 ..< r.scene.partCount).map { d.partMaterial($0).libRow }
+            rec["visibleParts"] = (0 ..< r.scene.partCount).map { d.isPartVisible($0) }
+            rec["groundPart"] = r.scene.groundPart; rec["partCount"] = r.scene.partCount
+            rec["undoName"] = d.undoManager?.undoActionName ?? ""
+            rec["session"] = d.animRun != nil; rec["playing"] = d.animPlaying; rec["p"] = d.animP
+            if let c = vp.camera { rec["camera"] = [c.position.x, c.position.y, c.position.z, c.target.x, c.target.y, c.target.z] }
         case "animStep":
             // the stepper at progress p, the session held (as a scrub holds it)
             let d = try doc()
             guard let run = await d.animBeginPreview() else { throw TestError("no animation session") }
+            if a["clock"] as? Bool == true { d.animP = a["p"] as? Double ?? 0 }   // the scrub's own place too, not only the frame
             await d.animStep(run, p: a["p"] as? Double ?? 0)
             try await Task.sleep(nanoseconds: 60_000_000)
             rec["sig"] = d.animSignature(); rec["paintCaptures"] = Document.paintCaptureCount
@@ -2368,6 +2533,8 @@ final class TestScript {
             st.set(pi, ls)
             d.commitLabels(st, from: d.labels, actionName: "Label")
             rec["labels"] = ls.count
+        case "panelFit":
+            try await panelFitStep(a, &rec, try doc())
         case "trackState":
             // what the TRACKS rows and the document hold: key counts, roll, label anchors, undo name, drawer text
             let d = try doc()
@@ -2376,6 +2543,7 @@ final class TestScript {
             rec["partTracks"] = t?.parts.map { ["parts": $0.parts, "keys": $0.keys] } ?? []
             rec["lightTracks"] = t?.lights.map { ["light": $0.light, "keys": $0.keys.count] } ?? []
             rec["emisTracks"] = t?.emis.map { ["part": $0.part, "keys": $0.keys.count] } ?? []
+            rec["matTracks"] = t?.mats.map { ["part": $0.part, "keys": $0.keys] } ?? []
             rec["cameraKeyRows"] = t?.camera ?? []
             rec["roll"] = d.viewport?.camera?.roll ?? 0
             rec["anchored"] = d.labels.parts.enumerated().flatMap { pi, ls in ls.map { [pi, $0.anchor != nil ? 1 : 0] } }
@@ -2383,6 +2551,23 @@ final class TestScript {
             rec["count"] = d.viewport?.controls.animBox.trackCount.stringValue ?? ""
             rec["denoise"] = d.film.denoise; rec["denoiseLabel"] = d.filmCard?.denoiseButton.title ?? ""
             rec["animP"] = d.animP; rec["clock"] = d.trackClock
+        case "selectPart":
+            // the part picked directly (a part the pointer cannot reach, such as a liquid inside glass)
+            let d = try doc()
+            d.selOne(a["part"] as? Int ?? -1)
+            rec["selected"] = d.viewport?.selectedPart ?? -1
+        case "matSet":
+            // a part's material set directly, as an edit would (the reference a Steep frame is compared with): density (a medium's
+            // densityScale) and base [r, g, b] through the part's own override, one undo step
+            let d = try doc()
+            let pi = a["part"] as? Int ?? -1
+            guard pi >= 0, let rec = d.effectiveRecord(pi) else { throw TestError("no material on part \(pi)") }
+            let b = (a["base"] as? [Double]) ?? (rec.vec("base") ?? []).map { MatRecord.number($0) ?? 0 }
+            let old = d.partMaterial(pi)
+            var s = old
+            s.override = AnimTracks.material(rec, key: [0, a["density"] as? Double ?? rec.sub("medium")?.num("densityScale", 1) ?? 0, b[0], b[1], b[2]])
+            d.commitPart(pi, s, from: old, actionName: "Material")
+            try await Task.sleep(nanoseconds: 100_000_000)
         case "trackColoursFile":
             Document.scriptTrackColoursURL = (a["path"] as? String).map { URL(fileURLWithPath: $0) }
         case "tracksSet":
@@ -2539,6 +2724,14 @@ final class TestScript {
             c.position = SIMD3(v[0], v[1], v[2]); c.target = SIMD3(v[3], v[4], v[5]); c.fovDegrees = v[6]
             vp.camera = c
             try await Task.sleep(nanoseconds: 100_000_000)
+        case "specksStep":
+            // a frame of the loop (Particles drift): the specks moved to fraction u; the seconds the step took, the speck count
+            let d = try doc()
+            d.stepSpecks(u: a["u"] as? Double ?? 0)
+            rec["seconds"] = Document.lastSpeckStepSeconds
+            rec["specks"] = d.speckMotion.reduce(0) { $0 + $1.specks.count }
+            rec["drifting"] = d.speckMotion.contains { $0.drift > 0 }
+            try await Task.sleep(nanoseconds: 200_000_000)
         case "filiState":
             // the cage as the stage holds it: the panel's row, the GPU's stones and parts, the floor, the lines
             let d = try doc()
@@ -2816,6 +3009,15 @@ final class TestScript {
                 guard let p = d.applyMood(id, seed: seed) else { throw TestError("mood \(id) did not apply") }
                 try await waitUntil(120, "the mood's exposure fit") { !d.moodFitting }
                 rec["plan"] = p.json
+            case "applyEdit":
+                // the person edits while the exposure fit runs: `edit` material (row 3 on the first part) | exposure (0.37)
+                guard let p = d.applyMood(id, seed: seed) else { throw TestError("mood \(id) did not apply") }
+                rec["fittingAtEdit"] = d.moodFitting
+                let pi = (0 ..< r.scene.partCount).first { $0 != r.scene.groundPart } ?? 0
+                if a["edit"] as? String == "exposure" { d.editLook(final: true, "Exposure") { $0.exposure = 0.37 } } else { d.apply(a["row"] as? Int ?? 3, to: pi) }
+                try await waitUntil(120, "the mood's exposure fit") { !d.moodFitting }
+                try await Task.sleep(nanoseconds: 200_000_000)
+                rec["plan"] = p.json; rec["part"] = pi; rec["row"] = d.partMaterial(pi).libRow; rec["exposure"] = Double(r.lookWord(29))
             case "roll":
                 rec["plan"] = d.rollMood()?.json ?? [:]
                 try await waitUntil(120, "the mood's exposure fit") { !d.moodFitting }
@@ -3396,6 +3598,100 @@ final class TestScript {
                 rec["triangles"] = m.triangles; rec["volume"] = m.volumeCm3; rec["grams"] = m.grams; rec["watertight"] = m.watertight
             }
             if let h = a["hide"] as? Int { d.setPartVisible(h, true) }
+        case "statsHUD":
+            // View › Show Render Stats: with "cap" the stage restarts under that sample cap and runs to it; then the readout is
+            // refreshed and read beside the viewport's own count
+            let d = try doc()
+            guard let vp = d.viewport else { throw TestError("no viewport") }
+            if let c = a["cap"] as? Int {
+                Viewport.sampleCap = c
+                vp.materialChanged()
+                try await waitUntil(120, "the stage at \(c) samples") { vp.spp >= vp.sampleLimit && !vp.isMoving && !vp.hasInFlight }
+                try await Task.sleep(nanoseconds: 500_000_000)
+            }
+            vp.refreshStats()
+            let st = vp.statsState
+            rec["visible"] = st.visible; rec["text"] = st.text; rec["spp"] = st.spp; rec["cap"] = st.cap
+            rec["pref"] = Prefs.statsHUD
+        case "lookKeeps":
+            // exposure and denoise only re-present: the samples traced stay, and the picture changes (and comes back)
+            let d = try doc()
+            guard let vp = d.viewport else { throw TestError("no viewport") }
+            Viewport.sampleCap = 6
+            vp.materialChanged()
+            try await waitUntil(120, "6 samples") { vp.spp >= 6 && !vp.isMoving && !vp.hasInFlight }
+            var seen = vp.presentCount
+            func pic(_ fresh: Bool = true) async throws -> [Float] {
+                if fresh { try await waitUntil(20, "present") { vp.presentCount > seen } }
+                try await waitUntil(20, "present done") { !vp.presentPending }
+                try await Task.sleep(nanoseconds: 300_000_000)
+                seen = vp.presentCount
+                if fresh { vp.remixChanged(); try await waitUntil(20, "second present") { vp.presentCount > seen }; try await waitUntil(20, "second done") { !vp.presentPending }; try await Task.sleep(nanoseconds: 300_000_000); seen = vp.presentCount }
+                return vp.currentImage()?.pixels ?? []
+            }
+            func mean(_ p: [Float]) -> Double { p.isEmpty ? 0 : p.reduce(0) { $0 + Double($1) } / Double(p.count) }
+            let p0 = try await pic(false), s0 = vp.spp, r0 = vp.restartCount
+            d.editLook(final: false, "Exposure") { $0.exposure *= 2 }
+            let p1 = try await pic(), s1 = vp.spp, r1 = vp.restartCount
+            d.editLook(final: true, "Exposure") { $0.exposure *= 2 }
+            let p1b = try await pic()
+            d.editLook(final: true, "Exposure") { $0.exposure /= 4 }
+            let pBack = try await pic()
+            d.editLook(final: true, "Denoise Preview") { $0.denoise = 0 }
+            let pOff = try await pic(), s2 = vp.spp
+            d.editLook(final: true, "Denoise Preview") { $0.denoise = 1 }
+            let p2 = try await pic(), s3 = vp.spp
+            d.editLook(final: true, "Denoise Preview") { $0.denoise = 0 }
+            let p3 = try await pic()
+            rec["spp"] = [s0, s1, s2, s3]
+            rec["means"] = [mean(p0), mean(p1), mean(p1b), mean(pBack), mean(p2), mean(p3)]; rec["count"] = p0.count
+            rec["restarts"] = [r0, vp.restartCount]
+            rec["expKept"] = r1 == r0 && s0 >= 6
+            rec["expChanged"] = mean(p1) > mean(p0) && p1 != p0
+            rec["expBack"] = pBack == p0 && !p1b.isEmpty
+            rec["denoiseKept"] = vp.restartCount == r0
+            rec["denoiseChanged"] = p2 != pOff
+            rec["denoiseBack"] = p3 == pOff
+            // a depth-of-field drag takes the camera's motion scale while it lasts, and full size again after the release
+            d.editLook(final: false, "Aperture") { $0.aperture = 0.05 }
+            rec["dragMoving"] = vp.isMoving
+            d.editLook(final: true, "Aperture") { $0.aperture = 0.05 }
+            rec["dragRestored"] = (try? await waitUntil(20, "full size after the drag") { !vp.isMoving && vp.isFullResolution && vp.spp >= 1 }) != nil
+            Viewport.sampleCap = nil
+        case "measureFrame":
+            // P2 measure: what share of the traced view lies outside the render frame; P4: samples gained while the window is miniaturized
+            let d = try doc()
+            guard let vp = d.viewport, let w = d.windowControllers.first?.window else { throw TestError("no viewport") }
+            try await waitUntil(60, "a frame") { vp.spp >= 4 }
+            let r = vp.viewFrame.rect, b = vp.bounds
+            rec["view"] = [Double(b.width), Double(b.height)]; rec["frame"] = [Double(r.width), Double(r.height)]
+            rec["outsideFraction"] = 1 - Double(r.width * r.height) / Double(b.width * b.height)
+            rec["traced"] = [vp.renderer?.width ?? 0, vp.renderer?.height ?? 0]
+            rec["maxSamples"] = Viewport.maxSamples; rec["limit"] = vp.sampleLimit
+            if let secs = a["minimizedSeconds"] as? Double {
+                Viewport.sampleCap = nil
+                let s0 = vp.spp; let t0 = Date()
+                try await Task.sleep(nanoseconds: 2_000_000_000)
+                rec["visibleRate"] = Double(vp.spp - s0) / Date().timeIntervalSince(t0)
+                w.miniaturize(nil)
+                try await Task.sleep(nanoseconds: 1_000_000_000)
+                let m0 = vp.spp, t1 = Date()
+                try await Task.sleep(nanoseconds: UInt64(secs * 1e9))
+                rec["minimizedRate"] = Double(vp.spp - m0) / Date().timeIntervalSince(t1)
+                rec["occlusionVisible"] = w.occlusionState.contains(.visible)
+                w.deminiaturize(nil)
+            }
+        case "statsBench":
+            // samples per second over `seconds` of a fresh accumulation (the first 0.4 s left out), the readout on or off as the preference stands
+            let d = try doc()
+            guard let vp = d.viewport else { throw TestError("no viewport") }
+            Viewport.sampleCap = nil
+            vp.materialChanged()
+            try await Task.sleep(nanoseconds: 400_000_000)
+            let s0 = vp.spp, t0 = CACurrentMediaTime()
+            try await Task.sleep(nanoseconds: UInt64((a["seconds"] as? Double ?? 1.5) * 1e9))
+            let s1 = vp.spp, t1 = CACurrentMediaTime()
+            rec["rate"] = Double(s1 - s0) / (t1 - t0); rec["spp"] = s1; rec["hud"] = vp.statsState.visible
         case "resetProbe":
             // reset over a scratch suite carrying app keys and Sparkle's: only Sparkle's are left
             let name = "rendre-gate-reset-\(ProcessInfo.processInfo.processIdentifier)"
@@ -4131,9 +4427,12 @@ final class TestScript {
     /// Where the knob's center sits for a slider value, in window coordinates (the cell's bar inset by half a knob).
     private func knobPoint(_ sl: NSSlider, _ v: Double) -> NSPoint {
         guard let cell = sl.cell as? NSSliderCell else { return center(sl) }
-        let bar = cell.barRect(flipped: sl.isFlipped), kt = cell.knobThickness
-        let f = (v - sl.minValue) / max(1e-9, sl.maxValue - sl.minValue)
-        return sl.convert(NSPoint(x: bar.minX + kt / 2 + f * (bar.width - kt), y: sl.bounds.midY), to: nil)
+        // where the cell itself puts the knob at `v`: the bar and knobThickness are not its travel in every system look
+        let was = sl.doubleValue
+        sl.doubleValue = v
+        let k = cell.knobRect(flipped: sl.isFlipped)
+        sl.doubleValue = was
+        return sl.convert(NSPoint(x: k.midX, y: sl.bounds.midY), to: nil)
     }
 
     /// Modifier keys held for the synthesized presses of one op (realSelect {mods}).
@@ -4375,6 +4674,8 @@ final class TestScript {
         case "anim.trackPart": vp.controls.animBox.trackPart
         case "anim.trackColour": vp.controls.animBox.trackColour
         case "anim.trackColours": vp.controls.animBox.trackColours
+        case "anim.trackMaterial": vp.controls.animBox.trackMaterial
+        case "anim.trackSteep": vp.controls.animBox.trackSteep
         case "anim.trackClear": vp.controls.animBox.trackClear
         case "anim.roll": vp.controls.animBox.roll
         case "anim.partTurn": vp.controls.animBox.partTurn

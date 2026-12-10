@@ -352,7 +352,7 @@ extension Document {
     static func alphaOutLabel(_ f: TurntableSettings.AlphaFormat, _ W: Int, _ H: Int, _ N: Int) -> String {
         let est = Double(W * H * N) * (f == .mov ? proResBytesPerPixel : pngBytesPerPixel)
         let size = est >= 1e9 ? String(format: "%.1f GB", est / 1e9) : est >= 1e6 ? "\(Int(est / 1e6)) MB" : "\(Int(est / 1e3)) KB"
-        return (f == .mov ? "→ .mov · transparent, ProRes 4444" : "→ PNG frames · transparent") + " · roughly \(size)"
+        return (f == .mov ? ".mov · transparent" : "PNG frames · transparent") + " · ~\(size)"
     }
 
     static func megabytes(_ b: Int) -> String { b < 1_000_000 ? "\(b / 1000) KB" : String(format: "%.1f MB", Double(b) / 1e6) }

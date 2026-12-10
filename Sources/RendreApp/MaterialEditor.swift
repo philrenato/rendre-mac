@@ -61,10 +61,10 @@ final class MaterialEditor: GlassPanel {
         title.font = .systemFont(ofSize: 13, weight: .semibold)
         title.oneLine()
         sub.font = .systemFont(ofSize: 11)
-        sub.textColor = .secondaryLabelColor
+        sub.textColor = .quietText
         sub.lineBreakMode = .byTruncatingTail
         empty.font = .systemFont(ofSize: 11)
-        empty.textColor = .secondaryLabelColor
+        empty.textColor = .quietText
         preview.imageScaling = .scaleProportionallyUpOrDown
         preview.wantsLayer = true
         preview.layer?.cornerRadius = 22
@@ -269,7 +269,7 @@ final class MaterialEditor: GlassPanel {
         }
         let isMedium: (MatRecord) -> Bool = { MatRecord.truthy($0["medium"]) }
         // MEDIUM sits first: a volume replaces the surface, so its controls lead.
-        header("MEDIUM · volume", tip: "The mesh becomes the shape of a volume", when: isMedium)
+        header("MEDIUM", tip: "The mesh becomes the shape of a volume", when: isMedium)
         slider("medDensity", "Density", sub: "medium", field: "densityScale", lo: 0, hi: 500, k: 100, digits: 1, def: 1,
                tip: "How thick the volume is", when: isMedium)
         add(ColorRow(label: "Scatter color", tip: "Black absorbs, bright scatters onward", when: isMedium,
@@ -286,6 +286,7 @@ final class MaterialEditor: GlassPanel {
                       when: isMedium, toValue: { $0.rounded() }, toPos: { $0 },
                       read: { $0.sub("medium")?.num("maxScatterEvents", 8) ?? 8 },
                       write: { m, v in Edit.set(&m, "medium", "maxScatterEvents", .number(v.rounded())) }))
+        buildParticles(isMedium)
         buildVolume()
 
         // the surface
@@ -313,15 +314,15 @@ final class MaterialEditor: GlassPanel {
         slider("ior", "IOR", field: "ior", lo: 100, hi: 200, k: 100, digits: 2, def: 1.5, or: true, tip: "1.45 glass, 1.33 water")
         let glass: (MatRecord) -> Bool = { $0.or("trans", 0) > 0 }
         slider("dispersion", "Fire", field: "dispersion", lo: 0, hi: 140, k: 100, digits: 2, def: 0, or: true, tip: "How much a gem splits white light", when: glass)
-        slider("abbe", "Dispersion (Abbe)", field: "abbe", lo: 0, hi: 100, k: 1, digits: 0, def: 0, or: true, tip: "Lower is more dispersion", when: glass)
+        slider("abbe", "Abbe", field: "abbe", lo: 0, hi: 100, k: 1, digits: 0, def: 0, or: true, tip: "Abbe number: lower is more dispersion", when: glass)
         slider("absorb", "Tint depth", field: "absorb", lo: 0, hi: 500, k: 100, digits: 2, def: 1, tip: "How fast color deepens through thickness", when: glass)
-        add(CheckRow(label: "Isolated refraction (pavé)", tip: "A stone's ray passes through other gems", when: glass,
+        add(CheckRow(label: "Isolated refraction", tip: "Pavé: a stone's ray passes through other gems", when: glass,
                      read: { $0.or("isolate", 0) > 0.5 }, write: { m, on in m.fields["isolate"] = .number(on ? 1 : 0) }))
         slider("coat", "Coat", field: "coat", lo: 0, hi: 100, k: 100, digits: 2, def: 0, or: true, tip: "Clear lacquer over the base")
         slider("coatRough", "Coat finish", field: "coatRough", lo: 0, hi: 100, k: 100, digits: 2, def: 0.05, tip: "0 is mirror-polished lacquer",
                when: { $0.or("coat", 0) > 0 })
-        slider("thicknessNm", "Interference", field: "thicknessNm", lo: 0, hi: 1000, k: 1, digits: 0, def: 0, or: true, unit: "nm",
-               tip: "A thin-film coating, roughly 100–1000 nm")
+        slider("thicknessNm", "Thin film", field: "thicknessNm", lo: 0, hi: 1000, k: 1, digits: 0, def: 0, or: true, unit: "nm",
+               tip: "A thin-film interference coating, roughly 100–1000 nm")
         slider("filmIor", "Film IOR", field: "filmIor", lo: 100, hi: 300, k: 100, digits: 2, def: 1.4, tip: "Higher gives stronger color",
                when: { $0.or("thicknessNm", 0) > 0 })
         slider("sheen", "Sheen", field: "sheen", lo: 0, hi: 100, k: 100, digits: 2, def: 0, or: true, tip: "Soft fabric edge-glow")
@@ -345,7 +346,7 @@ final class MaterialEditor: GlassPanel {
                      when: { _ in true },
                      read: { MatRecord.truthy($0["emitsLight"]) },
                      write: { m, on in m.fields["emitsLight"] = .bool(on) }))
-        add(CheckRow(kindKey: "phantom", label: "Phantom (ghost)", tip: "A non-refracting shell, nearly clear facing you", when: { _ in true },
+        add(CheckRow(kindKey: "phantom", label: "Phantom", tip: "A ghost: a non-refracting shell, nearly clear facing you", when: { _ in true },
                      read: { $0.or("phantom", 0) > 0.5 },
                      write: { m, on in
                          m.fields["phantom"] = .number(on ? 1 : 0)
@@ -358,7 +359,7 @@ final class MaterialEditor: GlassPanel {
 
         // WOVEN
         let woven: (MatRecord) -> Bool = { MatRecord.truthy($0["woven"]) }
-        header("WOVEN · cloth", tip: "Two crossed threads, over and under", when: woven)
+        header("WOVEN", tip: "Two crossed threads, over and under", when: woven)
         add(PopupRow(label: "Structure", tip: "The interlacing order", when: woven, items: ["plain", "twill", "satin", "basket", "rib"],
                      read: { $0.sub("woven")?.string("structure") ?? "plain" }, write: { m, s in Edit.set(&m, "woven", "structure", .string(s)) }))
         add(ColorRow(label: "Warp", tip: "The first thread: the base color", when: woven, read: { $0.vec("base") }, write: { m, c in m.fields["base"] = c }))
@@ -407,7 +408,7 @@ final class MaterialEditor: GlassPanel {
 
         // 3D PRINT
         let print: (MatRecord) -> Bool = { MatRecord.truthy($0["print"]) }
-        header("3D PRINT · layers", tip: "Layer lines along the grain axis", when: print)
+        header("3D PRINT", tip: "Layer lines along the grain axis", when: print)
         add(PopupRow(label: "Process", tip: "FDM beads or SLA slices", when: print, items: ["fdm", "sla"], titles: ["FDM", "SLA"],
                      read: { $0.sub("print")?.string("process") ?? "fdm" }, write: { m, s in Edit.set(&m, "print", "process", .string(s)) }))
         slider("prLayer", "Layer", sub: "print", field: "layerMm", lo: 2, hi: 60, k: 100, digits: 2, def: 0.2, unit: "mm", tip: "Layer height", when: print)
@@ -546,7 +547,7 @@ class EditorRow: NSView {
     static func label(_ s: String) -> NSTextField {
         let l = NSTextField(labelWithString: s)
         l.font = .systemFont(ofSize: 11)
-        l.textColor = .secondaryLabelColor
+        l.textColor = .quietText
         l.translatesAutoresizingMaskIntoConstraints = false
         return l
     }
@@ -559,8 +560,8 @@ final class HeaderRow: EditorRow {
         self.text = text
         super.init(when: when)
         let l = NSTextField(labelWithString: text)
-        l.font = .systemFont(ofSize: 9.5, weight: .semibold)
-        l.textColor = .secondaryLabelColor
+        l.font = .systemFont(ofSize: 10, weight: .semibold)
+        l.textColor = .quietText
         l.translatesAutoresizingMaskIntoConstraints = false
         tip(l, t)
         addSubview(l)
@@ -589,7 +590,8 @@ final class MatSlider: EditorRow, NSTextFieldDelegate {
         self.key = key; self.posLo = posLo; self.posHi = posHi; self.digits = digits
         self.toValue = toValue; self.toPos = toPos; self.read = read; self.write = write
         super.init(when: when)
-        let l = Self.label(label)
+        // a unit sits beside the name, so every value field lines up in one column
+        let l = Self.label(unit.isEmpty ? label : label + " " + unit)
         field.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         field.alignment = .right
         field.controlSize = .small
@@ -597,7 +599,6 @@ final class MatSlider: EditorRow, NSTextFieldDelegate {
         field.target = self
         field.action = #selector(fieldCommitted)
         field.translatesAutoresizingMaskIntoConstraints = false
-        let u = Self.label(unit)
         slider.minValue = posLo; slider.maxValue = posHi
         slider.isContinuous = true
         slider.controlSize = .small
@@ -606,7 +607,7 @@ final class MatSlider: EditorRow, NSTextFieldDelegate {
         slider.onRelease = { [weak self] in self?.slide(final: true) }
         slider.translatesAutoresizingMaskIntoConstraints = false
         tip(slider, t); tip(field, t)
-        for v in [l, field, u, slider] { addSubview(v) }
+        for v in [l, field, slider] { addSubview(v) }
         // one line, as the web's #pbrPanel .rsl: label and value in a 122 pt column, the slider fills the rest
         l.font = .systemFont(ofSize: 10.5)
         l.lineBreakMode = .byTruncatingTail
@@ -615,10 +616,7 @@ final class MatSlider: EditorRow, NSTextFieldDelegate {
             heightAnchor.constraint(greaterThanOrEqualToConstant: 22),
             l.leadingAnchor.constraint(equalTo: leadingAnchor), l.centerYAnchor.constraint(equalTo: centerYAnchor),
             l.trailingAnchor.constraint(lessThanOrEqualTo: field.leadingAnchor, constant: -3),
-            u.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 122 - (unit.isEmpty ? 0 : (unit.count > 1 ? 18 : 9))),
-            u.firstBaselineAnchor.constraint(equalTo: l.firstBaselineAnchor),
-            u.widthAnchor.constraint(equalToConstant: unit.isEmpty ? 0 : (unit.count > 1 ? 18 : 9)),
-            field.trailingAnchor.constraint(equalTo: u.leadingAnchor, constant: unit.isEmpty ? 0 : -1),
+            field.trailingAnchor.constraint(equalTo: leadingAnchor, constant: 122),
             field.centerYAnchor.constraint(equalTo: centerYAnchor), field.widthAnchor.constraint(equalToConstant: 44),
             slider.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 130), slider.trailingAnchor.constraint(equalTo: trailingAnchor),
             slider.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -699,7 +697,7 @@ final class CheckRow: EditorRow {
     init(kindKey k: String? = nil, label: String, tip t: String, when: @escaping (MatRecord) -> Bool, read: @escaping (MatRecord) -> Bool,
          write: @escaping (inout MatRecord, Bool) -> Void) {
         self.read = read; self.write = write
-        box = NSButton(checkboxWithTitle: label, target: nil, action: nil)
+        box = ChoiceButton(checkboxWithTitle: label, target: nil, action: nil)
         super.init(when: when)
         kindKey = k
         box.font = .systemFont(ofSize: 11)
@@ -758,7 +756,7 @@ final class GrainAxisRow: EditorRow {
     init() {
         super.init(when: { _ in true })
         let l = NSTextField(labelWithString: "GRAIN AXIS")
-        l.font = .systemFont(ofSize: 9.5, weight: .semibold); l.textColor = .secondaryLabelColor
+        l.font = .systemFont(ofSize: 10, weight: .semibold); l.textColor = .quietText
         l.translatesAutoresizingMaskIntoConstraints = false
         state.font = .systemFont(ofSize: 11)
         state.translatesAutoresizingMaskIntoConstraints = false
@@ -782,7 +780,7 @@ final class GrainAxisRow: EditorRow {
         super.refresh(m)
         let a = m.vec("grainAxis") ?? []
         let set = a.count >= 3 && (0 ..< 3).map { abs(MatRecord.at(a, $0)) }.reduce(0, +) > 1e-6
-        state.stringValue = set ? "set" : "world-locked"
+        state.stringValue = set ? "set" : ""
     }
     @objc private func setFromView() {
         guard let d = editor?.viewDirection?() else { return }
@@ -985,7 +983,7 @@ final class LabelRow: EditorRow {
     init() {
         super.init(when: { _ in true })
         let head = NSTextField(labelWithString: "LABELS")
-        head.font = .systemFont(ofSize: 9.5, weight: .semibold); head.textColor = .secondaryLabelColor
+        head.font = .systemFont(ofSize: 10, weight: .semibold); head.textColor = .quietText
         tip(head, "Pictures on this part: logos, marks, labels")
         for b in [add, pick, remove, video, round, loop] { b.bezelStyle = .push; b.controlSize = .small; b.font = .systemFont(ofSize: 11); b.target = self }
         add.action = #selector(addClicked); pick.action = #selector(pickClicked); remove.action = #selector(removeClicked)
@@ -995,7 +993,7 @@ final class LabelRow: EditorRow {
             c.controlSize = .small; c.font = .systemFont(ofSize: 10.5); c.target = self; c.action = a; c.selectedSegment = 0
             c.segmentDistribution = .fillEqually
         }
-        name.font = .systemFont(ofSize: 11); name.textColor = .secondaryLabelColor; name.lineBreakMode = .byTruncatingMiddle
+        name.font = .systemFont(ofSize: 11); name.textColor = .quietText; name.lineBreakMode = .byTruncatingMiddle
         name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         size.onChange = { [weak self] v, f in self?.onSize?(v, f) }
         opacity.onChange = { [weak self] v, f in self?.onOpacity?(v, f) }

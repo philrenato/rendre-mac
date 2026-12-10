@@ -435,6 +435,8 @@ final class CompassView: NSView {
     override func draw(_ dirty: NSRect) {
         guard let b = basis else { return }
         let c = NSPoint(x: bounds.midX, y: bounds.midY), R = min(bounds.width, bounds.height) / 2 - 6
+        // on the navigation buttons' own disc: bare colour read 1.9:1 on a gray stage
+        PanelFill.color.withAlphaComponent(PanelFill.alpha).setFill(); NSBezierPath(ovalIn: NSRect(x: c.x - 15, y: c.y - 15, width: 30, height: 30)).fill()
         // farthest first, so the axis toward the viewer draws on top
         let axes = (0 ..< 3).map { a -> (Int, Double) in var e = SIMD3<Double>.zero; e[a] = 1; return (a, simd_dot(e, b.forward)) }.sorted { $0.1 > $1.1 }
         for (a, _) in axes {

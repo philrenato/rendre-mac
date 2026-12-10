@@ -525,13 +525,44 @@ extension Document {
         turntableCard?.sync()
     }
 
-    func turntableSpin() -> TurntableSpin? {
-        guard let cam = viewport?.camera else { return nil }
-        var s = TurntableSpin.frame(camera: cam, bounds: shotBounds(target: nil), aspect: docAspect, camPan: anim.turnCamPan,
-                                    ease: anim.turnEase, fitFov: fitFov(aspect: docAspect)(cam.fovDegrees))
-        if Self.mutated("turntableTight") { s.radius *= 0.5 }
-        return s
+    /// The camera the turn starts from: the user's own view (a held preview session keeps it while the stage shows a frame).
+    var turnViewCamera: OrbitCamera? { animRun?.hold.camera ?? viewport?.camera }
+
+    /// Start, End, Zoom, Aim and Back and forth: one undo step each. The spin follows live: the stage shows the first frame.
+    func setTurnSpan(_ name: String, _ edit: (inout AnimSettings) -> Void) {
+        guard !movieRecording else { return }
+        let old = anim
+        animStop(); animTouch()
+        edit(&anim)
+        if anim.cam == .turn { anim.loop = turnSpin(camera: turnViewCamera, anim: anim, aspect: docAspect)?.loops ?? anim.loop }
+        guard anim != old else { turntableCard?.sync(); return }
+        undoManager?.registerUndo(withTarget: self) { doc in
+            MainActor.assumeIsolated { doc.setTurnSpan(name) { $0 = old } }
+        }
+        undoManager?.setActionName(name)
+        updateChangeCount(.changeDone)
+        animChanged()
+        turntableCard?.sync()
+        if anim.cam == .turn { animScrub(0) }
     }
+
+    /// Set from view: Start and End back to the view's angle and a full turn; an Aim on the view takes the camera's target and distance again.
+    func turnFromView() {
+        guard let cam = turnViewCamera else { return }
+        setTurnSpan("Turntable From View") { a in
+            a.turnStart = nil; a.turnEnd = nil
+            if a.turnAim != nil { a.turnAim = TurnAim(target: cam.target, dist: cam.distance) }
+        }
+    }
+
+    func turnAimView(_ on: Bool) {
+        let cam = turnViewCamera
+        setTurnSpan("Turntable Aim") { a in a.turnAim = on ? cam.map { TurnAim(target: $0.target, dist: $0.distance) } : nil }
+    }
+
+    func turnResetSpan() { setTurnSpan("Reset Turntable") { $0.resetTurnSpan() } }
+
+    func turntableSpin() -> TurntableSpin? { turnSpin(camera: viewport?.camera, anim: anim, aspect: docAspect) }
 
     /// The bare dev executable running a gate's job with no window (--link-run): it reads the mutations too.
     nonisolated(unsafe) static var cliGate = false
@@ -609,7 +640,8 @@ extension Document {
     /// Everything the preview draws from, taken as it stands: what a batch item stores and `applySnapshot` puts back.
     /// `Document.pictureState` lists every stored property of the document with where its state goes, and the `batchstate`
     /// gate fails on a property that is in neither the snapshot nor the list of those that do not change the picture.
-    func currentSnapshot() -> BatchSnapshot? {
+    /// `light`: only what a person's edit can change (a held preview compares it, per scrub frame), without the paint, Filigrana and Explodre captures.
+    func currentSnapshot(light: Bool = false) -> BatchSnapshot? {
         guard let vp = viewport, let cam = vp.camera, let r = vp.renderer else { return nil }
         var s = BatchSnapshot(camera: cam, viewSize: vp.bounds.size, env: env, parts: (0 ..< r.scene.partCount).map(partMaterial),
                               ex: exSnap, floorVisible: floorShown || stillSettings.transparent,
@@ -626,6 +658,7 @@ extension Document {
         for (pi, rp) in rigs { if let f = rp.shown { shown[pi] = f } }
         s.rigShown = shown
         if animRun?.tracksMoved == true, let m = r.scene.moved?.current, !m.isEmpty { s.trackMoves = m }
+        if light { return s }
         s.paint = capturePaint()
         s.fili = fili.map { FiliSwitches(on: $0.on, lines: $0.settings.lines, creaseDashes: $0.settings.creaseDashes, membrane: $0.settings.membrane, opacity: $0.settings.opacity) }
         s.mix = MixSnap(envelope: r.mixEnvelope, time: r.lightTime)
@@ -808,16 +841,17 @@ extension Document {
         defer { batchStarting = false }
         guard !batchRunning else { return }
         batchResumeOffer = false
+        var changed = false   // a status moved: the file is told before the run starts (a scene of gigabytes takes a minute to write)
         for i in batchItems.indices {
             switch batchItems[i].status {
             case .error:
-                batchItems[i].status = .pending; batchItems[i].error = nil; batchItems[i].at = Date()
+                batchItems[i].status = .pending; batchItems[i].error = nil; batchItems[i].at = Date(); changed = true
             case .done:
                 // made on another computer (or the folder was chosen now): its file is not here to check
                 guard recorded, let o = batchItems[i].out, o.os ?? batchFolderRecord?.os ?? "mac" == "mac" else { continue }
                 let u = folder.appendingPathComponent(o.name)
                 if !FileManager.default.fileExists(atPath: u.path) {
-                    batchItems[i].status = .pending; batchItems[i].out = nil; batchItems[i].resultURL = nil; batchItems[i].at = Date()
+                    batchItems[i].status = .pending; batchItems[i].out = nil; batchItems[i].resultURL = nil; batchItems[i].at = Date(); changed = true
                 } else if let now = BatchFile.outRecord(u), now.bytes == o.bytes, now.sha256 == o.sha256 {
                     batchItems[i].resultURL = u
                 } else {
@@ -828,7 +862,7 @@ extension Document {
             }
         }
         batchDrawer?.refresh()
-        await batchSplice()
+        if changed { await batchSplice() }
         await batchRun()
     }
 
@@ -838,7 +872,7 @@ extension Document {
     /// ▶ Start batch: asks where the renders go, then works the list. While running the same button pauses/resumes.
     func batchStartClicked() {
         if batchRunning { batchPauseToggle(); return }
-        guard batchItems.contains(where: { $0.status == .pending }), !stageBusy, let w = windowControllers.first?.window else { return }
+        guard batchItems.contains(where: { $0.status == .pending }), !stageBusy, !batchStarting, let w = windowControllers.first?.window else { return }
         if let f = Self.scriptBatchFolder { batchFolder = f; Task { await batchRun() }; return }
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.canCreateDirectories = true
@@ -1116,7 +1150,7 @@ extension Document {
         let out = await recordMovie(spec, to: url) { [weak self, weak vp = viewport] p in
             guard let self else { return nil }
             await self.animStep(run, p: p)
-            if TestScript.path != nil { Self.lastBatchTrackSeconds.append(self.trackSeconds(p: p, run: run)) }
+            if TestScript.path != nil { Self.lastBatchTrackSeconds.append(self.trackSeconds(p: p, run: run)); Self.lastBatchMats.append(self.animSignature()["mats"] as? [[Double]] ?? []) }
             return vp?.camera
         }
         await animEnd(run)

@@ -163,6 +163,7 @@ extension Document {
         if !final {
             if rigDragStart == nil { rigDragStart = rigState }
             setRig(s, trace: trace)
+            if trace { viewport?.noteDrag() }
             if colorOnly {
                 rigColorTimer?.invalidate()
                 rigColorTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in

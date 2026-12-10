@@ -14,6 +14,8 @@ extension Document {
 
     /// The scene second each frame of the last batch film item sampled its tracks at (a gate reads it).
     nonisolated(unsafe) static var lastBatchTrackSeconds: [Double] = []
+    /// Each medium part's [part, densityScale, r, g, b] the stage held at each of those frames.
+    nonisolated(unsafe) static var lastBatchMats: [[[Double]]] = []
 
     /// A script run's answer to Colours…'s open panel.
     nonisolated(unsafe) static var scriptTrackColoursURL: URL?
@@ -40,7 +42,7 @@ extension Document {
 
     var trackKeyCount: Int {
         guard let t = anim.tracks else { return 0 }
-        return t.camera.count + t.env.count + t.parts.reduce(0) { $0 + $1.keys.count } + t.lights.reduce(0) { $0 + $1.keys.count } + t.emis.reduce(0) { $0 + $1.keys.count }
+        return t.camera.count + t.env.count + t.parts.reduce(0) { $0 + $1.keys.count } + t.lights.reduce(0) { $0 + $1.keys.count } + t.emis.reduce(0) { $0 + $1.keys.count } + t.mats.reduce(0) { $0 + $1.keys.count }
     }
 
     private func trackBusy() -> Bool {
@@ -102,6 +104,56 @@ extension Document {
         } else { viewport?.flash("Pick a light or a glowing part first, then ◆ Colour.", seconds: 3); return }
         setTracks(t, action: "Colour Key")
         viewport?.flash("◆ colour key at \(String(format: "%.1f", trackClock)) s", seconds: 2)
+    }
+
+    /// The scene second the clock runs to (the last frame, or the whole length when it loops).
+    var trackSpan: Double { anim.loop ? film.duration : max(0, Double(film.frames) - 1) / Double(max(film.fps, 1)) }
+
+    /// The selected part's material key as it stands: [t, densityScale (0 with no medium), r, g, b].
+    private func materialKey(_ pi: Int, at t: Double) -> [Double]? {
+        guard let rec = effectiveRecord(pi), let b = rec.vec("base"), b.count >= 3 else { return nil }
+        return [t, rec.sub("medium")?.num("densityScale", 1) ?? 0, MatRecord.at(b, 0), MatRecord.at(b, 1), MatRecord.at(b, 2)]
+    }
+
+    private func selectedMaterialPart() -> Int? {
+        guard let pi = viewport?.selectedPart, pi >= 0, pi != viewport?.renderer?.scene.groundPart, effectiveRecord(pi) != nil else {
+            viewport?.flash("Pick a part first.", seconds: 3); return nil
+        }
+        return pi
+    }
+
+    /// ◆ Material: the selected part's medium density and base colour, at the clock.
+    func trackKeyMaterial() {
+        guard !Self.mutated("trackKeyDead"), !trackBusy(), let pi = selectedMaterialPart(), let key = materialKey(pi, at: trackClock) else { return }
+        var t = anim.tracks ?? AnimTracks()
+        if let j = t.mats.firstIndex(where: { $0.part == pi }) { Self.upsert(&t.mats[j].keys, key) } else { t.mats.append(AnimTracks.MatTrack(part: pi, keys: [key])) }
+        setTracks(t, action: "Material Key")
+        viewport?.flash("◆ material key at \(String(format: "%.1f", trackClock)) s", seconds: 2)
+    }
+
+    /// The share of the full density a steep starts at.
+    static let steepStart = 0.12
+
+    /// The keys of a steep over `span` seconds ending at `end` (the part's own [density, r, g, b]): the colour stays the part's own
+    /// (steeping is concentration: the same absorption with the density rising) and the density runs from `steepStart` of the end's
+    /// along an ease-out (strong at first, then settling), as seven keys of straight lines. Colour keys stay available by hand.
+    static func steepKeys(end: [Double], span: Double) -> [[Double]] {
+        let n = 6
+        return (0 ... n).map { i in
+            let u = Double(i) / Double(n), e = 1 - (1 - u) * (1 - u)
+            return [span * u, end[0] * (steepStart + (1 - steepStart) * e), end[1], end[2], end[3]]
+        }
+    }
+
+    /// Steep: the selected medium part goes from weak to its own full strength over the film: density from 12% to 100%, its own colour throughout.
+    func trackSteep() {
+        guard !trackBusy(), let pi = selectedMaterialPart(), let end = materialKey(pi, at: 0) else { return }
+        guard effectiveRecord(pi)?.sub("medium") != nil else { viewport?.flash("Pick a liquid or other medium first.", seconds: 3); return }
+        var t = anim.tracks ?? AnimTracks()
+        let keys = Self.steepKeys(end: Array(end.dropFirst()), span: max(trackSpan, 0.1))
+        if let j = t.mats.firstIndex(where: { $0.part == pi }) { t.mats[j].keys = keys } else { t.mats.append(AnimTracks.MatTrack(part: pi, keys: keys)) }
+        setTracks(t, action: "Steep")
+        viewport?.flash("Steep over \(String(format: "%.1f", trackSpan)) s", seconds: 2)
     }
 
     /// Colours…: a per-frame colour file ({"fps", "frames": [["#rrggbb", ...], ...]}). Entry i drives rig light i when the rig has

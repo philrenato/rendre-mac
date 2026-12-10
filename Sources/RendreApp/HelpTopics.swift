@@ -87,6 +87,9 @@ enum HelpTopics {
             .web("Lens is focal length (35mm equivalent): the model stays the same size and the perspective changes — long flattens, short exaggerates depth."),
         ], commands: ["view.frameAll"], control: "look.angles",
            aliases: ["front", "top", "side", "hero", "fit", "tight", "wide", "poster", "lens", "focal length", "mm", "angle", "preset", "orthographic", "ortho", "elevation"]),
+        HelpTopic(id: "revert", title: "Saving and going back", parts: [
+            .mac("⌘S makes a history point: File › Revert To lists Last Opened, Last Saved and your recent saves, and Browse All Versions shows them all."),
+        ], commands: ["file.save", "file.revert"], aliases: ["revert", "history", "versions", "undo save", "go back", "restore", "last saved", "last opened"]),
         HelpTopic(id: "views", title: "Saved camera views", parts: [
             .mac("CAMERA › Views keeps cameras by name: + Save view stores the camera exactly, lens and shift included, and picking a view puts it back in one undo step."),
             .mac("The same views are tiles in Shots › Stills, and they save with the scene. The Views menu renames or deletes the current one."),
@@ -208,9 +211,10 @@ enum HelpTopics {
             .web("◆ Camera keys the camera as it stands, with the Roll slider’s tilt; ◆ Dome keys the studio’s turn and brightness."),
             .web("Pick a part, set Part turn and the Part move sliders, then ◆ Part"),
             .web("Every key is one undo step and saves with the file; Clear deletes them all."),
+            .mac("Material keys density and colour."),
             .mac("Tracks and Denoise render on this Mac only."),
         ], commands: ["film.preview"], control: "stage.animation",
-           aliases: ["tracks", "roll", "dutch", "tilt", "part motion", "keyframe a part", "light colour", "led", "emission", "colour file", "denoise film", "label follows part", "dome turn", "environment turn"]),
+           aliases: ["tracks", "roll", "dutch", "tilt", "part motion", "keyframe a part", "light colour", "led", "emission", "colour file", "denoise film", "label follows part", "dome turn", "environment turn", "steep", "tea", "liquid", "density", "material key"]),
         HelpTopic(id: "animation", title: "Animation: what moves, and how to render it", parts: [
             .web("the ANIMATION drawer holds every kind of animation on one clock: Length, frames per second and Loop, with ▶ Play and a scrub that play every type that is on, together; ■ Stop puts the stage back."),
             .web("The camera takes exactly one source: Still (it holds where you set it), a Shot move, the Turntable, or your Film keys."),

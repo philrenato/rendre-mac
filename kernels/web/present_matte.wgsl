@@ -187,6 +187,25 @@ fn rtAccLight(i: u32, base: u32, invS: f32) -> vec3f {
   if (u.backdrop.z > 0.0) { let a = accumLights[base + i]; return a.rgb / max(a.w, 1.0); }
   return accumLights[i].rgb * invS;
 }
+/* a pixel's full linear colour as the centre sees it before bloom: base accumulation + every rig light x its mix */
+fn rtLinAt(px: u32, py: u32, base: u32, lbase: u32, invS: f32) -> vec3f {
+  let i = py * u.w + px;
+  var c = rtAcc(i, base, invS);
+  let nL = min(u32(u.numLights), 16u);
+  let WHq = u.w * u.h;
+  for (var l = 0u; l < nL; l++) { c += rtAccLight(l * WHq + i, lbase, invS) * lightMix[l].rgb; }
+  return c;
+}
+/* bilinear rtLinAt at a (sub-)pixel position (pixel centres at integer coordinates, edge-clamped) */
+fn rtLinBil(p: vec2f, base: u32, lbase: u32, invS: f32) -> vec3f {
+  let q = clamp(p, vec2f(0.0), vec2f(f32(u.w - 1u), f32(u.h - 1u)));
+  let f = floor(q); let t = q - f;
+  let x0 = u32(f.x); let y0 = u32(f.y);
+  let x1 = min(x0 + 1u, u.w - 1u); let y1 = min(y0 + 1u, u.h - 1u);
+  let a = mix(rtLinAt(x0, y0, base, lbase, invS), rtLinAt(x1, y0, base, lbase, invS), t.x);
+  let b = mix(rtLinAt(x0, y1, base, lbase, invS), rtLinAt(x1, y1, base, lbase, invS), t.x);
+  return mix(a, b, t.y);
+}
 fn rtShade(x: u32, y: u32, base: u32, lbase: u32) -> RtPx {
   let idx = y * u.w + x;
   let invS = 1.0 / max(u.spp + 1.0, 1.0);
@@ -249,22 +268,20 @@ fn rtShade(x: u32, y: u32, base: u32, lbase: u32) -> RtPx {
   }
   c = c + bloomAdd;
   c = agx(c * u.exposure);
-  /* POST — CHROMATIC ABERRATION: display-referred (after AgX) by default — reads as a lens/sensor
-     artifact on the finished image, not a scene-light effect. Zero at center, grows toward the edges.
-     Re-samples accum directly (nearest, not bilinear) rather than re-running the bloom kernel per tap —
-     bloom is a smooth wide-radius effect, reusing the CENTER pixel's bloomAdd for a few-pixel CA offset
-     is visually indistinguishable and 2-3x cheaper. Movable relative to AgX if the look ever wants it. */
+  /* POST — CHROMATIC ABERRATION: display-referred (after AgX), a fringe not a cast. Zero at center, grows
+     toward the edges. Red/blue come from bilinear taps (sub-pixel offsets grow smoothly) of the pixel's FULL
+     linear colour (rtLinAt: base + every rig light x lightMix, the same terms the centre has), and are applied
+     as a DELTA on the processed centre: c.r += agx(R)-agx(C). Flat regions give ~0, so denoise / noise can't
+     bias the colour and a rig-lit scene can't collapse to green. Green is untouched. bloomAdd is the centre's. */
   if (u.caAmount > 0.0) {
     let ndcX = (f32(x) + 0.5) / f32(u.w) * 2.0 - 1.0; let ndcY = (f32(y) + 0.5) / f32(u.h) * 2.0 - 1.0;
     let r2 = clamp(ndcX * ndcX + ndcY * ndcY, 0.0, 1.0);
     let grow = pow(r2, max(u.caFalloff, 0.1) * 0.5);
     let off = vec2f(ndcX, ndcY) * (u.caAmount * 0.015 * grow) * vec2f(f32(u.w), f32(u.h));
-    let oxi = i32(off.x); let oyi = i32(off.y);
-    let xr = u32(clamp(i32(x) + oxi, 0, i32(u.w) - 1)); let yr = u32(clamp(i32(y) + oyi, 0, i32(u.h) - 1));
-    let xb = u32(clamp(i32(x) - oxi, 0, i32(u.w) - 1)); let yb = u32(clamp(i32(y) - oyi, 0, i32(u.h) - 1));
-    let rC = agx((rtAcc(yr * u.w + xr, base, invS) + bloomAdd) * u.exposure).r;
-    let bC = agx((rtAcc(yb * u.w + xb, base, invS) + bloomAdd) * u.exposure).b;
-    c = vec3f(rC, c.g, bC);
+    let rawC = agx((rtLinAt(x, y, base, lbase, invS) + bloomAdd) * u.exposure);
+    let rawR = agx((rtLinBil(vec2f(f32(x), f32(y)) + off, base, lbase, invS) + bloomAdd) * u.exposure);
+    let rawB = agx((rtLinBil(vec2f(f32(x), f32(y)) - off, base, lbase, invS) + bloomAdd) * u.exposure);
+    c = vec3f(max(c.r + rawR.r - rawC.r, 0.0), c.g, max(c.b + rawB.b - rawC.b, 0.0));
   }
   return RtPx(c, floorShare);
 }

@@ -185,7 +185,10 @@ extension Document {
         func lin(_ v: UInt8) -> Double { let x = Double(v) / 255; return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
         var lifted = false
         for k in 0 ..< 8 {
+            // the person set the exposure while the fit ran (a slider, an undo): theirs stands, the fit stops
+            if let w = moodFitExposure, abs(look.exposure - w) > 1e-5 * max(1, abs(w)), !Self.mutated("moodFitOverwritesEdits") { break }
             var l = look; l.exposure = exp; if l != look { setLook(l) }
+            moodFitExposure = exp
             let end = Date().addingTimeInterval(60)
             while !environmentSettled && Date() < end { try? await Task.sleep(nanoseconds: 20_000_000) }
             var st = stillSettings
@@ -245,8 +248,29 @@ extension Document {
         var st = moodStateFor(plan, index: index, pick: .init(id: id, seed: s))
         setMoodState(st)
         moodFitting = true
+        moodFitExposure = st.exposure
+        let rollbacks0 = envRollbacks
+        let snap0 = moodState   // the stage as the mood left it (the studio may still be loading: `env` lags the request)
         Task { @MainActor in
-            st.exposure = await self.moodExposureFit()
+            let fitted = await self.moodExposureFit()
+            if Self.mutated("moodFitOverwritesEdits") {
+                st.exposure = fitted   // red: the old behaviour, the pre-fit state over whatever was edited during the fit
+            } else {
+                // the mood's own state, except each field the person changed while the fit ran (its live value differs from what
+                // the mood left): theirs stands. A field that is unchanged keeps the mood's value, so a studio still loading
+                // (the drawn `env` lags the request) is not mistaken for an edit. The exposure is the fit's, unless the person set it.
+                let cur = self.moodState
+                for i in 0 ..< min(st.parts.count, cur.parts.count, snap0.parts.count) where cur.parts[i] != snap0.parts[i] { st.parts[i] = cur.parts[i] }
+                if cur.links != snap0.links { st.links = cur.links }
+                // a dome that failed to load puts the window back on the last settled studio (rollBackEnvironment): the system's, not an edit
+                if cur.env != snap0.env, envRollbacks == rollbacks0 { st.env = cur.env }
+                if cur.lights != snap0.lights { st.lights = cur.lights }
+                if cur.envBeforeRig != snap0.envBeforeRig { st.envBeforeRig = cur.envBeforeRig }
+                if cur.style != snap0.style { st.style = cur.style }
+                if cur.bg != snap0.bg { st.bg = cur.bg }
+                if let w = self.moodFitExposure, abs(cur.exposure - w) < 1e-5 * max(1, abs(w)) { st.exposure = fitted } else { st.exposure = cur.exposure }
+            }
+            self.moodFitExposure = nil
             self.commitMoodState(st, from: old, action: "Apply Mood")
             self.moodFitting = false
         }
@@ -356,7 +380,7 @@ final class MoodsPanel: NSView, NSTextFieldDelegate {
     let rollButton = NSButton(title: "⚄ Roll", target: nil, action: nil)
     let undoButton = NSButton(title: "↺", target: nil, action: nil)
     let seedField = NSTextField(string: "1")
-    let now = NSTextField(labelWithString: "Pick a mood; everything stays editable.")
+    let now = NSTextField(labelWithString: "Pick a mood.")
     private(set) var tiles: [(id: String, button: NSButton)] = []
     var onPick: ((String) -> Void)?, onRoll: (() -> Void)?, onUndo: (() -> Void)?, onSeed: ((Int) -> Void)?
 
@@ -381,7 +405,7 @@ final class MoodsPanel: NSView, NSTextFieldDelegate {
         seedField.target = self; seedField.action = #selector(seedEntered(_:))
         tip(seedField, "The roll’s seed; type one to wear it")
         seedField.setAccessibilityLabel("Mood seed")
-        now.font = .systemFont(ofSize: 11); now.textColor = .secondaryLabelColor; now.lineBreakMode = .byTruncatingTail
+        now.font = .systemFont(ofSize: 11); now.textColor = .quietText; now.lineBreakMode = .byTruncatingTail
         let seedRow = NSStackView(views: [rollButton, undoButton, seedField]); seedRow.spacing = 4
         let col = NSStackView(views: [grid, seedRow, now])
         col.orientation = .vertical; col.alignment = .leading; col.spacing = 5
@@ -417,7 +441,7 @@ final class MoodsPanel: NSView, NSTextFieldDelegate {
     func show(current: String?, seed: Int?, name: String?) {
         for t in tiles { t.button.state = t.id == current ? .on : .off }
         if let s = seed { seedField.stringValue = String(s) }
-        now.stringValue = name.map { "\($0) · seed \(seed ?? 1)" } ?? "Pick a mood; everything stays editable."
+        now.stringValue = name.map { "\($0) · seed \(seed ?? 1)" } ?? "Pick a mood."
     }
 
     static func stripe(_ hexes: [String], _ size: NSSize = NSSize(width: 18, height: 12)) -> NSImage {

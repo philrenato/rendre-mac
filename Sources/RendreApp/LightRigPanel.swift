@@ -42,7 +42,7 @@ final class LightRigPanel: NSView {
     private(set) var highlightButton: NSButton!
     private(set) var highlightTarget: NSSegmentedControl!
     private let lightsBox = NSStackView()
-    private let emptyNote = NSTextField(wrappingLabelWithString: "No lights yet — pick a preset above, or + Add light for a single one.")
+    private let emptyNote = NSTextField(wrappingLabelWithString: "No lights yet.")
     let clampNote = NSTextField(wrappingLabelWithString: "")
     private(set) var rows: [LightRow] = []
     /// The light PARTS has picked: its row carries the accent bar.
@@ -57,7 +57,7 @@ final class LightRigPanel: NSView {
         foldButton = NSButton(title: "LIGHT RIG + AFTERIMAGE", target: self, action: #selector(toggleFold))
         foldButton.setButtonType(.momentaryPushIn); foldButton.isBordered = false
         foldButton.font = .systemFont(ofSize: 10, weight: .semibold)
-        foldButton.contentTintColor = .secondaryLabelColor
+        foldButton.contentTintColor = .quietText
         foldButton.imagePosition = .imageTrailing
         foldButton.alignment = .left
         tip(foldButton, "Place lights; remix each one after the render")
@@ -96,7 +96,7 @@ final class LightRigPanel: NSView {
         body.addArrangedSubview(grid)
         body.addArrangedSubview(Self.section("LIGHTS"))
         // one track for every audio-reactive light (rtBuildAudioTrackRow)
-        audioLabel.font = .systemFont(ofSize: 11); audioLabel.textColor = .secondaryLabelColor; audioLabel.lineBreakMode = .byTruncatingMiddle
+        audioLabel.font = .systemFont(ofSize: 11); audioLabel.textColor = .quietText; audioLabel.lineBreakMode = .byTruncatingMiddle
         audioLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         audioLoad = NSButton(title: "Load…", target: self, action: #selector(loadAudioClicked))
         audioClear = NSButton(title: "✕", target: self, action: #selector(clearAudioClicked))
@@ -107,7 +107,7 @@ final class LightRigPanel: NSView {
         body.addArrangedSubview(audioRow)
         audioRow.widthAnchor.constraint(equalTo: body.widthAnchor).isActive = true
         showAudio(nil)
-        emptyNote.font = .systemFont(ofSize: 11); emptyNote.textColor = .tertiaryLabelColor
+        emptyNote.font = .systemFont(ofSize: 11); emptyNote.textColor = .quietText
         lightsBox.orientation = .vertical; lightsBox.alignment = .leading; lightsBox.spacing = 10
         body.addArrangedSubview(emptyNote)
         body.addArrangedSubview(lightsBox)
@@ -131,7 +131,7 @@ final class LightRigPanel: NSView {
         highlightButton.setContentHuggingPriority(.defaultLow, for: .horizontal)
         body.addArrangedSubview(hlRow)
         hlRow.widthAnchor.constraint(equalTo: body.widthAnchor).isActive = true
-        clampNote.font = .systemFont(ofSize: 11); clampNote.textColor = .systemRed; clampNote.isHidden = true
+        clampNote.font = .systemFont(ofSize: 11); clampNote.textColor = .alertText; clampNote.isHidden = true
         body.addArrangedSubview(clampNote)
         for v in [emptyNote, lightsBox, addRow, clampNote] as [NSView] { v.widthAnchor.constraint(equalTo: body.widthAnchor).isActive = true }
         setOpen(false)
@@ -140,7 +140,7 @@ final class LightRigPanel: NSView {
 
     static func section(_ s: String) -> NSTextField {
         let t = NSTextField(labelWithString: s)
-        t.font = .systemFont(ofSize: 9.5, weight: .semibold); t.textColor = .secondaryLabelColor
+        t.font = .systemFont(ofSize: 10, weight: .semibold); t.textColor = .quietText
         return t
     }
 
@@ -165,7 +165,7 @@ final class LightRigPanel: NSView {
         clearButton.isEnabled = !ls.isEmpty
         let shown = min(ls.count, LightRig.kernelMax)
         clampNote.isHidden = n >= shown
-        clampNote.stringValue = "Only \(n) of \(ls.count) lights fit in memory at this size — the rest are off this render."
+        clampNote.stringValue = "\(n) of \(ls.count) lights fit at this size; the rest are off."
     }
 
     private func rebuildRows() {
@@ -284,7 +284,7 @@ final class LightRow: NSView {
         onButton.setButtonType(.pushOnPushOff); onButton.bezelStyle = .rounded; onButton.controlSize = .small
         tip(onButton, "Turn this light on or off, live")
         let name = NSTextField(labelWithString: "Light \(i + 1)")
-        name.font = .systemFont(ofSize: 12); name.textColor = .secondaryLabelColor
+        name.font = .systemFont(ofSize: 12); name.textColor = .quietText
         let well = SwatchWell(style: .minimal)
         colorWell = well
         colorWell.target = self; colorWell.action = #selector(colorChanged)
@@ -336,7 +336,7 @@ final class LightRow: NSView {
             contrast.onChange = { [weak self] v, f in self?.editBreakup(final: f) { $0.contrast = v } }
             softness.onChange = { [weak self] v, f in self?.editBreakup(final: f) { $0.softness = v } }
             for r in [scaleU, scaleV, rotation, contrast, softness] { full(r) }
-            full(LightRigPanel.section("SPEED — moves with Animate Breakup"))
+            full(LightRigPanel.section("SPEED"))
             driftU.onChange = { [weak self] v, f in self?.editBreakup(final: f) { $0.driftU = v } }
             driftV.onChange = { [weak self] v, f in self?.editBreakup(final: f) { $0.driftV = v } }
             spin.onChange = { [weak self] v, f in self?.editBreakup(final: f) { $0.spin = v } }
@@ -346,7 +346,7 @@ final class LightRow: NSView {
             tip(pv, "Play the drift and spin live; click again to stop")
             previewButton = pv
             full(pv)
-            seedLabel.font = .systemFont(ofSize: 11); seedLabel.textColor = .secondaryLabelColor
+            seedLabel.font = .systemFont(ofSize: 11); seedLabel.textColor = .quietText
             let rr = NSButton(title: "⟳ Re-roll", target: self, action: #selector(rerollClicked))
             rr.bezelStyle = .rounded; rr.controlSize = .small
             tip(rr, "A new random offset for this pattern")
@@ -356,7 +356,7 @@ final class LightRow: NSView {
         audioOn = NSButton(title: "Off", target: self, action: #selector(audioToggled))
         audioOn.setButtonType(.pushOnPushOff); audioOn.bezelStyle = .rounded; audioOn.controlSize = .small
         tip(audioOn, "Pulse this light with the track's loudness, in Film and Turntable")
-        let al = NSTextField(labelWithString: "♪ Audio-reactive"); al.font = .systemFont(ofSize: 11); al.textColor = .secondaryLabelColor
+        let al = NSTextField(labelWithString: "♪ Audio-reactive"); al.font = .systemFont(ofSize: 11); al.textColor = .quietText
         full(NSStackView(views: [al, NSView(), audioOn]))
         audioStrength.onChange = { [weak self] v, f in self?.edit(trace: false, final: f) { $0.audioReact.strength = v } }
         full(audioStrength)
@@ -487,7 +487,7 @@ final class SwatchWell: NSColorWell {
             guard let w = well else { return }
             let p = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 4, yRadius: 4)
             w.color.setFill(); p.fill()
-            (w.isActive ? NSColor.controlAccentColor : NSColor.secondaryLabelColor).setStroke()
+            (w.isActive ? NSColor.controlAccentColor : NSColor.quietText).setStroke()
             p.lineWidth = w.isActive ? 2 : 1
             p.stroke()
         }

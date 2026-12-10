@@ -25,6 +25,24 @@ final class Kernels: @unchecked Sendable {
     private var instancedLib: MTLLibrary?
     private var aovInstancedPipe: MTLComputePipelineState?
     let present: MTLRenderPipelineState
+    static func makePresentCA(_ ctx: GPUContext, format: MTLPixelFormat) throws -> MTLRenderPipelineState {
+        let lib = try ctx.makeLibrary(source: try String(contentsOf: AppPaths.presentCAKernel, encoding: .utf8), label: "present_ca")
+        let pd = MTLRenderPipelineDescriptor()
+        pd.vertexFunction = lib.makeFunction(name: "vsMain"); pd.fragmentFunction = lib.makeFunction(name: "fsMain")
+        pd.colorAttachments[0].pixelFormat = format
+        return try ctx.device.makeRenderPipelineState(descriptor: pd)
+    }
+    /// present with the chromatic-aberration fix, used while CA is above 0 (AppPaths.presentCAKernel).
+    /// Compiled on first use (CA above 0), not at launch; falls back to the plain present if it will not compile.
+    /// Kernels is shared by every window, so the first compile is under the same lock as the other lazy pipelines.
+    var presentCA: MTLRenderPipelineState {
+        Self.lock.lock(); defer { Self.lock.unlock() }
+        if let p = presentCAPipe { return p }
+        let p = (try? Self.makePresentCA(ctx, format: Self.format)) ?? present
+        presentCAPipe = p
+        return p
+    }
+    private var presentCAPipe: MTLRenderPipelineState?
     let blit: MTLRenderPipelineState
     private var stillPipes: StillPipelines?
     let blitSampler: MTLSamplerState
@@ -89,6 +107,8 @@ final class Kernels: @unchecked Sendable {
             aovSlots: try TraceSlots(msl: traceSource, entry: "aovMain"),
             present: try presentPipe(AppPaths.presentKernel, "still.present"),
             presentAlpha: try presentPipe(AppPaths.presentAlphaKernel, "still.present_alpha"),
+            presentCA: try presentPipe(AppPaths.presentCAKernel, "still.present_ca"),
+            presentAlphaCA: try presentPipe(AppPaths.presentAlphaCAKernel, "still.present_alpha_ca"),
             signedNormals: try ctx.makePipeline(conv, function: "signedNormals"),
             mix: try ctx.makePipeline(mixLib, function: "main_"),
             layerDenoise: try ctx.makePipeline(ai, function: "aiLayerDenoise"))
@@ -194,6 +214,8 @@ final class GPUScene: @unchecked Sendable {
     let renderPartCount: Int
     let groundPart: Int
     private(set) var buf: [String: MTLBuffer] = [:]
+    /// Acceleration structures built on this scene (a gate counts them across an animation: material changes build none).
+    private(set) var accelBuilds = 0
     private(set) var logical: [String: Int] = [:]
     private(set) var tex: [String: MTLTexture] = [:]
     private(set) var samp: [String: MTLSamplerState] = [:]
@@ -203,6 +225,8 @@ final class GPUScene: @unchecked Sendable {
     /// The Filigrana stones' bounding-box structure (an empty stand-in without stones), bound as trace_lean's sphAS.
     private(set) var sphAccel: MTLAccelerationStructure!
     let sphereCount: Int
+    /// The stones' and specks' bounding boxes (6 floats each), kept so a moved speck refits the structure.
+    private var sphereBoxesCPU: [Float] = []
     /// Triangles the triangle structure holds: all but the stones' placeholders, which come last (LeanPack).
     private(set) var structureTriangles: Int
     /// The cage's line segments (Filigrana.segFloats each), drawn over the presented image; nil without lines.
@@ -243,6 +267,7 @@ final class GPUScene: @unchecked Sendable {
         let dev = k.ctx.device
         triangleCount = scene.lean.triangleCount
         sphereCount = scene.lean.sphereCount
+        sphereBoxesCPU = scene.lean.sphereBoxes.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
         structureTriangles = scene.lean.structureTriangles
         filiLines = scene.filiLines
         filiOpacity = scene.fili.map { $0.on ? $0.settings.opacity : 1 } ?? 1
@@ -340,6 +365,7 @@ final class GPUScene: @unchecked Sendable {
     /// The acceleration structure over `vertices` with the scene's indices: one structure, or ranges under an instance
     /// structure past NativeTrace.leanChunk.
     func buildAccel(vertices: MTLBuffer) throws {
+        accelBuilds += 1
         let k = kernels
         guard k.backend == .lean else { throw GPUError.allocation("moving parts needs hardware ray tracing") }
         let chunk = NativeTrace.leanChunk(triangles: structureTriangles, device: k.ctx.device)
@@ -405,6 +431,22 @@ final class GPUScene: @unchecked Sendable {
         try buildAccel(vertices: buf["leanPos"]!)
         residentBytes += bytes + accel.size + subAccels.reduce(0) { $0 + $1.size } - old
         if xfs.isEmpty { onMoved?() } else { try setPartTransforms(xfs) }
+    }
+
+    /// The specks at their places in a frame of a film (Particles): spheres [first, first + n) take the new centres in sphBuf
+    /// and their boxes, and the sphere structure is built again (a few thousand boxes: the 29M triangles stay as they are).
+    func moveSpheres(first: Int, centres: [SIMD3<Float>], radii: [Float]) throws {
+        guard let b = buf["sphBuf"], first >= 0, first + centres.count <= sphereCount, sphereBoxesCPU.count >= (first + centres.count) * 6 else { return }
+        let p = b.contents().bindMemory(to: Float.self, capacity: b.length / 4)
+        for (i, c) in centres.enumerated() {
+            let o = 4 + (first + i) * 8, r = radii[i], q = (first + i) * 6
+            p[o] = c.x; p[o + 1] = c.y; p[o + 2] = c.z
+            sphereBoxesCPU[q] = c.x - r; sphereBoxesCPU[q + 1] = c.y - r; sphereBoxesCPU[q + 2] = c.z - r
+            sphereBoxesCPU[q + 3] = c.x + r; sphereBoxesCPU[q + 4] = c.y + r; sphereBoxesCPU[q + 5] = c.z + r
+        }
+        let old = sphAccel?.size ?? 0
+        sphAccel = try buildSphereAccel(kernels.ctx, boxes: sphereBoxesCPU.withUnsafeBytes { Data($0) }, count: sphereCount)
+        residentBytes += sphAccel.size - old
     }
 
     func adopt(positions: MTLBuffer, normals: MTLBuffer, accel a: MTLAccelerationStructure?, subAccels s: [MTLAccelerationStructure]) throws {
@@ -968,7 +1010,7 @@ final class LiveRenderer: @unchecked Sendable {
         rp.colorAttachments[0].storeAction = .store
         guard let enc = cb.makeRenderCommandEncoder(descriptor: rp) else { return }
         if let scissor { enc.setScissorRect(scissor) }
-        enc.setRenderPipelineState(k.present)
+        enc.setRenderPipelineState(Float(bitPattern: u[41]) > 0 ? k.presentCA : k.present)
         u.withUnsafeBytes { enc.setFragmentBytes($0.baseAddress!, length: 1312, index: 0) }
         enc.setFragmentBuffer(accum, offset: 0, index: 1)
         enc.setFragmentBuffer(idBuf, offset: 0, index: 2)

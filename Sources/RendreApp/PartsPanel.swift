@@ -73,7 +73,7 @@ final class PartsPanel: StagePanel {
         collapseButton.image = NSImage(systemSymbolName: "chevron.left", accessibilityDescription: "Collapse")?
             .withSymbolConfiguration(.init(pointSize: 9, weight: .bold))
         collapseButton.isBordered = false; collapseButton.bezelStyle = .regularSquare
-        collapseButton.contentTintColor = .secondaryLabelColor
+        collapseButton.contentTintColor = .quietText
         collapseButton.target = self; collapseButton.action = #selector(collapsePressed(_:))
         tip(collapseButton, "Collapse the parts panel")
         let top = NSStackView(views: [head, NSView(), collapseButton])
@@ -358,22 +358,22 @@ final class PartRowView: NSView, NSTextFieldDelegate {
             let one = NSMutableParagraphStyle()
             one.lineBreakMode = .byTruncatingMiddle
             let t = NSMutableAttributedString(string: r.name, attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: isSelected ? NSColor.white : .labelColor])
-            t.append(NSAttributedString(string: "  exact", attributes: [.font: NSFont.systemFont(ofSize: 9.5),
-                                                                        .foregroundColor: isSelected ? NSColor.white.withAlphaComponent(0.7) : .tertiaryLabelColor]))
+            t.append(NSAttributedString(string: "  exact", attributes: [.font: NSFont.systemFont(ofSize: 10),
+                                                                        .foregroundColor: isSelected ? NSColor.white.withAlphaComponent(0.7) : .quietText]))
             t.addAttribute(.paragraphStyle, value: one, range: NSRange(location: 0, length: t.length))
             label.attributedStringValue = t
         } else { label.stringValue = r.name }
         label.alphaValue = r.visible ? 1 : 0.45
         eye.image = NSImage(systemSymbolName: r.visible ? "circle.inset.filled" : "circle", accessibilityDescription: r.visible ? "Hide" : "Show")?
             .withSymbolConfiguration(.init(pointSize: 10, weight: .regular))
-        eye.contentTintColor = .secondaryLabelColor
+        eye.contentTintColor = .quietText
         eye.setAccessibilityLabel((r.visible ? "Hide " : "Show ") + r.name)
         tip(eye, r.visible ? "Hide this part" : "Show this part")
         hold.isHidden = r.hold == nil
         holdWidth.constant = r.hold == nil ? 0 : 14
         if let h = r.hold {
             hold.attributedTitle = NSAttributedString(string: h == "stay" ? "\u{25A0}" : h == "move" ? "\u{2192}" : "\u{00B7}", attributes: [.font: NSFont.systemFont(ofSize: 11),
-                .foregroundColor: h == "stay" ? NSColor.secondaryLabelColor : h == "move" ? NSColor.controlAccentColor : NSColor.tertiaryLabelColor])
+                .foregroundColor: h == "stay" ? NSColor.quietText : h == "move" ? NSColor.labelColor : NSColor.quietText])
             tip(hold, h == "stay" ? "Held: this part stays put" : h == "move" ? "Moved: comes away even where the solve says it cannot"
                                                                               : "The solve decides; click for held, again for moved")
             hold.setAccessibilityLabel(h == "stay" ? "Held" : h == "move" ? "Moved" : "Solve decides")
@@ -505,7 +505,7 @@ final class GroupRowView: NSView, NSTextFieldDelegate {
         disclosure.isBordered = false; disclosure.bezelStyle = .regularSquare
         disclosure.image = NSImage(systemSymbolName: g.collapsed ? "chevron.right" : "chevron.down", accessibilityDescription: g.collapsed ? "Open" : "Shut")?
             .withSymbolConfiguration(.init(pointSize: 9, weight: .bold))
-        disclosure.contentTintColor = .secondaryLabelColor
+        disclosure.contentTintColor = .quietText
         disclosure.target = self; disclosure.action = #selector(toggled(_:))
         disclosure.translatesAutoresizingMaskIntoConstraints = false
         addSubview(disclosure); addSubview(label)
@@ -621,7 +621,7 @@ final class LightRowView: NSView {
         for b in [eye, disclosure] { b.isBordered = false; b.bezelStyle = .regularSquare; b.translatesAutoresizingMaskIntoConstraints = false; addSubview(b) }
         eye.target = self; eye.action = #selector(eyePressed(_:))
         disclosure.target = self; disclosure.action = #selector(toggled(_:))
-        disclosure.contentTintColor = .secondaryLabelColor
+        disclosure.contentTintColor = .quietText
         disclosure.isHidden = !folder
         label.font = .systemFont(ofSize: 12, weight: folder ? .semibold : .regular); label.oneLine()
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -651,7 +651,7 @@ final class LightRowView: NSView {
         label.textColor = l.selected ? .white : .labelColor
         eye.image = NSImage(systemSymbolName: l.on ? "lightbulb.fill" : "lightbulb", accessibilityDescription: l.on ? "On" : "Off")?
             .withSymbolConfiguration(.init(pointSize: 11, weight: .regular))
-        eye.contentTintColor = l.selected ? .white : (l.on ? .labelColor : .tertiaryLabelColor)
+        eye.contentTintColor = l.selected ? .white : (l.on ? .labelColor : .offText)
         tip(eye, l.index < 0 ? (l.on ? "Turn every light off" : "Turn every light on") : (l.on ? "Turn this light off" : "Turn this light on"))
         disclosure.image = NSImage(systemSymbolName: l.collapsed ? "chevron.right" : "chevron.down", accessibilityDescription: l.collapsed ? "Open" : "Shut")?
             .withSymbolConfiguration(.init(pointSize: 9, weight: .bold))
@@ -698,7 +698,7 @@ final class LabelRowView: NSView {
         for b in [eye, delete] { b.isBordered = false; b.bezelStyle = .regularSquare; b.target = self; b.translatesAutoresizingMaskIntoConstraints = false; addSubview(b) }
         eye.action = #selector(eyePressed(_:)); delete.action = #selector(deletePressed(_:))
         delete.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Delete")?.withSymbolConfiguration(.init(pointSize: 8, weight: .semibold))
-        delete.contentTintColor = .tertiaryLabelColor
+        delete.contentTintColor = .quietText
         tip(delete, "Delete this label")
         label.font = .systemFont(ofSize: 11); label.oneLine()
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -719,11 +719,11 @@ final class LabelRowView: NSView {
     func update(_ e: PartsPanel.LabelEntry) {
         entry = e
         label.stringValue = e.name
-        label.textColor = e.selected ? .white : .secondaryLabelColor
+        label.textColor = e.selected ? .white : .quietText
         label.alphaValue = e.hidden ? 0.45 : 1
         eye.image = NSImage(systemSymbolName: e.hidden ? "circle" : "circle.inset.filled", accessibilityDescription: e.hidden ? "Show" : "Hide")?
             .withSymbolConfiguration(.init(pointSize: 9, weight: .regular))
-        eye.contentTintColor = .secondaryLabelColor
+        eye.contentTintColor = .quietText
         tip(eye, e.hidden ? "Show this label" : "Hide this label")
         tip(self, e.name)
         needsDisplay = true

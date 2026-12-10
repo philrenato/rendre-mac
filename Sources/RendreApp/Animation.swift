@@ -49,7 +49,11 @@ struct AnimShot: Equatable {
 
 /// The ANIMATION drawer's state (the web's rt.anim, ANIMATION.md): the camera's one source and the three switches. The
 /// clock is the Film settings' (length, rate); Turntable's Ease and Cam Pan stay the Turntable's own.
+struct TurnAim: Equatable { var target: SIMD3<Double>; var dist: Double }
+
 struct AnimSettings: Equatable {
+    /// Start, End, Zoom, Aim and Back and forth back at today's turn (Cam Pan and Ease stay).
+    mutating func resetTurnSpan() { turnStart = nil; turnEnd = nil; turnZoom = 1; turnAim = nil; turnPingPong = false }
     enum Cam: String, CaseIterable { case still, shot, turn, film }
     var cam = Cam.still
     var shot: AnimShot?
@@ -57,10 +61,16 @@ struct AnimSettings: Equatable {
     var motion = true
     var look = true
     var loop = false
-    /// Channels keyed in scene seconds (AnimTracks): camera with roll, dome turn, parts moved, lights, emission.
+    /// Channels keyed in scene seconds (AnimTracks): camera with roll, dome turn, parts moved, lights, emission, a part's material (medium density, base colour).
     var tracks: AnimTracks?
     /// Turntable's Ease and Cam Pan, which the turn camera takes from here.
     var turnEase = false, turnCamPan = false
+    /// Turntable's Start and End (degrees; nil = from the view / start + 360), Zoom (1 = the fit), Aim (nil = the whole model;
+    /// else the target and distance kept from the view) and Back and forth. File keys: turn.start, end, zoom, aim, aimTgt, aimDist, pingPong.
+    var turnStart: Double?, turnEnd: Double?
+    var turnZoom = 1.0
+    var turnAim: TurnAim?
+    var turnPingPong = false
     /// True until a switch is set by hand: a scene nobody switched follows its Film keys.
     var auto = true
 
@@ -90,7 +100,17 @@ struct AnimSettings: Equatable {
         if !Document.mutated("tracksNotRead") { tracks = AnimTracks(json: a["tracks"]?.object) }
         if cam == .shot && shot == nil { cam = .still }
         if cam == .film && keys.isEmpty { cam = .still }
-        if let t = a["turn"]?.object { turnEase = t["ease"]?.bool ?? d.turnEase; turnCamPan = t["camPan"]?.bool ?? d.turnCamPan }
+        if let t = a["turn"]?.object {
+            turnEase = t["ease"]?.bool ?? d.turnEase; turnCamPan = t["camPan"]?.bool ?? d.turnCamPan
+            if !Document.mutated("turnSpanNotRead") {
+                if let v = t["start"]?.double, v.isFinite { turnStart = v }
+                if let v = t["end"]?.double, v.isFinite { turnEnd = v }
+                if let v = t["zoom"]?.double, v.isFinite { turnZoom = min(4, max(0.25, v)) }
+                if t["aim"]?.string == "view", let g = t["aimTgt"]?.array?.compactMap({ v -> Double? in if case .bool(let b) = v { return b ? 1 : 0 }; return v.double }), g.count == 3, g.allSatisfy(\.isFinite),
+                   let dd = t["aimDist"]?.double, dd.isFinite, dd > 0 { turnAim = TurnAim(target: SIMD3(g[0], g[1], g[2]), dist: dd) }
+                turnPingPong = t["pingPong"]?.bool ?? false
+            }
+        }
     }
 
     init() {}
@@ -102,6 +122,11 @@ struct AnimSettings: Equatable {
         o["cam"] = .string(cam.rawValue)
         if let shot { o["shot"] = .object(shot.json) }
         var t = JSONObject(); t["ease"] = .bool(turnEase); t["camPan"] = .bool(turnCamPan)
+        if let turnStart { t["start"] = .num(turnStart) }
+        if let turnEnd { t["end"] = .num(turnEnd) }
+        if turnZoom != 1 { t["zoom"] = .num(turnZoom) }
+        if let a = turnAim { t["aim"] = .string("view"); t["aimTgt"] = .array([.num(a.target.x), .num(a.target.y), .num(a.target.z)]); t["aimDist"] = .num(a.dist) }
+        if turnPingPong { t["pingPong"] = .bool(true) }
         o["turn"] = .object(t)
         o["explodre"] = .bool(explodre); o["motion"] = .bool(motion); o["look"] = .bool(look); o["loop"] = .bool(loop)
         if let tracks { o["tracks"] = .object(tracks.json) }
@@ -120,7 +145,8 @@ final class AnimRun {
     let keys: [FilmKey]
     let duration: Double
     let aspect: Double
-    let hold: BatchSnapshot
+    /// What the stage held when the run began; the user's own move of the camera while it is not playing replaces its camera (animViewMoved).
+    var hold: BatchSnapshot
     var stand: RigStand?
     var exSrc = AnimExplodeSource.off
     var exEnd = 0.0
@@ -134,6 +160,12 @@ final class AnimRun {
     var tracksMoved = false
     /// The held paint has been compared with the stage once.
     var paintChecked = false
+    /// A preview's session (not a render's): what a person edits while it is held and nothing plays is theirs (animAbsorbEdits).
+    var isPreview = false
+    /// What the last frame put on the stage (and the lights after it), to tell a person's edit from the animation's own steps; whether that frame was a playing one.
+    var lastApplied: BatchSnapshot?
+    var lastLights: [SceneLight]?
+    var lastStepPlaying = false
     /// The frames and rate the run is for (a batch film item's own, not the live Film card's): scene second of progress p.
     var frames = 2, fps = 24
     var span: Double { anim.loop ? duration : max(0, Double(frames) - 1) / Double(max(fps, 1)) }
@@ -174,6 +206,8 @@ extension Document {
             case "part": self.trackKeyPart(turn: v["turn"] ?? 0, move: SIMD3(v["x"] ?? 0, v["y"] ?? 0, v["z"] ?? 0))
             case "colour": self.trackKeyColour()
             case "colours": self.chooseTrackColours()
+            case "material": self.trackKeyMaterial()
+            case "steep": self.trackSteep()
             case "clear": self.trackClear()
             case "roll": self.setCameraRoll(v["deg"] ?? 0, final: (v["final"] ?? 1) > 0)
             default: break
@@ -248,6 +282,71 @@ extension Document {
         animChanged()
     }
 
+    /// The spin for a camera and the turn's own picks (Start, End, Zoom, Aim, Back and forth).
+    func turnSpin(camera cam: OrbitCamera?, anim A: AnimSettings, aspect asp: Double) -> TurntableSpin? {
+        guard let cam else { return nil }
+        let aim = Self.mutated("turnAimIgnored") ? nil : A.turnAim.map { (target: $0.target, dist: $0.dist) }
+        var s = TurntableSpin.frame(camera: cam, bounds: shotBounds(target: nil), aspect: asp, camPan: A.turnCamPan,
+                                    ease: A.turnEase, fitFov: fitFov(aspect: asp)(cam.fovDegrees),
+                                    startDeg: A.turnStart, endDeg: A.turnEnd, zoom: A.turnZoom, aim: aim, pingPong: A.turnPingPong)
+        if Self.mutated("turntableTight") { s.radius *= 0.5 }
+        return s
+    }
+
+    /// The user moved the camera while nothing plays: that is the new view, so a held preview session takes it (the spin
+    /// follows it when Start is from the view) instead of snapping back to the camera it began with, and ■ Stop returns here.
+    func animViewMoved() {
+        guard let run = animRun, !animPlaying, !movieRecording, !Self.mutated("animHoldsFirstView"), let cam = viewport?.camera, run.hold.camera != cam else { return }
+        run.hold.camera = cam
+        if run.anim.cam == .turn { run.turn = turnSpin(camera: cam, anim: run.anim, aspect: run.aspect) }
+        if run.shot != nil, var s = run.shot?.session {
+            s.snap = cam
+            s.origin = ShotRig.origin(camera: cam, bounds: shotBounds(target: s.target, atSpread: run.exSrc == .shot ? run.exEnd : nil), envRot: run.hold.env.rot)
+            run.shot?.session = s
+        }
+    }
+
+    /// A person edited the stage while a preview is held and nothing plays (a material, the studio, exposure, DOF, bloom, the style,
+    /// a part moved or hidden, the background, a light): that is the new held state, so ■ Stop returns to it instead of to the
+    /// state the session began with. The edit is told from the animation's own steps by comparing the stage with what the last frame
+    /// put on it (`lastApplied`): a field that still equals it was set by the animation (its tracks, keys, spin, steep material) and
+    /// is left alone; a field that differs was edited by the person and replaces the held one. While the animation plays it wins
+    /// (the held value is re-applied at every frame); Stop returns to the person's value.
+    func animAbsorbEdits(_ run: AnimRun) {
+        guard run.isPreview, !Self.mutated("animHoldsEdits"), let last = run.lastApplied, let cur = currentSnapshot(light: true) else { return }
+        func near(_ a: Double?, _ b: Double?) -> Bool { guard let a, let b else { return a == nil && b == nil }; return abs(a - b) <= 1e-6 * max(1, abs(a)) }
+        if cur.env != last.env { run.hold.env = cur.env }
+        for pi in 0 ..< min(cur.parts.count, last.parts.count, run.hold.parts.count) where cur.parts[pi] != last.parts[pi] { run.hold.parts[pi] = cur.parts[pi] }
+        if let c = cur.visible, let l = last.visible, var h = run.hold.visible {
+            for pi in 0 ..< min(c.count, l.count, h.count) where c[pi] != l[pi] { h[pi] = c[pi] }
+            run.hold.visible = h
+        }
+        if let c = cur.bg, c != last.bg { run.hold.bg = c }
+        if !stillSettings.transparent, let c = cur.floorVisible, c != last.floorVisible { run.hold.floorVisible = c }
+        if !near(cur.exposure, last.exposure) { run.hold.exposure = cur.exposure }
+        if let c = cur.dof, let l = last.dof, c.aperture != l.aperture || c.focusBias != l.focusBias || c.focusAbs != l.focusAbs { run.hold.dof = c }
+        if cur.style != last.style { run.hold.style = cur.style }
+        if let c = cur.lookRest, let l = last.lookRest {
+            var h = run.hold.lookRest ?? c
+            if c.bounces != l.bounces { h.bounces = c.bounces }
+            if !near(c.bloom, l.bloom) { h.bloom = c.bloom }
+            if !near(c.spread, l.spread) { h.spread = c.spread }
+            if !near(c.aberration, l.aberration) { h.aberration = c.aberration }
+            if !near(c.floorShadow, l.floorShadow) { h.floorShadow = c.floorShadow }
+            if !near(c.dispersion, l.dispersion) { h.dispersion = c.dispersion }
+            run.hold.lookRest = h
+        }
+        let id = matrix_identity_double4x4
+        if let c = cur.placements {
+            var h = run.hold.placements ?? [:]
+            let l = last.placements ?? [:]
+            for pi in Set(c.keys).union(l.keys) where (c[pi] ?? id) != (l[pi] ?? id) { h[pi] = c[pi] ?? id }
+            run.hold.placements = h
+        }
+        if run.lightsHold != nil, let ll = run.lastLights, lights != ll { run.lightsHold = lights }
+        run.lastApplied = cur
+    }
+
     /// A switch was set by a person: the scene stops following its keys.
     func animTouch() { anim.auto = false }
 
@@ -261,7 +360,7 @@ extension Document {
         if c == .film && filmKeys.count < 2 && anim.cam != .film { viewport?.flash("Capture two ◆ Film keys first.", seconds: 3); animChanged(); return false }
         if c != anim.cam {
             switch c {
-            case .turn: anim.loop = true
+            case .turn: anim.loop = turnSpin(camera: viewport?.camera, anim: anim, aspect: docAspect)?.loops ?? true
             case .shot: anim.loop = anim.shot.flatMap { animShotPreset($0.id) }?.loop ?? false
             case .film: anim.loop = film.loop
             case .still: break
@@ -372,10 +471,7 @@ extension Document {
             }
         }
         if A.cam == .turn {
-            var spin = TurntableSpin.frame(camera: hold.camera, bounds: shotBounds(target: nil), aspect: asp, camPan: A.turnCamPan,
-                                           ease: A.turnEase, fitFov: fitFov(aspect: asp)(hold.camera.fovDegrees))
-            if Self.mutated("turntableTight") { spin.radius *= 0.5 }
-            run.turn = spin
+            run.turn = turnSpin(camera: hold.camera, anim: A, aspect: asp)
         }
         if let P = preset, let S = A.shot {
             var s = ShotSession(snap: hold.camera, envRot0: hold.env.rot)
@@ -393,6 +489,9 @@ extension Document {
     /// Preview, scrub and render all step here; a type that is off is never stepped.
     func animStep(_ run: AnimRun, p: Double) async {
         let A = run.anim
+        // a scrub, or the first frame of a play after a pause: what the person changed since the last frame is the new held state
+        if run.isPreview, !movieRecording, !animPlaying || !run.lastStepPlaying { animAbsorbEdits(run) }
+        run.lastStepPlaying = animPlaying
         // video labels: the clock a render of this clip would show at p (frame f of N is at f / fps)
         if !movieRecording {
             setLabelTime(p * run.span)
@@ -446,8 +545,16 @@ extension Document {
                 rec.fields["emis"] = .array([.number(k[1]), .number(k[2]), .number(k[3])]); rec.fields["emisStr"] = .number(k[4])
                 snap.parts[et.part].override = rec
             }
+            // a part's material: the medium's density and the base colour, one row of material data, no geometry
+            for mt in tr.mats where mt.part >= 0 && mt.part < snap.parts.count {
+                guard let k = AnimTracks.sample(mt.keys, at: Self.mutated("matFrozen") ? 0 : ts, width: 5), let rec = snap.parts[mt.part].override ?? effectiveRecord(mt.part) else { continue }
+                snap.parts[mt.part].override = AnimTracks.material(rec, key: k)
+            }
+            // red: a frame that rebuilds the structure over the same geometry, as a material change must never do
+            if !tr.mats.isEmpty, Self.mutated("matRebuildsStage"), let r = viewport?.renderer { try? r.scene.place([0: matrix_identity_double4x4]) }
         }
         await applySnapshot(snap)
+        if run.isPreview { run.lastApplied = snap }
         if let tr = tracks {
             if run.lightsHold == nil, !tr.lights.isEmpty { run.lightsHold = lights }
             var changed = false
@@ -458,6 +565,7 @@ extension Document {
                 }
             }
             if changed { pushLights(trace: false) }
+            if run.isPreview, run.lightsHold != nil { run.lastLights = lights }
             if tr.movesParts, run.exSrc == .off, let r = viewport?.renderer, let vp = viewport {
                 let xfs = Self.mutated("tracksPartsStill") ? [:] : tr.partTransforms(at: ts)
                 if xfs != (r.scene.moved?.current ?? [:]) {
@@ -472,6 +580,7 @@ extension Document {
         }
         if A.motion, !(A.cam == .turn && Self.mutated("turntableNoClips")) { rigFilmStep(at: p, duration: run.duration) }
         applyBreakupPhase(at: p, duration: run.duration)
+        stepSpecks(u: p)
         animStepLast = p
     }
 
@@ -486,11 +595,14 @@ extension Document {
         if run.tracksMoved, run.exSrc == .off, let r = viewport?.renderer, let vp = viewport {
             try? r.scene.setPartTransforms([:]); paintCache = [:]; vp.materialChanged()
         }
+        if run.isPreview { animAbsorbEdits(run) }   // a person's last edit while held (nothing stepped since) is what the stage returns to
         if let l = run.lightsHold { lights = l; pushLights(trace: false) }
         await applySnapshot(run.hold)
         rigRestore(run.stand)
+        if run.isPreview { autosaveSoon() }
         animKeepsExplode = false
         resetBreakupPhase()
+        stepSpecks(u: 0)
         if ex.solved != nil, let f = run.exFeel, ex.motion.feel != f { ex.motion.feel = f; exApply() }
         ex.shotEnd = nil
         if ex.solved != nil, !run.exHad { exApply(); ex.solved = nil; exSync() }
@@ -537,7 +649,9 @@ extension Document {
                 "lightColors": lights.map { $0.color + [$0.intensity] },
                 "emis": (0 ..< r.scene.partCount).compactMap { i in effectiveRecord(i).flatMap { rec in rec.or("emisStr", 0) > 0 ? [Double(i), rec.or("emisStr", 0)] : nil } },
                 "envRot": env.rot, "spread": exSnap?.spread ?? -1, "lift": exSnap?.lift ?? 0,
-                "rig": rigs.keys.sorted().map { rigs[$0]!.shown ?? -1 }, "parts": String(h, radix: 16)]
+                "rig": rigs.keys.sorted().map { rigs[$0]!.shown ?? -1 }, "parts": String(h, radix: 16),
+                "mats": (0 ..< r.scene.partCount).compactMap { i in effectiveRecord(i).flatMap { rec in rec.sub("medium").map { [Double(i), $0.num("densityScale", -1)] + (rec.vec("base") ?? []).prefix(3).map { MatRecord.number($0) ?? -1 } } } },
+                "stage": [Double(sceneGeneration), Double(r.scene.accelBuilds)]]
     }
 
     // MARK: the clock
@@ -591,6 +705,7 @@ extension Document {
         if let r = animRun { return r }
         guard !movieRecording, stillJob == nil, !batchRunning, viewport?.renderer != nil else { return nil }
         guard let r = await animBegin() else { return nil }
+        r.isPreview = true; r.lastApplied = r.hold
         animRun = r
         viewport?.safeAspect = docAspect
         syncAnimationUI()

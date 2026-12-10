@@ -26,6 +26,10 @@ final class Viewport: MTKView, MTKViewDelegate {
     var camera: OrbitCamera? { didSet { if let c = camera { orbitHeld = OrbitCamera.held(orbitHeld, distance: c.distance, subjectRadius: subjectRadius) }; if camera != oldValue { onCameraChanged?(); restart(); gumball?.needsDisplay = true; compass.basis = camera?.basis; if camera?.shift != oldValue?.shift { let z = camera?.shift ?? .zero; controls.look.shiftV.show(z.y); controls.look.shiftH.show(z.x) }; if !Document.mutated("decalOutlineStale") { refreshDecalOutline() } } } }
     /// The gumball over the selected part (Gumball.swift), and the nav cluster's toggle for it.
     weak var gumball: GumballView?
+    /// The nav stack starts well below the top edge (a full-screen mouse at the top reveals the menu bar); a short stage shrinks this gap first.
+    private lazy var navDrop: NSLayoutConstraint = { let c = nav.topAnchor.constraint(equalTo: topAnchor, constant: Document.mutated("navHigh") ? 10 : 70); c.priority = .init(750); return c }()
+    /// The first nav button's top below the stage's top, and the stack's bottom above the stage's foot (the gate reads them).
+    var navGaps: (top: CGFloat, bottom: CGFloat) { layoutSubtreeIfNeeded(); let f = convert(nav.bounds, from: nav); return (bounds.maxY - f.maxY, f.minY) }
     /// The axis compass under the nav cluster.
     let compass = CompassView()
     private(set) var gumballButton: NavHandle?
@@ -73,7 +77,7 @@ final class Viewport: MTKView, MTKViewDelegate {
     /// Gate runs cap accumulation here, so an image taken "at n samples" holds exactly n.
     static var sampleCap: Int?
     /// A region keeps accumulating past the frame's cap: four times its samples go into the box.
-    private var sampleLimit: Int { min(Self.maxSamples, Self.sampleCap ?? Self.liveStop ?? Self.maxSamples) * (region != nil ? 4 : 1) }
+    var sampleLimit: Int { min(Self.maxSamples, Self.sampleCap ?? Self.liveStop ?? Self.maxSamples) * (region != nil ? 4 : 1) }
     /// Preferences › Live preview auto-stop (rt.sppStop): the stage stops accumulating here; a render is never capped.
     nonisolated(unsafe) static var liveStop: Int? = Prefs.liveStop
 
@@ -92,6 +96,8 @@ final class Viewport: MTKView, MTKViewDelegate {
     private var needsPresent = false
     /// Presents counted since the renderer was set (a remix re-presents without tracing).
     private(set) var presentCount = 0
+    /// Accumulation restarts so far (a gate reads it: a look change that only re-presents must not move it).
+    private(set) var restartCount = 0
     private var mouseTravel = 0.0
     /// Explodre's drag-to-aim: where a drag starting on the selected part aims its travel from (nil: the drag
     /// orbits), each move in world units, and the drag's end.
@@ -130,6 +136,12 @@ final class Viewport: MTKView, MTKViewDelegate {
     /// The A / B pair over the stage while it shows.
     var compareView: ABCompareView?
     private let progressBox = GlassPanel(frame: .zero, role: .hud, cornerRadius: 10)
+    /// View › Show Render Stats.
+    private let statsHUD = StatsHUDView()
+    /// When this accumulation's first sample went in (nil after a restart), and the counts the rate reads over ~0.75 s.
+    private var accumStart: CFTimeInterval?, accumEnd: CFTimeInterval = 0
+    private var rateMarks: [(t: CFTimeInterval, spp: Int)] = []
+    private var statsFrozenSpp: Int?
     private let progressLabel = NSTextField(labelWithString: "")
     private let progressBar = NSProgressIndicator()
     private let hint = NSStackView()
@@ -264,6 +276,11 @@ final class Viewport: MTKView, MTKViewDelegate {
         progressBox.addSubview(ps)
         progressBox.isHidden = true
         addSubview(progressBox)
+        addSubview(statsHUD)
+        NSLayoutConstraint.activate([
+            statsHUD.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            statsHUD.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+        ])
 
         let hl = NSTextField(labelWithString: "Drop a model here, or open one.")
         hl.font = .systemFont(ofSize: 15); hl.textColor = .white
@@ -407,7 +424,9 @@ final class Viewport: MTKView, MTKViewDelegate {
             hint.centerXAnchor.constraint(equalTo: centerXAnchor),
             hint.centerYAnchor.constraint(equalTo: centerYAnchor),
             nav.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            nav.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+            nav.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 10),
+            nav.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -10),
+            navDrop,
         ])
     }
 
@@ -581,7 +600,7 @@ final class Viewport: MTKView, MTKViewDelegate {
             guard let r = v as? NSStackView, r.arrangedSubviews.count == 3, let name = r.arrangedSubviews[0] as? NSTextField,
                   let bar = r.arrangedSubviews[1] as? NSProgressIndicator, let word = r.arrangedSubviews[2] as? NSTextField else { continue }
             name.stringValue = row.name; bar.doubleValue = row.fraction; word.stringValue = row.word
-            word.textColor = row.failed ? .systemRed : .secondaryLabelColor
+            word.textColor = row.failed ? .alertText : .quietText
             word.toolTip = row.word
         }
     }
@@ -684,8 +703,33 @@ final class Viewport: MTKView, MTKViewDelegate {
 
     private func updateStatus() {
         controls.setStatus(spp: renderer == nil ? nil : spp)
+        refreshStats()
         followGround()
     }
+
+    /// The stats readout (about 4 times a second, off the render's path): shown while it is on, a scene is open, and no render,
+    /// opening progress or Compare A / B owns the stage.
+    func refreshStats() {
+        let show = Prefs.statsHUD && renderer != nil && !stillShowing && progressBox.isHidden && compareView == nil
+        if statsHUD.isHidden == show { statsHUD.isHidden = !show }
+        guard show, let r = renderer else { rateMarks = []; return }
+        let now = CACurrentMediaTime()
+        if rateMarks.last.map({ spp < $0.spp }) == true { rateMarks = [] }
+        rateMarks.append((now, spp))
+        while rateMarks.count > 2, now - rateMarks[1].t >= 0.75 { rateMarks.removeFirst() }
+        var rate = 0.0
+        if let a = rateMarks.first, let b = rateMarks.last, b.t > a.t { rate = Double(b.spp - a.spp) / (b.t - a.t) }
+        if spp < sampleLimit && !isPaused || inFlight { accumEnd = now }
+        let shown = Document.mutated("statsFrozen") ? (statsFrozenSpp ?? spp) : spp
+        if statsFrozenSpp == nil { statsFrozenSpp = spp }
+        let seconds = accumStart.map { max(0, (spp >= sampleLimit || isPaused ? accumEnd : now) - $0) } ?? 0
+        statsHUD.set(StatsReadout(spp: shown, cap: sampleLimit, perSecond: rate, seconds: seconds, width: r.width, height: r.height,
+                                  backend: r.k.backend == .lean ? "RT" : "BVH",
+                                  regionSpp: region != nil ? max(0, spp - outsideSpp) : nil).lines)
+    }
+
+    /// What the readout shows now (a script reads it): its text, whether it is up, and the viewport's own count and cap.
+    var statsState: (visible: Bool, text: String, spp: Int, cap: Int) { (!statsHUD.isHidden, statsHUD.text, spp, sampleLimit) }
 
     private var groundReadAt = Date.distantPast
     /// The ground the frame's edge sits on, read from the presented picture about once a second: a strip just inside
@@ -746,9 +790,11 @@ final class Viewport: MTKView, MTKViewDelegate {
     }
 
     private func restart() {
+        restartCount += 1
         if region != nil { region = nil; renderer?.region = nil; regionLayer.isHidden = true }
         lens?.invalidate()
         spp = 0
+        accumStart = nil; rateMarks = []
         if Self.resetSeedOnRestart { frameIndex = 0 }
         if renderer != nil { isPaused = false }
     }
@@ -767,6 +813,9 @@ final class Viewport: MTKView, MTKViewDelegate {
         applyGeneration = frameGeneration + 1
         restart()
     }
+
+    /// A live slider drag (material, light, depth of field): the preview takes the camera's motion scale while it lasts, full size 0.22 s after the last tick.
+    func noteDrag() { if !Document.mutated("dragNoMotionScale") { noteMotion() } }
 
     private func noteMotion() {
         let now = CACurrentMediaTime()
@@ -844,6 +893,7 @@ final class Viewport: MTKView, MTKViewDelegate {
             r.encodeTrace(cb, u)
             spp += 1; frameIndex &+= 1
         }
+        if accumStart == nil { accumStart = now }
         if lensDue, let l = lens { _ = l.encodeTrace(cb, camera: cam, upTo: moving || l.spp == 0 ? 1 : 8, limit: lensLimit) }
         r.encodePresent(cb, u, outsideSpp: region != nil ? outsideSpp : nil)
         if lensReady { lens!.encodeComposite(cb, camera: cam, into: r.image) }
@@ -881,6 +931,7 @@ final class Viewport: MTKView, MTKViewDelegate {
         }
     }
 
+    var hasInFlight: Bool { inFlight }
     var isMoving: Bool { CACurrentMediaTime() < movingUntil }
     /// True when the trace targets are the drawable's size (no move's reduced resolution left).
     var isFullResolution: Bool { renderer.map { $0.width == Int(drawableSize.width) && $0.height == Int(drawableSize.height) } ?? false }
@@ -1463,26 +1514,23 @@ final class SafeBoxView: NSView {
         edge.stroke()
     }
 
+    /// Each line is a dark and a light hairline side by side, so it shows on a white picture and on a black one.
     private func drawGuides(in r: NSRect) {
         guard guides != "off" else { return }
-        if guides == "thirds" || guides == "both" {
-            NSColor.white.withAlphaComponent(0.4).setStroke()
-            let p = NSBezierPath(); p.lineWidth = 1
-            for k in 1 ... 2 {
-                let x = (r.minX + r.width * Double(k) / 3).rounded() + 0.5, y = (r.minY + r.height * Double(k) / 3).rounded() + 0.5
-                p.move(to: NSPoint(x: x, y: r.minY)); p.line(to: NSPoint(x: x, y: r.maxY))
-                p.move(to: NSPoint(x: r.minX, y: y)); p.line(to: NSPoint(x: r.maxX, y: y))
+        func lines(_ at: [Double], dash: [CGFloat]?) {
+            for (ink, o) in [(NSColor.black.withAlphaComponent(0.5), 1.5), (NSColor.white.withAlphaComponent(0.75), 0.5)] {
+                let p = NSBezierPath(); p.lineWidth = 1
+                if let dash { p.setLineDash(dash, count: dash.count, phase: 0) }
+                for f in at {
+                    let x = (r.minX + r.width * f).rounded() + o, y = (r.minY + r.height * f).rounded() + o
+                    p.move(to: NSPoint(x: x, y: r.minY)); p.line(to: NSPoint(x: x, y: r.maxY))
+                    p.move(to: NSPoint(x: r.minX, y: y)); p.line(to: NSPoint(x: r.maxX, y: y))
+                }
+                ink.setStroke(); p.stroke()
             }
-            p.stroke()
         }
-        if guides == "center" || guides == "both" {
-            NSColor.white.withAlphaComponent(0.5).setStroke()
-            let p = NSBezierPath(); p.lineWidth = 1; p.setLineDash([4, 4], count: 2, phase: 0)
-            let x = r.midX.rounded() + 0.5, y = r.midY.rounded() + 0.5
-            p.move(to: NSPoint(x: x, y: r.minY)); p.line(to: NSPoint(x: x, y: r.maxY))
-            p.move(to: NSPoint(x: r.minX, y: y)); p.line(to: NSPoint(x: r.maxX, y: y))
-            p.stroke()
-        }
+        if guides == "thirds" || guides == "both" { lines([1.0 / 3, 2.0 / 3], dash: nil) }
+        if guides == "center" || guides == "both" { lines([0.5], dash: [4, 4]) }
     }
 }
 

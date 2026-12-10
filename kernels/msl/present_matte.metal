@@ -290,6 +290,88 @@ metal::float3 rtAccLight(
     return _e21.xyz * invS_1;
 }
 
+metal::float3 rtLinAt(
+    uint px,
+    uint py,
+    uint base_2,
+    uint lbase,
+    float invS_2,
+    constant U& u,
+    device type_9 const& accum,
+    device type_9 const& accumLights,
+    device type_9 const& lightMix,
+    constant _mslBufferSizes& _buffer_sizes
+) {
+    metal::float3 c_4 = {};
+    uint l = 0u;
+    uint _e7 = u.w;
+    uint i_3 = (py * _e7) + px;
+    metal::float3 _e10 = rtAcc(i_3, base_2, invS_2, u, accum, _buffer_sizes);
+    c_4 = _e10;
+    float _e14 = u.numLights;
+    uint nL = metal::min(naga_f2u32(_e14), 16u);
+    uint _e20 = u.w;
+    uint _e23 = u.h;
+    uint WHq = _e20 * _e23;
+    uint2 loop_bound = uint2(4294967295u);
+    bool loop_init = true;
+    while(true) {
+        if (metal::all(loop_bound == uint2(0u))) { break; }
+        loop_bound -= uint2(loop_bound.y == 0u, 1u);
+        if (!loop_init) {
+            uint _e42 = l;
+            l = _e42 + 1u;
+        }
+        loop_init = false;
+        uint _e27 = l;
+        if (_e27 < nL) {
+        } else {
+            break;
+        }
+        {
+            metal::float3 _e29 = c_4;
+            uint _e30 = l;
+            metal::float3 _e33 = rtAccLight((_e30 * WHq) + i_3, lbase, invS_2, u, accumLights, _buffer_sizes);
+            uint _e35 = l;
+            metal::float4 _e37 = lightMix[_e35];
+            c_4 = _e29 + (_e33 * _e37.xyz);
+        }
+    }
+    metal::float3 _e44 = c_4;
+    return _e44;
+}
+
+metal::float3 rtLinBil(
+    metal::float2 p,
+    uint base_3,
+    uint lbase_1,
+    float invS_3,
+    constant U& u,
+    device type_9 const& accum,
+    device type_9 const& accumLights,
+    device type_9 const& lightMix,
+    constant _mslBufferSizes& _buffer_sizes
+) {
+    uint _e8 = u.w;
+    uint _e14 = u.h;
+    metal::float2 q = metal::clamp(p, metal::float2(0.0), metal::float2(static_cast<float>(_e8 - 1u), static_cast<float>(_e14 - 1u)));
+    metal::float2 f_1 = metal::floor(q);
+    metal::float2 t_1 = q - f_1;
+    uint x0_ = naga_f2u32(f_1.x);
+    uint y0_ = naga_f2u32(f_1.y);
+    uint _e30 = u.w;
+    uint x1_ = metal::min(x0_ + 1u, _e30 - 1u);
+    uint _e38 = u.h;
+    uint y1_ = metal::min(y0_ + 1u, _e38 - 1u);
+    metal::float3 _e42 = rtLinAt(x0_, y0_, base_3, lbase_1, invS_3, u, accum, accumLights, lightMix, _buffer_sizes);
+    metal::float3 _e43 = rtLinAt(x1_, y0_, base_3, lbase_1, invS_3, u, accum, accumLights, lightMix, _buffer_sizes);
+    metal::float3 a_2 = metal::mix(_e42, _e43, t_1.x);
+    metal::float3 _e46 = rtLinAt(x0_, y1_, base_3, lbase_1, invS_3, u, accum, accumLights, lightMix, _buffer_sizes);
+    metal::float3 _e47 = rtLinAt(x1_, y1_, base_3, lbase_1, invS_3, u, accum, accumLights, lightMix, _buffer_sizes);
+    metal::float3 b = metal::mix(_e46, _e47, t_1.x);
+    return metal::mix(a_2, b, t_1.y);
+}
+
 int naga_f2i32(float value) {
     return static_cast<int>(metal::clamp(value, -2147483600.0, 2147483500.0));
 }
@@ -297,8 +379,8 @@ int naga_f2i32(float value) {
 RtPx rtShade(
     uint x_1,
     uint y,
-    uint base_2,
-    uint lbase,
+    uint base_4,
+    uint lbase_2,
     constant U& u,
     device type_9 const& accum,
     device type_10 const& idBuf,
@@ -306,7 +388,7 @@ RtPx rtShade(
     device type_9 const& lightMix,
     constant _mslBufferSizes& _buffer_sizes
 ) {
-    metal::float3 c_4 = {};
+    metal::float3 c_5 = {};
     bool local_1 = {};
     metal::float3 sum = {};
     float wsum = 1.0;
@@ -320,9 +402,9 @@ RtPx rtShade(
     uint _e6 = u.w;
     uint idx_2 = (y * _e6) + x_1;
     float _e11 = u.spp;
-    float invS_2 = 1.0 / metal::max(_e11 + 1.0, 1.0);
-    metal::float3 _e18 = rtAcc(idx_2, base_2, invS_2, u, accum, _buffer_sizes);
-    c_4 = _e18;
+    float invS_4 = 1.0 / metal::max(_e11 + 1.0, 1.0);
+    metal::float3 _e18 = rtAcc(idx_2, base_4, invS_4, u, accum, _buffer_sizes);
+    c_5 = _e18;
     float _e22 = u.denoise;
     if (_e22 > 0.0) {
         float _e29 = u.spp;
@@ -336,21 +418,21 @@ RtPx rtShade(
         float _e39 = u.spp;
         float st_1 = _e36 * metal::clamp(1.0 - (_e39 / 256.0), 0.0, 1.0);
         if (st_1 > 0.01) {
-            uint meId = idBuf[base_2 + idx_2];
-            metal::float3 _e54 = c_4;
+            uint meId = idBuf[base_4 + idx_2];
+            metal::float3 _e54 = c_5;
             float _e55 = rtLum(_e54);
-            metal::float3 _e56 = c_4;
+            metal::float3 _e56 = c_5;
             sum = _e56;
-            uint2 loop_bound = uint2(4294967295u);
-            bool loop_init = true;
+            uint2 loop_bound_1 = uint2(4294967295u);
+            bool loop_init_1 = true;
             while(true) {
-                if (metal::all(loop_bound == uint2(0u))) { break; }
-                loop_bound -= uint2(loop_bound.y == 0u, 1u);
-                if (!loop_init) {
+                if (metal::all(loop_bound_1 == uint2(0u))) { break; }
+                loop_bound_1 -= uint2(loop_bound_1.y == 0u, 1u);
+                if (!loop_init_1) {
                     int _e148 = dy;
                     dy = as_type<int>(as_type<uint>(_e148) + as_type<uint>(1));
                 }
-                loop_init = false;
+                loop_init_1 = false;
                 int _e62 = dy;
                 if (_e62 <= 2) {
                 } else {
@@ -358,16 +440,16 @@ RtPx rtShade(
                 }
                 {
                     dx = -2;
-                    uint2 loop_bound_1 = uint2(4294967295u);
-                    bool loop_init_1 = true;
+                    uint2 loop_bound_2 = uint2(4294967295u);
+                    bool loop_init_2 = true;
                     while(true) {
-                        if (metal::all(loop_bound_1 == uint2(0u))) { break; }
-                        loop_bound_1 -= uint2(loop_bound_1.y == 0u, 1u);
-                        if (!loop_init_1) {
+                        if (metal::all(loop_bound_2 == uint2(0u))) { break; }
+                        loop_bound_2 -= uint2(loop_bound_2.y == 0u, 1u);
+                        if (!loop_init_2) {
                             int _e145 = dx;
                             dx = as_type<int>(as_type<uint>(_e145) + as_type<uint>(1));
                         }
-                        loop_init_1 = false;
+                        loop_init_2 = false;
                         int _e67 = dx;
                         if (_e67 <= 2) {
                         } else {
@@ -393,8 +475,8 @@ RtPx rtShade(
                             uint ny = static_cast<uint>(metal::clamp(as_type<int>(as_type<uint>(static_cast<int>(y)) + as_type<uint>(_e93)), 0, as_type<int>(as_type<uint>(static_cast<int>(_e97)) - as_type<uint>(1))));
                             uint _e106 = u.w;
                             uint nidx = (ny * _e106) + nx;
-                            metal::float3 _e109 = rtAcc(nidx, base_2, invS_2, u, accum, _buffer_sizes);
-                            uint _e113 = idBuf[base_2 + nidx];
+                            metal::float3 _e109 = rtAcc(nidx, base_4, invS_4, u, accum, _buffer_sizes);
+                            uint _e113 = idBuf[base_4 + nidx];
                             float wId = (_e113 == meId) ? 1.0 : 0.15;
                             float _e118 = rtLum(_e109);
                             float wL = metal::exp(-(metal::abs(_e118 - _e55)) * 7.0);
@@ -412,10 +494,10 @@ RtPx rtShade(
                     }
                 }
             }
-            metal::float3 _e150 = c_4;
+            metal::float3 _e150 = c_5;
             metal::float3 _e151 = sum;
             float _e152 = wsum;
-            c_4 = metal::mix(_e150, _e151 / metal::float3(_e152), st_1);
+            c_5 = metal::mix(_e150, _e151 / metal::float3(_e152), st_1);
         }
     }
     float _e158 = u.numLights;
@@ -423,30 +505,30 @@ RtPx rtShade(
     uint _e164 = u.w;
     uint _e167 = u.h;
     uint WHp = _e164 * _e167;
-    metal::float3 _e169 = c_4;
+    metal::float3 _e169 = c_5;
     metal::float3 floorShare = metal::clamp(_e169, metal::float3(0.0), metal::float3(1.0));
-    uint2 loop_bound_2 = uint2(4294967295u);
-    bool loop_init_2 = true;
+    uint2 loop_bound_3 = uint2(4294967295u);
+    bool loop_init_3 = true;
     while(true) {
-        if (metal::all(loop_bound_2 == uint2(0u))) { break; }
-        loop_bound_2 -= uint2(loop_bound_2.y == 0u, 1u);
-        if (!loop_init_2) {
+        if (metal::all(loop_bound_3 == uint2(0u))) { break; }
+        loop_bound_3 -= uint2(loop_bound_3.y == 0u, 1u);
+        if (!loop_init_3) {
             uint _e192 = lip;
             lip = _e192 + 1u;
         }
-        loop_init_2 = false;
+        loop_init_3 = false;
         uint _e177 = lip;
         if (_e177 < nLightsP) {
         } else {
             break;
         }
         {
-            metal::float3 _e179 = c_4;
+            metal::float3 _e179 = c_5;
             uint _e180 = lip;
-            metal::float3 _e183 = rtAccLight((_e180 * WHp) + idx_2, lbase, invS_2, u, accumLights, _buffer_sizes);
+            metal::float3 _e183 = rtAccLight((_e180 * WHp) + idx_2, lbase_2, invS_4, u, accumLights, _buffer_sizes);
             uint _e185 = lip;
             metal::float4 _e187 = lightMix[_e185];
-            c_4 = _e179 + (_e183 * _e187.xyz);
+            c_5 = _e179 + (_e183 * _e187.xyz);
         }
     }
     float _e199 = u.bloomIntensity;
@@ -454,16 +536,16 @@ RtPx rtShade(
         float _e204 = u.bloomSpread;
         uint _e213 = u.w;
         float radiusPx = metal::mix(3.0, 46.0, metal::clamp(_e204, 0.0, 1.0)) * (static_cast<float>(_e213) / 1200.0);
-        uint2 loop_bound_3 = uint2(4294967295u);
-        bool loop_init_3 = true;
+        uint2 loop_bound_4 = uint2(4294967295u);
+        bool loop_init_4 = true;
         while(true) {
-            if (metal::all(loop_bound_3 == uint2(0u))) { break; }
-            loop_bound_3 -= uint2(loop_bound_3.y == 0u, 1u);
-            if (!loop_init_3) {
+            if (metal::all(loop_bound_4 == uint2(0u))) { break; }
+            loop_bound_4 -= uint2(loop_bound_4.y == 0u, 1u);
+            if (!loop_init_4) {
                 int _e279 = i_2;
                 i_2 = as_type<int>(as_type<uint>(_e279) + as_type<uint>(1));
             }
-            loop_init_3 = false;
+            loop_init_4 = false;
             int _e223 = i_2;
             if (_e223 < 24) {
             } else {
@@ -481,7 +563,7 @@ RtPx rtShade(
                 uint ny_1 = static_cast<uint>(metal::clamp(as_type<int>(as_type<uint>(static_cast<int>(y)) + as_type<uint>(naga_f2i32(o.y))), 0, as_type<int>(as_type<uint>(static_cast<int>(_e259)) - as_type<uint>(1))));
                 metal::float3 _e266 = sum_1;
                 uint _e269 = u.w;
-                metal::float3 _e272 = rtAcc((ny_1 * _e269) + nx_1, base_2, invS_2, u, accum, _buffer_sizes);
+                metal::float3 _e272 = rtAcc((ny_1 * _e269) + nx_1, base_4, invS_4, u, accum, _buffer_sizes);
                 float _e275 = u.bloomThreshold;
                 metal::float3 _e276 = rtBloomThreshold(_e272, _e275);
                 sum_1 = _e266 + _e276;
@@ -491,13 +573,13 @@ RtPx rtShade(
         float _e287 = u.bloomIntensity;
         bloomAdd = ((_e281 / metal::float3(24.0)) * _e287) * 3.0;
     }
-    metal::float3 _e291 = c_4;
+    metal::float3 _e291 = c_5;
     metal::float3 _e292 = bloomAdd;
-    c_4 = _e291 + _e292;
-    metal::float3 _e294 = c_4;
+    c_5 = _e291 + _e292;
+    metal::float3 _e294 = c_5;
     float _e297 = u.exposure;
     metal::float3 _e299 = agx(_e294 * _e297);
-    c_4 = _e299;
+    c_5 = _e299;
     float _e302 = u.caAmount;
     if (_e302 > 0.0) {
         uint _e310 = u.w;
@@ -511,33 +593,25 @@ RtPx rtShade(
         uint _e353 = u.w;
         uint _e357 = u.h;
         metal::float2 off = (metal::float2(ndcX, ndcY) * ((_e346 * 0.015) * grow)) * metal::float2(static_cast<float>(_e353), static_cast<float>(_e357));
-        int oxi = naga_f2i32(off.x);
-        int oyi = naga_f2i32(off.y);
-        uint _e369 = u.w;
-        uint xr = static_cast<uint>(metal::clamp(as_type<int>(as_type<uint>(static_cast<int>(x_1)) + as_type<uint>(oxi)), 0, as_type<int>(as_type<uint>(static_cast<int>(_e369)) - as_type<uint>(1))));
-        uint _e380 = u.h;
-        uint yr = static_cast<uint>(metal::clamp(as_type<int>(as_type<uint>(static_cast<int>(y)) + as_type<uint>(oyi)), 0, as_type<int>(as_type<uint>(static_cast<int>(_e380)) - as_type<uint>(1))));
-        uint _e391 = u.w;
-        uint xb = static_cast<uint>(metal::clamp(as_type<int>(as_type<uint>(static_cast<int>(x_1)) - as_type<uint>(oxi)), 0, as_type<int>(as_type<uint>(static_cast<int>(_e391)) - as_type<uint>(1))));
-        uint _e402 = u.h;
-        uint yb = static_cast<uint>(metal::clamp(as_type<int>(as_type<uint>(static_cast<int>(y)) - as_type<uint>(oyi)), 0, as_type<int>(as_type<uint>(static_cast<int>(_e402)) - as_type<uint>(1))));
-        uint _e411 = u.w;
-        metal::float3 _e414 = rtAcc((yr * _e411) + xr, base_2, invS_2, u, accum, _buffer_sizes);
-        metal::float3 _e415 = bloomAdd;
-        float _e419 = u.exposure;
-        metal::float3 _e421 = agx((_e414 + _e415) * _e419);
-        float rC = _e421.x;
-        uint _e425 = u.w;
-        metal::float3 _e428 = rtAcc((yb * _e425) + xb, base_2, invS_2, u, accum, _buffer_sizes);
-        metal::float3 _e429 = bloomAdd;
-        float _e433 = u.exposure;
-        metal::float3 _e435 = agx((_e428 + _e429) * _e433);
-        float bC = _e435.z;
-        float _e438 = c_4.y;
-        c_4 = metal::float3(rC, _e438, bC);
+        metal::float3 _e361 = rtLinAt(x_1, y, base_4, lbase_2, invS_4, u, accum, accumLights, lightMix, _buffer_sizes);
+        metal::float3 _e362 = bloomAdd;
+        float _e366 = u.exposure;
+        metal::float3 _e368 = agx((_e361 + _e362) * _e366);
+        metal::float3 _e373 = rtLinBil(metal::float2(static_cast<float>(x_1), static_cast<float>(y)) + off, base_4, lbase_2, invS_4, u, accum, accumLights, lightMix, _buffer_sizes);
+        metal::float3 _e374 = bloomAdd;
+        float _e378 = u.exposure;
+        metal::float3 _e380 = agx((_e373 + _e374) * _e378);
+        metal::float3 _e385 = rtLinBil(metal::float2(static_cast<float>(x_1), static_cast<float>(y)) - off, base_4, lbase_2, invS_4, u, accum, accumLights, lightMix, _buffer_sizes);
+        metal::float3 _e386 = bloomAdd;
+        float _e390 = u.exposure;
+        metal::float3 _e392 = agx((_e385 + _e386) * _e390);
+        float _e394 = c_5.x;
+        float _e402 = c_5.y;
+        float _e404 = c_5.z;
+        c_5 = metal::float3(metal::max((_e394 + _e380.x) - _e368.x, 0.0), _e402, metal::max((_e404 + _e392.z) - _e368.z, 0.0));
     }
-    metal::float3 _e440 = c_4;
-    return RtPx {_e440, floorShare};
+    metal::float3 _e412 = c_5;
+    return RtPx {_e412, floorShare};
 }
 
 metal::float3 rtPlanck(
@@ -545,12 +619,12 @@ metal::float3 rtPlanck(
 ) {
     float x_2 = {};
     float y_1 = {};
-    float t_1 = metal::clamp(T, 1667.0, 25000.0);
-    float i1_1 = 1000.0 / t_1;
+    float t_2 = metal::clamp(T, 1667.0, 25000.0);
+    float i1_1 = 1000.0 / t_2;
     float i2_ = i1_1 * i1_1;
     float i3_ = i2_ * i1_1;
     x_2 = (((-3.025847 * i3_) + (2.1070378 * i2_)) + (0.2226347 * i1_1)) + 0.24039;
-    if (t_1 <= 4000.0) {
+    if (t_2 <= 4000.0) {
         x_2 = (((-0.2661239 * i3_) - (0.2343589 * i2_)) + (0.8776956 * i1_1)) + 0.17991;
     }
     float _e31 = x_2;
@@ -560,11 +634,11 @@ metal::float3 rtPlanck(
     float x3_ = x2_1 * _e34;
     float _e41 = x_2;
     y_1 = (((3.081758 * x3_) - (5.873387 * x2_1)) + (3.7511299 * _e41)) - 0.37001482;
-    if (t_1 <= 2222.0) {
+    if (t_2 <= 2222.0) {
         float _e55 = x_2;
         y_1 = (((-1.1063814 * x3_) - (1.3481102 * x2_1)) + (2.1855583 * _e55)) - 0.20219684;
     } else {
-        if (t_1 <= 4000.0) {
+        if (t_2 <= 4000.0) {
             float _e68 = x_2;
             y_1 = (((-0.9549476 * x3_) - (1.3741859 * x2_1)) + (2.09137 * _e68)) - 0.16748866;
         }
@@ -586,9 +660,9 @@ metal::float3 rtGrade(
     constant U& u,
     constant Style& st
 ) {
-    metal::float3 c_5 = {};
+    metal::float3 c_6 = {};
     metal::float3 g = {};
-    c_5 = metal::clamp(cIn_1, metal::float3(0.0), metal::float3(1.0));
+    c_6 = metal::clamp(cIn_1, metal::float3(0.0), metal::float3(1.0));
     float _e11 = st.wb;
     if (_e11 != 6500.0) {
         metal::float3 _e15 = rtPlanck(6500.0);
@@ -599,28 +673,28 @@ metal::float3 rtGrade(
         metal::float3 _e23 = g;
         float _e24 = rtLum(_e23);
         g = _e22 / metal::float3(_e24);
-        metal::float3 _e27 = c_5;
+        metal::float3 _e27 = c_6;
         metal::float3 _e31 = g;
-        c_5 = metal::pow(metal::min(metal::pow(_e27, metal::float3(2.2)) * _e31, metal::float3(1.0)), metal::float3(0.45454547));
+        c_6 = metal::pow(metal::min(metal::pow(_e27, metal::float3(2.2)) * _e31, metal::float3(1.0)), metal::float3(0.45454547));
     }
     float _e41 = st.contrast;
     if (_e41 != 1.0) {
         float _e46 = st.contrast;
         float k = metal::max(_e46, 0.05);
-        metal::float3 _e49 = c_5;
+        metal::float3 _e49 = c_6;
         metal::float3 lo = 0.5 * metal::pow(metal::max(2.0 * _e49, metal::float3(0.000001)), metal::float3(k));
-        metal::float3 _e59 = c_5;
+        metal::float3 _e59 = c_6;
         metal::float3 hi = metal::float3(1.0) - (0.5 * metal::pow(metal::max(2.0 * (metal::float3(1.0) - _e59), metal::float3(0.000001)), metal::float3(k)));
-        metal::float3 _e75 = c_5;
-        c_5 = metal::select(hi, lo, _e75 < metal::float3(0.5));
+        metal::float3 _e75 = c_6;
+        c_6 = metal::select(hi, lo, _e75 < metal::float3(0.5));
     }
     float _e82 = st.saturation;
     if (_e82 != 1.0) {
-        metal::float3 _e85 = c_5;
+        metal::float3 _e85 = c_6;
         float _e86 = rtLum(_e85);
-        metal::float3 _e88 = c_5;
+        metal::float3 _e88 = c_6;
         float _e93 = st.saturation;
-        c_5 = metal::clamp(metal::float3(_e86) + ((_e88 - metal::float3(_e86)) * _e93), metal::float3(0.0), metal::float3(1.0));
+        c_6 = metal::clamp(metal::float3(_e86) + ((_e88 - metal::float3(_e86)) * _e93), metal::float3(0.0), metal::float3(1.0));
     }
     float _e103 = st.vignette;
     if (_e103 > 0.0) {
@@ -632,11 +706,11 @@ metal::float3 rtGrade(
         float nx_2 = (((static_cast<float>(x_3) + 0.5) / static_cast<float>(_e124)) * 2.0) - 1.0;
         float _e134 = st.rowOff;
         float ny_2 = ((((static_cast<float>(y_2) + _e134) + 0.5) / H) * 2.0) - 1.0;
-        metal::float3 _e143 = c_5;
+        metal::float3 _e143 = c_6;
         float _e146 = st.vignette;
-        c_5 = _e143 * (1.0 - (_e146 * metal::smoothstep(0.35, 1.0, metal::length(metal::float2(nx_2, ny_2)) * 0.70710677)));
+        c_6 = _e143 * (1.0 - (_e146 * metal::smoothstep(0.35, 1.0, metal::length(metal::float2(nx_2, ny_2)) * 0.70710677)));
     }
-    metal::float3 _e158 = c_5;
+    metal::float3 _e158 = c_6;
     return _e158;
 }
 
@@ -650,7 +724,7 @@ RtFin rtFrame(
     device type_9 const& lightMix,
     constant _mslBufferSizes& _buffer_sizes
 ) {
-    metal::float3 c_6 = {};
+    metal::float3 c_7 = {};
     float op_2 = 1.0;
     metal::float3 floorC_1 = {};
     bool local_3 = {};
@@ -661,7 +735,7 @@ RtFin rtFrame(
     uint _e4 = u.w;
     uint idx_3 = (y_3 * _e4) + x_4;
     RtPx _e9 = rtShade(x_4, y_3, 0u, 0u, u, accum, idBuf, accumLights, lightMix, _buffer_sizes);
-    c_6 = _e9.c;
+    c_7 = _e9.c;
     metal::float3 _e16 = u.bgColor;
     float _e23 = u.stage.y;
     floorC_1 = _e16 * metal::pow(metal::mix(_e9.share, metal::float3(1.0), _e23), metal::float3(0.45454547));
@@ -685,12 +759,12 @@ RtFin rtFrame(
         metal::float3 _e88 = u.bgColor;
         float _e95 = u.stage.y;
         metal::float3 _e101 = rtIdColor(_e50.c, _e85, _e88 * metal::pow(metal::mix(_e50.share, metal::float3(1.0), _e95), metal::float3(0.45454547)), u);
-        metal::float3 _e102 = c_6;
+        metal::float3 _e102 = c_7;
         uint _e105 = idBuf[idx_3];
         metal::float3 _e106 = floorC_1;
         metal::float3 _e107 = rtIdColor(_e102, _e105, _e106, u);
         float _e108 = op_2;
-        c_6 = metal::mix(_e101, _e107, _e108);
+        c_7 = metal::mix(_e101, _e107, _e108);
     }
     if (false) {
         int _e113 = u.selPart;
@@ -706,16 +780,16 @@ RtFin rtFrame(
         }
         bool _e137 = local_3;
         uint ib = _e137 ? (_e120 * _e123) : 0u;
-        uint2 loop_bound_4 = uint2(4294967295u);
-        bool loop_init_4 = true;
+        uint2 loop_bound_5 = uint2(4294967295u);
+        bool loop_init_5 = true;
         while(true) {
-            if (metal::all(loop_bound_4 == uint2(0u))) { break; }
-            loop_bound_4 -= uint2(loop_bound_4.y == 0u, 1u);
-            if (!loop_init_4) {
+            if (metal::all(loop_bound_5 == uint2(0u))) { break; }
+            loop_bound_5 -= uint2(loop_bound_5.y == 0u, 1u);
+            if (!loop_init_5) {
                 int _e194 = dy_1;
                 dy_1 = as_type<int>(as_type<uint>(_e194) + as_type<uint>(1));
             }
-            loop_init_4 = false;
+            loop_init_5 = false;
             int _e143 = dy_1;
             if (_e143 <= 1) {
             } else {
@@ -723,16 +797,16 @@ RtFin rtFrame(
             }
             {
                 dx_1 = -1;
-                uint2 loop_bound_5 = uint2(4294967295u);
-                bool loop_init_5 = true;
+                uint2 loop_bound_6 = uint2(4294967295u);
+                bool loop_init_6 = true;
                 while(true) {
-                    if (metal::all(loop_bound_5 == uint2(0u))) { break; }
-                    loop_bound_5 -= uint2(loop_bound_5.y == 0u, 1u);
-                    if (!loop_init_5) {
+                    if (metal::all(loop_bound_6 == uint2(0u))) { break; }
+                    loop_bound_6 -= uint2(loop_bound_6.y == 0u, 1u);
+                    if (!loop_init_6) {
                         int _e191 = dx_1;
                         dx_1 = as_type<int>(as_type<uint>(_e191) + as_type<uint>(1));
                     }
-                    loop_init_5 = false;
+                    loop_init_6 = false;
                     int _e148 = dx_1;
                     if (_e148 <= 1) {
                     } else {
@@ -756,8 +830,8 @@ RtFin rtFrame(
         float _e196 = n;
         float edge = metal::smoothstep(0.0, 0.67, 1.0 - metal::abs(((2.0 * _e196) / 9.0) - 1.0));
         if (edge > 0.0) {
-            metal::float3 _e211 = c_6;
-            c_6 = metal::mix(_e211, metal::float3(0.5, 0.72, 1.0), 0.85 * edge);
+            metal::float3 _e211 = c_7;
+            c_7 = metal::mix(_e211, metal::float3(0.5, 0.72, 1.0), 0.85 * edge);
         }
     }
     float _e222 = u.backdrop.z;
@@ -765,7 +839,7 @@ RtFin rtFrame(
         uint _e227 = idBuf[idx_3];
         if (_e227 == 0u) {
             metal::float3 _e232 = u.bgColor;
-            c_6 = _e232;
+            c_7 = _e232;
         } else {
             uint _e235 = idBuf[idx_3];
             uint _e238 = u.groundPart;
@@ -778,11 +852,11 @@ RtFin rtFrame(
             bool _e251 = local_4;
             if (_e251) {
                 metal::float3 _e252 = floorC_1;
-                c_6 = _e252;
+                c_7 = _e252;
             }
         }
     }
-    metal::float3 _e253 = c_6;
+    metal::float3 _e253 = c_7;
     float _e254 = op_2;
     return RtFin {_e253, _e254};
 }
@@ -795,8 +869,8 @@ struct vsMainOutput {
 vertex vsMainOutput vsMain(
   uint vi [[vertex_id]]
 ) {
-    type_12 p = type_12 {{metal::float2(-1.0, -3.0), metal::float2(-1.0, 1.0), metal::float2(3.0, 1.0)}};
-    return vsMainOutput { metal::float4(p.inner[vi], 0.0, 1.0) };
+    type_12 p_1 = type_12 {{metal::float2(-1.0, -3.0), metal::float2(-1.0, 1.0), metal::float2(3.0, 1.0)}};
+    return vsMainOutput { metal::float4(p_1.inner[vi], 0.0, 1.0) };
 }
 
 

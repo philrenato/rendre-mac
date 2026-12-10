@@ -114,6 +114,13 @@ public struct GeometryPack: Sendable {
                             overrideRow: rows.count + k, visible: true, ground: false, flat: true, fili: true, spheres: fp.spheres))
             k += 1
         }
+        // particles in a medium: derived spheres after the cage's parts, each on its own override row (MaterialTable, same order)
+        for d in Particles.derive(document: doc) {
+            let fp = d.part
+            out.append(Part(name: fp.name, positions: fp.positions, normals: [Float](repeating: 0, count: fp.positions.count), uv: nil, materialRow: rows.defaultRow,
+                            overrideRow: rows.count + k, visible: d.visible, ground: false, flat: true, fili: true, spheres: fp.spheres))
+            k += 1
+        }
         return out
     }
 

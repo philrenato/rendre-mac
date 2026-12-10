@@ -2,6 +2,7 @@
 // web edition binds them: uniforms (b0), mats (b6), envAux (b7), envTex (t8), labels (b13), volInfo (b17)
 // and the textures decalTex (t11, the label atlas), sdfTex (t16), matTex (t20).
 import Foundation
+import simd
 import RendreDoc
 import RendreShared
 

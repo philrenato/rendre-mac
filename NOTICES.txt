@@ -1,47 +1,29 @@
-Rendre for Mac: third-party components
+Rendre for Mac — third-party components
 
-Rendre's own source is MIT (LICENSE). Everything below keeps its own licence; the texts named here ship in the app bundle
-(Contents/Resources/licenses) or sit in the source tree.
-
-Code linked into or shipped with the app
-
-Intel Open Image Denoise 2.5.1 (Intel Corporation): Apache License 2.0. https://github.com/RenderKit/oidn
-  Bundles oneTBB (Apache License 2.0). Texts: vendor/oidn/doc/LICENSE.txt and third-party-programs*.txt.
-Zstandard (zstd) 1.5.7, its decoder (Meta Platforms): BSD 3-Clause. https://github.com/facebook/zstd
-  Sources/CZstd, reading rows another computer sends. Text: licenses/zstd-LICENSE.txt.
-Sparkle 2.10.0: MIT, with the bundled notices in vendor/sparkle/LICENSE. https://sparkle-project.org
-  In-app updates; fetched by scripts/fetch_sparkle.sh.
-openNURBS (Robert McNeel & Associates): openNURBS licence (MIT-style), with its bundled zlib and android_uuid (BSD 3-Clause).
-  https://github.com/mcneel/opennurbs. Fetched and built by vendor/opennurbs/build.sh; reads .3dm files.
-Open CASCADE Technology 7.9.3 (Open Cascade SAS): LGPL-2.1 with the Open CASCADE exception.
-  https://github.com/Open-Cascade-SAS/OCCT (tag V7_9_3). Fetched and built by vendor/occt/build.sh; reads STEP and IGES.
-  Linked dynamically (Contents/Frameworks/libTK*.dylib, used by Contents/Helpers/rendre-occt), so the libraries can be
-  replaced. The reader's source (vendor/occt/rendre_occt_exact.cpp) and build script ship in the bundle's licenses folder.
-musl libm 1.2.3 (openNURBS) and 1.2.6 (Open CASCADE): MIT; parts from Sun Microsystems (FreeBSD msun) and Arm Ltd, as its
-  COPYRIGHT lists. https://musl.libc.org. Linked in so a surface reads to the same bits as the web edition.
-  Text: licenses/musl-COPYRIGHT.txt.
-three.js r160 (the three.js authors): MIT. https://threejs.org
-  vendor/wriggler/web/vendor/three, used by Wriggler's 3D view; text beside it.
-Wriggler (Phil Renato): vendor/wriggler/web, under this repository's MIT licence.
-Centina exact cutter (Phil Renato): MIT. centina/centina_exact.js, whose header names the Centina commit it was built from.
-naga (gfx-rs/wgpu): MIT or Apache-2.0. Used at build time only (tools/wgsl2msl.sh); not shipped.
-
-Fonts
-
-Syne Bold: SIL Open Font License 1.1, Copyright 2019 The Syne Project Authors. https://gitlab.com/bonjour-monde/fonderie/syne-typeface
-  assets/fonts/syne-700.woff2, unmodified, the Rendre wordmark's face. Text: licenses/OFL-Syne.txt.
-IBM Plex Mono: SIL Open Font License 1.1, Copyright 2017 IBM Corp. vendor/wriggler/web/vendor/font, used by Wriggler.
-  Both notices: vendor/wriggler/web/vendor/font/LICENSE.txt.
-
-Environments (assets/env)
-
-Five photographic environments are Poly Haven HDRIs, CC0 1.0 (no attribution required; credited here with thanks):
-  ballroom (Dancing Hall) and disused-warehouse (Empty Warehouse 01) and empty-cell (Small Empty Room 3) and
-  photo-studio-sienna (Brown Photostudio 02), by Sergej Majboroda; snow-wood (Snowy Forest), by Adrian Kubasa.
-  https://polyhaven.com. disused-warehouse was re-encoded to clean a malformed header; the pixel data is identical.
-The other 28 environments and all thumbnails are procedurally generated originals by Phil Renato, MIT with this repository.
-
-Other bundled assets
-
-assets/default_object.glb (the boot object) and assets/rendre_icon_master.png (the icon) are by Phil Renato, MIT with this repository.
-The shaders in kernels/ are translated from the Rendre web edition (renato.design/rendre), same author.
+Intel Open Image Denoise 2.5.1 — Apache License 2.0 — https://github.com/RenderKit/oidn
+  Bundles oneTBB (Apache License 2.0). Texts in Contents/Resources/licenses: OIDN-LICENSE.txt,
+  OIDN-third-party-programs*.txt.
+Zstandard (zstd) 1.5.7, its decoder (Meta Platforms) — BSD 3-Clause License — https://github.com/facebook/zstd
+  Used by: Sources/CZstd, reading rows another computer sends (Superimpute); text in Contents/Resources/licenses/zstd-LICENSE.txt
+Sparkle 2.10.0 — MIT License — https://sparkle-project.org — in-app updates; text in Contents/Resources/licenses/Sparkle-LICENSE.txt
+openNURBS (McNeel) — openNURBS license (MIT-style), with its bundled zlib and android_uuid (BSD 3-Clause) — https://github.com/mcneel/opennurbs
+  Used by: Sources/COpenNURBS, reading .3dm files; texts in Contents/Resources/licenses: openNURBS-LICENSE.txt, android_uuid-COPYING.txt
+OpenCascade Technology 7.9.3 (Open Cascade SAS) — LGPL-2.1 with the Open CASCADE exception — https://github.com/Open-Cascade-SAS/OCCT
+  Used by: Contents/Helpers/rendre-occt, reading STEP and IGES files. Linked dynamically (Contents/Frameworks/libTK*.dylib), so the
+  libraries can be replaced; the reader's source and build script are in Contents/Resources/licenses (rendre_occt_exact.cpp, build.sh),
+  the license and exception texts beside them. OpenCascade's source at that tag: https://github.com/Open-Cascade-SAS/OCCT/releases/tag/V7_9_3
+musl 1.2.3 (openNURBS) and 1.2.6 (OpenCascade) libm (sin, cos, tan, asin, acos, atan, atan2, pow, exp, log) — MIT License; parts © Sun Microsystems (FreeBSD msun) and Arm Ltd, as its COPYRIGHT lists — https://musl.libc.org
+  Linked into openNURBS (vendor/opennurbs/build.sh) so the Mac reads a surface to the same bits as the web; text in Contents/Resources/licenses/musl-COPYRIGHT.txt
+naga (gfx-rs/wgpu) — MIT OR Apache-2.0 — build-time tool only (tools/wgsl2msl.sh), not shipped
+three.js r160 (Three.js Authors) — MIT License — https://threejs.org
+  Used by: Wriggler (Contents/Resources/wriggler, same author as Rendre), its 3D view; text in Contents/Resources/wriggler/vendor/three/LICENSE.txt
+IBM Plex Mono and Syne Bold — SIL Open Font License 1.1 — Wriggler's own fonts (Contents/Resources/wriggler/vendor/font); the notices of both are in Contents/Resources/wriggler/vendor/font/LICENSE.txt
+Shaders in kernels/ are translated from the Rendre web edition (renato.design/rendre), same author.
+Syne Bold — SIL Open Font License 1.1, © 2019 The Syne Project Authors — https://gitlab.com/bonjour-monde/fonderie/syne-typeface
+  The Rendre wordmark's face; assets/fonts/syne-700.woff2, unmodified; license text in licenses/OFL-Syne.txt (bundled beside the font).
+Poly Haven HDRIs (Sergej Majboroda, Adrian Kubasa) — CC0 1.0 Universal — https://polyhaven.com
+  Five of the studio environments in Contents/Resources/env (ballroom, photo-studio-sienna, empty-cell, snow-wood, disused-warehouse); CC0 asks for no credit, given as a courtesy; list in Contents/Resources/licenses/PolyHaven-CREDITS.txt
+Wriggler (Phil Renato): vendor/wriggler/web, under this repository's MIT license.
+Centina exact cutter (Phil Renato): centina/centina_exact.js, MIT; its header names the Centina commit it was built from.
+The other 28 environments in assets/env, all thumbnails, assets/default_object.glb and assets/rendre_icon_master.png are by
+Phil Renato, MIT with this repository.

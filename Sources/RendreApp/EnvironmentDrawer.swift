@@ -56,7 +56,7 @@ final class EnvironmentDrawer: GlassPanel {
         }
         let behindLabel = NSTextField(labelWithString: "Behind the model")
         behindLabel.font = .systemFont(ofSize: 11)
-        behindLabel.textColor = .secondaryLabelColor
+        behindLabel.textColor = .quietText
         behind.bezelStyle = .push
         behind.controlSize = .small
         behind.font = .systemFont(ofSize: 11)
@@ -68,7 +68,7 @@ final class EnvironmentDrawer: GlassPanel {
 
         let bgLabel = NSTextField(labelWithString: "Background color")
         bgLabel.font = .systemFont(ofSize: 11)
-        bgLabel.textColor = .secondaryLabelColor
+        bgLabel.textColor = .quietText
         bgWell.color = .white
         bgWell.target = self
         bgWell.action = #selector(backgroundChanged)
@@ -82,7 +82,7 @@ final class EnvironmentDrawer: GlassPanel {
         floorShadow.show(100); floorReflection.show(62)
         let bpLabel = NSTextField(labelWithString: "Background image")
         bpLabel.font = .systemFont(ofSize: 11)
-        bpLabel.textColor = .secondaryLabelColor
+        bpLabel.textColor = .quietText
         backplateButton.bezelStyle = .push; backplateButton.controlSize = .small; backplateButton.font = .systemFont(ofSize: 11)
         backplateButton.target = self; backplateButton.action = #selector(backplatePressed)
         tip(backplateButton, "A backplate: the still lands on this picture (Transparent background comes on)")
@@ -101,8 +101,8 @@ final class EnvironmentDrawer: GlassPanel {
         for v in controls.arrangedSubviews { v.widthAnchor.constraint(equalTo: controls.widthAnchor).isActive = true }
 
         let studios = NSTextField(labelWithString: "STUDIOS")
-        studios.font = .systemFont(ofSize: 9.5, weight: .semibold)
-        studios.textColor = .secondaryLabelColor
+        studios.font = .systemFont(ofSize: 10, weight: .semibold)
+        studios.textColor = .quietText
         studios.translatesAutoresizingMaskIntoConstraints = false
 
         // One scroll for the whole drawer under its title: the Light Rig, the studio controls and the studios.
@@ -160,7 +160,8 @@ final class EnvironmentDrawer: GlassPanel {
 
     private func buildGrid() {
         let lib = EnvLibrary.shared
-        let w = floor((MaterialDrawer.width - 1 - 2 * Self.inset - Self.gap) / CGFloat(Self.columns))
+        let bar = NSScroller.preferredScrollerStyle == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) - 4 : 0   // the tiles end before it
+        let w = floor((MaterialDrawer.width - 1 - 2 * Self.inset - Self.gap - bar) / CGFloat(Self.columns))
         let h = Self.thumbH + Self.labelH
         for (i, e) in lib.entries.enumerated() {
             let it = EnvItem(slug: e.slug, name: e.name, frame: NSRect(x: Self.inset + CGFloat(i % Self.columns) * (w + Self.gap),
@@ -262,24 +263,22 @@ final class SliderRow: NSView, NSTextFieldDelegate {
     /// A typed value may reach past the slider's top (the batch budget: slider to 12 h, field to 72 h).
     var fieldHi: Double?
     let slider = TrackingSlider()
-    private let field = NSTextField()
+    private let field = TypedField()
 
     init(title: String, unit: String, lo: Double, hi: Double, k: Double, digits: Int, tip text: String) {
         self.lo = lo; self.hi = hi; self.k = k; self.digits = digits
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let label = NSTextField(labelWithString: title)
+        // a unit sits beside the name, so every value field lines up at the right edge
+        let label = NSTextField(labelWithString: unit.isEmpty ? title : title + " " + unit)
         label.font = .systemFont(ofSize: 11)
-        label.textColor = .secondaryLabelColor
+        label.textColor = .quietText
         field.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         field.alignment = .right
         field.controlSize = .small
         field.delegate = self
         field.target = self
         field.action = #selector(fieldCommitted)
-        let unitLabel = NSTextField(labelWithString: unit)
-        unitLabel.font = .systemFont(ofSize: 11)
-        unitLabel.textColor = .secondaryLabelColor
         slider.minValue = (lo * k).rounded(); slider.maxValue = (hi * k).rounded()
         slider.isContinuous = true
         slider.controlSize = .small
@@ -290,12 +289,10 @@ final class SliderRow: NSView, NSTextFieldDelegate {
             self.slide(to: self.slider.doubleValue.rounded() / self.k, final: true)
         }
         tip(slider, text); tip(field, text)
-        for v in [label, field, unitLabel, slider] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
+        for v in [label, field, slider] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
         NSLayoutConstraint.activate([
             label.leadingAnchor.constraint(equalTo: leadingAnchor), label.topAnchor.constraint(equalTo: topAnchor, constant: 2),
-            unitLabel.trailingAnchor.constraint(equalTo: trailingAnchor), unitLabel.firstBaselineAnchor.constraint(equalTo: label.firstBaselineAnchor),
-            unitLabel.widthAnchor.constraint(equalToConstant: unit.isEmpty ? 0 : unit.count > 1 ? 20 : 10),
-            field.trailingAnchor.constraint(equalTo: unitLabel.leadingAnchor, constant: unit.isEmpty ? 0 : -2),
+            field.trailingAnchor.constraint(equalTo: trailingAnchor),
             field.firstBaselineAnchor.constraint(equalTo: label.firstBaselineAnchor), field.widthAnchor.constraint(equalToConstant: 52),
             slider.leadingAnchor.constraint(equalTo: leadingAnchor), slider.trailingAnchor.constraint(equalTo: trailingAnchor),
             slider.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 3), slider.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -422,7 +419,7 @@ final class EnvItem: NSView, NSDraggingSource {
     private func updateRing() {
         layer?.borderColor = (active ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
         layer?.borderWidth = active ? 2 : 1
-        label.textColor = active ? .labelColor : .secondaryLabelColor
+        label.textColor = active ? .labelColor : .quietText
     }
     override func viewDidChangeEffectiveAppearance() { updateRing(); if !hasImage { setImage(nil) } }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -547,7 +544,8 @@ final class VerticalTab: NSView {
         path.fill()
         NSColor.separatorColor.setStroke()
         path.stroke()
-        let color: NSColor = isOn ? .controlAccentColor : (hover || bright ? .labelColor : .secondaryLabelColor)
+        if isOn { NSColor.controlAccentColor.setFill(); NSRect(x: r.minX, y: r.minY + c, width: 2.5, height: r.height - 2 * c).fill() }
+        let color: NSColor = isOn || hover || bright ? .labelColor : .quietText
         let s = NSMutableAttributedString(attributedString: text)
         s.addAttribute(.foregroundColor, value: color, range: NSRange(location: 0, length: s.length))
         let sz = s.size()

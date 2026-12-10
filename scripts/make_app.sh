@@ -60,7 +60,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/kernels/native" "$APP/Co
          "$APP/Contents/Resources/shared" "$APP/Contents/Resources/env"
 cp "$BIN" "$APP/Contents/MacOS/Rendre"
 cp kernels/native/trace_lean.metal "$APP/Contents/Resources/kernels/native/"
-cp kernels/msl/trace.metal kernels/msl/present.metal kernels/msl/present_alpha.metal kernels/msl/aov_mix.metal "$APP/Contents/Resources/kernels/msl/"
+cp kernels/msl/trace.metal kernels/msl/present.metal kernels/msl/present_alpha.metal kernels/msl/present_ca.metal kernels/msl/present_alpha_ca.metal kernels/msl/aov_mix.metal "$APP/Contents/Resources/kernels/msl/"
 cp shared/*.json "$APP/Contents/Resources/shared/"
 mkdir -p "$APP/Contents/Resources/centina" && cp centina/centina_exact.js "$APP/Contents/Resources/centina/"
 [[ -f "$WEB/default_object.glb" ]] && cp "$WEB/default_object.glb" "$APP/Contents/Resources/" || echo "warning: $WEB/default_object.glb missing; a new window opens empty"
@@ -119,6 +119,11 @@ cp vendor/occt/src/OCCT_LGPL_EXCEPTION.txt "$APP/Contents/Resources/licenses/Ope
 cp vendor/occt/rendre_occt_exact.cpp vendor/occt/build.sh vendor/occt/mathflags.sh "$APP/Contents/Resources/licenses/"
 cp vendor/opennurbs/src/LICENSE "$APP/Contents/Resources/licenses/openNURBS-LICENSE.txt"
 cp vendor/opennurbs/src/android_uuid/COPYING "$APP/Contents/Resources/licenses/android_uuid-COPYING.txt"
+# About › Open-source licenses: the list is built from NOTICES.txt and the texts copied above (fails if they disagree)
+cp LICENSE "$APP/Contents/Resources/licenses/Rendre-LICENSE.txt"
+cp DISCLAIMER.md "$APP/Contents/Resources/licenses/Rendre-DISCLAIMER.txt"
+cp licenses/PolyHaven-CREDITS.txt "$APP/Contents/Resources/licenses/"
+python3 scripts/make_licenses_bundle.py --bundle "$APP/Contents/Resources" --out "$APP/Contents/Resources/OpenSourceLicenses.json" || exit 1
 
 # The icon: the 1024² master (assets/rendre_icon_master.png) at every iconset size.
 ICON="$WEB/rendre_icon_master.png"

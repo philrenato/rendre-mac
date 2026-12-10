@@ -38,7 +38,7 @@ final class ShotsCard: StageCard {
 
     init(document d: Document) {
         document = d
-        super.init(title: "Shots — camera moves")
+        super.init(title: "Shots · moves")
         onClose = { [weak d] in d?.closeShots() }
         modeSeg = StageCard.segmented(["Moves", "Stills"], tips: ["Camera moves: the animation’s camera", "Single-frame compositions, rendered to a PNG"],
                                       target: self, action: #selector(modeChanged(_:)))
@@ -123,7 +123,7 @@ final class ShotsCard: StageCard {
             if row.count == 2 { tileGrid.addRow(with: row); row = [] }
         }
         if !row.isEmpty { tileGrid.addRow(with: row + [NSGridCell.emptyContentView]) }
-        heading = still ? "Shots — stills" : "Shots — camera moves"
+        heading = still ? "Shots · stills" : "Shots · moves"
     }
 
     /// A tile's two lines, the web's: the shot's name over what it shows.
@@ -132,7 +132,7 @@ final class ShotsCard: StageCard {
         let t = NSMutableAttributedString(string: name, attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold),
                                                                      .foregroundColor: NSColor.labelColor, .paragraphStyle: ps])
         t.append(NSAttributedString(string: "\n" + tags, attributes: [.font: NSFont.systemFont(ofSize: 10.5),
-                                                                       .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: ps]))
+                                                                       .foregroundColor: NSColor.quietText, .paragraphStyle: ps]))
         return t
     }
 
@@ -164,9 +164,9 @@ final class ShotsCard: StageCard {
         previewButton.title = d.shotPreviewing ? "■ Stop" : "▶ Preview"
         syncScrub()
         if let P {
-            note.stringValue = P.name + " — " + P.tags + (still ? (P.wantsPart && s.target == nil ? " (pick a part in Target)" : "") : ". It is the animation’s camera: scrub it, weigh it, then Render animation….")
+            note.stringValue = P.name + " · " + P.tags + (still && P.wantsPart && s.target == nil ? " · pick a part in Target" : "")
         } else {
-            note.stringValue = still ? "Pick a still. Closing puts the camera back." : "Pick a move; it starts from where your camera stands. Closing puts the camera back."
+            note.stringValue = still ? "Pick a still." : "Pick a move."
         }
     }
 

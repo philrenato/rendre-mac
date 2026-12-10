@@ -5,17 +5,17 @@ import AppKit
 /// dpi; the lock keeps the aspect while one edge is typed.
 @MainActor
 final class ImagePanel {
-    let fold = LookPanel.fold("IMAGE")
+    let fold = LookPanel.fold("IMAGE", top: true)
     let aspect = NSSegmentedControl(labels: StillSettings.aspects.map(\.label) + ["Custom"], trackingMode: .selectOne, target: nil, action: nil)
-    let ratioW = NSTextField(), ratioH = NSTextField()
+    let ratioW = TypedField(), ratioH = TypedField()
     private(set) var ratioRow: NSStackView!
     let size = NSPopUpButton(frame: .zero, pullsDown: false)
     private(set) var sizeRow: NSStackView!
-    let w = NSTextField(), h = NSTextField()
+    let w = TypedField(), h = TypedField()
     let lock = NSButton(title: "", target: nil, action: nil)
     private(set) var whRow: NSStackView!
     let unit = NSPopUpButton(frame: .zero, pullsDown: false)
-    let dpi = NSTextField()
+    let dpi = TypedField()
     private let dpiLabel = NSTextField(labelWithString: "dpi")
     private(set) var unitRow: NSStackView!
     let readout = NSTextField(labelWithString: "")
@@ -30,8 +30,7 @@ final class ImagePanel {
 
     init() {
         target.panel = self
-        aspect.controlSize = .small; aspect.font = .systemFont(ofSize: 11); aspect.segmentDistribution = .fit
-        for (i, w) in [30, 30, 25, 25, 46].enumerated() { aspect.setWidth(CGFloat(w), forSegment: i) }
+        aspect.controlSize = .small; aspect.font = .systemFont(ofSize: 11); aspect.segmentDistribution = .fillProportionally
         aspect.target = target; aspect.action = #selector(Target.aspectPicked(_:))
         for (i, a) in StillSettings.aspects.enumerated() { aspect.setToolTip(Prefs.tooltips ? a.tip : nil, forSegment: i) }
         aspect.setToolTip(Prefs.tooltips ? "your own ratio: type W : H" : nil, forSegment: StillSettings.aspects.count)
@@ -70,23 +69,23 @@ final class ImagePanel {
         unit.setAccessibilityLabel("Units")
         field(dpi, "Print resolution: inches × dpi = pixels", width: 44)
         dpi.setAccessibilityLabel("dpi")
-        dpiLabel.font = .systemFont(ofSize: 11); dpiLabel.textColor = .secondaryLabelColor
+        dpiLabel.font = .systemFont(ofSize: 11); dpiLabel.textColor = .quietText
         unitRow = NSStackView(views: [Self.label("Units"), unit, dpi, dpiLabel]); unitRow.spacing = 4
 
-        readout.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular); readout.textColor = .secondaryLabelColor
+        readout.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular); readout.textColor = .quietText
         readout.lineBreakMode = .byTruncatingTail
         show(settings)
     }
 
     private static func label(_ s: String) -> NSTextField {
         let l = NSTextField(labelWithString: s)
-        l.font = .systemFont(ofSize: 11); l.textColor = .secondaryLabelColor
+        l.font = .systemFont(ofSize: 11); l.textColor = .quietText
         l.widthAnchor.constraint(equalToConstant: 34).isActive = true
         return l
     }
     private static func dim(_ s: String) -> NSTextField {
         let l = NSTextField(labelWithString: s)
-        l.font = .systemFont(ofSize: 11); l.textColor = .secondaryLabelColor
+        l.font = .systemFont(ofSize: 11); l.textColor = .quietText
         return l
     }
 
@@ -106,7 +105,7 @@ final class ImagePanel {
         lock.state = st.lockAspect ? .on : .off
         lock.image = NSImage(systemSymbolName: st.lockAspect ? "lock" : "lock.open", accessibilityDescription: st.lockAspect ? "Aspect locked" : "Aspect free")?
             .withSymbolConfiguration(.init(pointSize: 11, weight: .regular))
-        lock.contentTintColor = st.lockAspect ? .controlAccentColor : .secondaryLabelColor
+        lock.contentTintColor = st.lockAspect ? .labelColor : .quietText
         unit.selectItem(at: SizeUnit.allCases.firstIndex(of: st.unit) ?? 0)
         if dpi.currentEditor() == nil { dpi.stringValue = String(Int(st.dpi.rounded())) }
         dpi.isHidden = st.unit == .px; dpiLabel.isHidden = st.unit == .px

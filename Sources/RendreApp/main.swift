@@ -42,6 +42,15 @@ enum Prefs {
         let n = UserDefaults.standard.integer(forKey: liveStopKey)
         return n >= 64 && n <= 4096 ? n : 512
     }
+    /// View › Show Render Stats (off by default): the stage's samples readout. A script run keeps it in the suite named by
+    /// RENDRE_GATE_DEFAULTS_SUITE (the persistence gate's relaunch), or off, and never writes the user's defaults.
+    static let statsHUDKey = "statsHUD"
+    private static var statsStore: UserDefaults? {
+        if TestScript.path == nil { return .standard }
+        return ProcessInfo.processInfo.environment["RENDRE_GATE_DEFAULTS_SUITE"].flatMap { UserDefaults(suiteName: $0) }
+    }
+    static var statsHUD: Bool { statsStore?.bool(forKey: statsHUDKey) ?? false }
+    static func setStatsHUD(_ on: Bool) { statsStore?.set(on, forKey: statsHUDKey) }
     /// Composition guides on the safe box (View › Composition Guides): off, thirds, center or both; never rendered.
     static let safeGuidesKey = "safeGuides"
     static let safeGuideIds = ["off", "thirds", "center", "both"]
@@ -77,7 +86,7 @@ enum Prefs {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
     private var prefsWindow: NSWindow?
     private let recentMenu = NSMenu(title: "Open Recent")
 
@@ -108,13 +117,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let script = TestScript.path { TestScript.run(script); return }
         Updates.start()
         AutoRotate.start()
-        if argumentFiles.isEmpty && !withLink { Autosave.restoreAll() }
+        if argumentFiles.isEmpty && !withLink { RestoreAsk.launch() }
         NSApp.activate()
     }
 
     /// File › New's default scene only when there is no working scene to reopen.
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
-        argumentFiles.isEmpty && !LinkRouter.launchedWithLink && TestScript.path == nil && Autosave.storedSessions().isEmpty
+        argumentFiles.isEmpty && !LinkRouter.launchedWithLink && TestScript.path == nil
     }
 
 
@@ -151,13 +160,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc func showAbout(_ sender: Any?) {
-        NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "Rendre",
-            .credits: NSAttributedString(string: "A path tracer for design students, on Metal.",
-                                         attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor]),
-        ])
+    /// File › Reopen Last Session: the unsaved scenes a crash left (and Not now kept), reopened.
+    @objc func reopenLastSession(_ sender: Any?) { RestoreAsk.reopen() }
+
+    func validateMenuItem(_ i: NSMenuItem) -> Bool {
+        i.action == #selector(reopenLastSession(_:)) ? RestoreAsk.hasStored : true
     }
+
+    @objc func showAbout(_ sender: Any?) { RendreAbout.show() }
 
     @objc func showHelp(_ sender: Any?) { HelpBook.show() }
 
@@ -180,14 +190,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.title = "Preferences"
             w.isReleasedWhenClosed = false
             func check(_ title: String, _ on: Bool, _ action: Selector, _ text: String? = nil) -> NSButton {
-                let b = NSButton(checkboxWithTitle: title, target: self, action: action)
+                let b = ChoiceButton(checkboxWithTitle: title, target: self, action: action)
                 b.state = on ? .on : .off
                 if let text { tip(b, text) }
                 return b
             }
             func section(_ title: String) -> NSTextField {
                 let l = NSTextField(labelWithString: title.uppercased())
-                l.font = .systemFont(ofSize: 10.5, weight: .semibold); l.textColor = .secondaryLabelColor
+                l.font = .systemFont(ofSize: 10.5, weight: .semibold); l.textColor = .quietText
                 return l
             }
             func button(_ title: String, _ action: Selector, _ text: String) -> NSButton {

@@ -251,8 +251,8 @@ final class LayerTabsRow: EditorRow {
     override init(when: @escaping (MatRecord) -> Bool) {
         super.init(when: when)
         let h = NSTextField(labelWithString: "LAYERS")
-        h.font = .systemFont(ofSize: 9.5, weight: .semibold); h.textColor = .secondaryLabelColor
-        count.font = .systemFont(ofSize: 9.5, weight: .semibold)
+        h.font = .systemFont(ofSize: 10, weight: .semibold); h.textColor = .quietText
+        count.font = .systemFont(ofSize: 10, weight: .semibold)
         tabs.orientation = .horizontal; tabs.spacing = 4
         for v in [h, count, tabs] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
         tip(h, "The noise layers the form is built from, innermost first")
@@ -296,7 +296,7 @@ final class NoteRow: EditorRow {
     init(when: @escaping (MatRecord) -> Bool, _ make: @escaping (MatRecord) -> (String, Bool)) {
         self.make = make
         super.init(when: when)
-        text.font = .systemFont(ofSize: 10); text.textColor = .secondaryLabelColor; text.translatesAutoresizingMaskIntoConstraints = false
+        text.font = .systemFont(ofSize: 10); text.textColor = .quietText; text.translatesAutoresizingMaskIntoConstraints = false
         text.identifier = NSUserInterfaceItemIdentifier("vol.budget")
         addSubview(text)
         NSLayoutConstraint.activate([text.leadingAnchor.constraint(equalTo: leadingAnchor), text.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -306,6 +306,6 @@ final class NoteRow: EditorRow {
     override func refresh(_ m: MatRecord) {
         super.refresh(m)
         let (s, over) = make(m)
-        text.stringValue = s; text.textColor = over ? .systemRed : .secondaryLabelColor
+        text.stringValue = s; text.textColor = over ? .alertText : .quietText
     }
 }

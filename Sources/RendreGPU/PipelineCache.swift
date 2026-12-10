@@ -7,7 +7,7 @@ import Metal
 /// for minutes. A pipeline found in the archive loads in milliseconds. A miss (a new kernel, a driver that will not take
 /// the archive) compiles as before and is added, and the archive is written back after each addition.
 ///
-/// On by default only on GPUs that are not Apple's, and never under Rosetta; RENDRE_PIPELINE_CACHE=1 turns it on anywhere
+/// On by default on every GPU (Apple's too: the relaunch compile of the path tracer took 6.4 s against a 3 ms archive load on an M1 Max), never under Rosetta; RENDRE_PIPELINE_CACHE=1 turns it on anywhere
 /// (gates), =0 turns it off.
 public final class PipelineCache: @unchecked Sendable {
     private let device: MTLDevice
@@ -30,12 +30,12 @@ public final class PipelineCache: @unchecked Sendable {
         switch ProcessInfo.processInfo.environment["RENDRE_PIPELINE_CACHE"] {
         case "1": return true
         case "0": return false
-        default: return !isTranslated && (!d.supportsFamily(.apple7) || !d.hasUnifiedMemory)
+        default: return !isTranslated
         }
     }
 
     /// An Intel build running under Rosetta on Apple silicon: Metal's binary archives fail there (the process dies adding
-    /// to one), and the Apple GPU compiles in seconds anyway, so the cache stays off.
+    /// to one), so the cache stays off there.
     static let isTranslated: Bool = {
         var v: Int32 = 0
         var n = MemoryLayout<Int32>.size

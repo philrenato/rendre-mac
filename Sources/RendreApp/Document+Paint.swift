@@ -384,7 +384,7 @@ final class PaintRow: EditorRow {
     init() {
         super.init(when: { _ in true })
         let head = NSTextField(labelWithString: "PAINT")
-        head.font = .systemFont(ofSize: 9.5, weight: .semibold); head.textColor = .secondaryLabelColor
+        head.font = .systemFont(ofSize: 10, weight: .semibold); head.textColor = .quietText
         tip(head, "Brush a color directly onto the surface: no UVs")
         for b in [toggle, fill, clearPart, clearAll] { b.bezelStyle = .push; b.controlSize = .small; b.font = .systemFont(ofSize: 11); b.target = self }
         toggle.setButtonType(.pushOnPushOff)

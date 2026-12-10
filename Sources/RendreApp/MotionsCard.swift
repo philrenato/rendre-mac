@@ -7,7 +7,7 @@ import RendreImport
 @MainActor
 final class MotionsCard: StageCard {
     private weak var document: Document?
-    let empty = StageCard.label("Nothing moves yet: import a rigged GLB.")
+    let empty = StageCard.label("Import a rigged GLB to play motion.")
     private let list = NSStackView()
     private(set) var rows: [MotionRowView] = []
     private(set) var playAllButton: NSButton!
@@ -16,7 +16,7 @@ final class MotionsCard: StageCard {
     /// Rig: the selected parts to Wriggler (shown when the app carries it).
     private(set) var wrigButton: NSButton!
     private var wrigRow: NSView!
-    private let note = StageCard.label("Solo plays one motion while the others hold. Previews are never saved; every render plays all motions.")
+    private let note = StageCard.label("")
 
     init(document d: Document) {
         document = d
@@ -62,7 +62,7 @@ final class MotionsCard: StageCard {
         for (m, v) in zip(motion, rows) { v.show(m) }
         empty.isHidden = !motion.isEmpty
         bar.isHidden = motion.isEmpty
-        note.isHidden = motion.isEmpty
+        note.isHidden = true
         wrigRow.isHidden = !d.wrigAvailable
         wrigButton.isEnabled = !d.jobRunning
         DispatchQueue.main.async { [weak self] in self?.relayoutRows() }

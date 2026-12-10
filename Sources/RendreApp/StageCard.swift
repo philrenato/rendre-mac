@@ -56,8 +56,8 @@ final class PanelTab: StagePanel {
     required init?(coder: NSCoder) { fatalError() }
 
     private func tint() {
-        label.textColor = hover ? .labelColor : .controlAccentColor
-        chevron.contentTintColor = label.textColor
+        label.textColor = .labelColor
+        chevron.contentTintColor = hover ? .labelColor : .quietText
     }
     override func hitTest(_ point: NSPoint) -> NSView? { isHidden || !frame.contains(point) ? nil : self }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -234,7 +234,7 @@ class StageCard: StagePanel {
 
     static func label(_ s: String) -> NSTextField {
         let l = NSTextField(labelWithString: s)
-        l.font = .systemFont(ofSize: 11); l.textColor = .secondaryLabelColor
+        l.font = .systemFont(ofSize: 11); l.textColor = .quietText
         return l
     }
 

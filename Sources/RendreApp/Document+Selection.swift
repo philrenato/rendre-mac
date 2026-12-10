@@ -272,7 +272,7 @@ final class ApplyChooser: GlassPanel {
         title = NSTextField(labelWithString: "Apply \(material) to \(count) parts")
         title.font = .systemFont(ofSize: 12); title.lineBreakMode = .byTruncatingTail
         note = edited > 0 ? NSTextField(labelWithString: "\(edited) edited look\(edited > 1 ? "s" : "") will be replaced") : nil
-        note?.font = .systemFont(ofSize: 11); note?.textColor = .secondaryLabelColor
+        note?.font = .systemFont(ofSize: 11); note?.textColor = .quietText
         separate = NSButton(title: "Separate", target: nil, action: nil)
         linked = NSButton(title: "Linked", target: nil, action: nil)
         super.init(frame: NSRect(x: 0, y: 0, width: 250, height: note == nil ? 70 : 86), role: .panel, cornerRadius: 10)

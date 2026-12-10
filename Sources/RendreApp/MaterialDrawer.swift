@@ -33,7 +33,7 @@ final class MaterialDrawer: GlassPanel, NSCollectionViewDataSource, NSCollection
         title.textColor = .labelColor
         title.translatesAutoresizingMaskIntoConstraints = false
 
-        search.placeholderString = "Search materials"
+        search.placeholderAttributedString = NSAttributedString(string: "Search materials", attributes: [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.quietText])
         search.sendsSearchStringImmediately = true
         search.delegate = self
         search.target = self
@@ -41,7 +41,7 @@ final class MaterialDrawer: GlassPanel, NSCollectionViewDataSource, NSCollection
         search.translatesAutoresizingMaskIntoConstraints = false
 
         let layout = NSCollectionViewFlowLayout()
-        layout.itemSize = NSSize(width: 62, height: 90)
+        layout.itemSize = NSSize(width: 62, height: 96)   // three lines of a name
         layout.minimumInteritemSpacing = 2
         layout.minimumLineSpacing = 4
         layout.sectionInset = NSEdgeInsets(top: 0, left: 8, bottom: 6, right: 8)
@@ -183,8 +183,8 @@ final class SectionHeader: NSView, NSCollectionViewElement {
     let kindLabel = NSTextField(labelWithString: "")
     override init(frame: NSRect) {
         super.init(frame: frame)
-        label.font = .systemFont(ofSize: 9.5, weight: .semibold)
-        label.textColor = .secondaryLabelColor
+        label.font = .systemFont(ofSize: 10, weight: .semibold)
+        label.textColor = .quietText
         label.lineBreakMode = .byTruncatingTail
         label.translatesAutoresizingMaskIntoConstraints = false
         kindLabel.font = .systemFont(ofSize: 11.5, weight: .bold)
@@ -217,7 +217,8 @@ final class SwatchItem: NSCollectionViewItem {
     func configure(material i: Int, label: String, name: String) {
         material = i
         let v = view as! SwatchView
-        v.label.stringValue = label
+        v.label.attributedStringValue = NSAttributedString(string: SwatchName.broken(label), attributes: SwatchName.attributes)
+        v.label.setAccessibilityLabel(label)
         Tooltips.set(v, name)
     }
 
@@ -259,12 +260,12 @@ final class SwatchView: NSView, NSDraggingSource {
         sphere.layer?.masksToBounds = true
         sphere.translatesAutoresizingMaskIntoConstraints = false
         label.font = .systemFont(ofSize: 11)
-        label.textColor = .secondaryLabelColor
+        label.textColor = .quietText
         label.alignment = .center
         label.maximumNumberOfLines = 3
         label.lineBreakMode = .byWordWrapping
         label.cell?.truncatesLastVisibleLine = true
-        label.preferredMaxLayoutWidth = 58
+        label.preferredMaxLayoutWidth = 62
         label.translatesAutoresizingMaskIntoConstraints = false
         addSubview(sphere); addSubview(label)
         NSLayoutConstraint.activate([
@@ -272,8 +273,8 @@ final class SwatchView: NSView, NSDraggingSource {
             sphere.centerXAnchor.constraint(equalTo: centerXAnchor),
             sphere.widthAnchor.constraint(equalToConstant: 44), sphere.heightAnchor.constraint(equalToConstant: 44),
             label.topAnchor.constraint(equalTo: sphere.bottomAnchor, constant: 3),
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor),
             label.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -2),
         ])
         updateRing()
@@ -333,4 +334,31 @@ final class SwatchView: NSView, NSDraggingSource {
         context == .withinApplication ? .copy : []
     }
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) { dragging = false }
+}
+
+/// A swatch's name under its sphere: centered, and a word too long for the cell breaks with a hyphen.
+@MainActor
+enum SwatchName {
+    static let attributes: [NSAttributedString.Key: Any] = {
+        let p = NSMutableParagraphStyle()
+        p.alignment = .center; p.lineBreakMode = .byWordWrapping
+        return [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.quietText, .paragraphStyle: p]
+    }()
+
+    /// A label does not hyphenate by itself: a word wider than the cell is broken at its last syllable that fits.
+    static func broken(_ name: String, width: CGFloat = 58) -> String {
+        func wide(_ s: String) -> Bool { NSAttributedString(string: s, attributes: attributes).size().width > width }
+        return name.split(separator: " ").map { w -> String in
+            let word = String(w), n = (word as NSString).length
+            guard wide(word) else { return word }
+            var i = n
+            while i > 2 {
+                i = CFStringGetHyphenationLocationBeforeIndex(word as CFString, i, CFRange(location: 0, length: n), 0, Locale(identifier: "en_US") as CFLocale, nil)
+                guard i > 1 else { break }
+                let head = (word as NSString).substring(to: i) + "-"
+                if !wide(head) { return head + "\n" + (word as NSString).substring(from: i) }
+            }
+            return word
+        }.joined(separator: " ")
+    }
 }

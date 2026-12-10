@@ -437,7 +437,7 @@ extension Document {
                 let partner = h.partner < partNames.count ? partNames[h.partner] : "the body"
                 note = "\(name) swings \(Int(abs(h.ang * 180 / .pi).rounded()))° on \(h.via == "pin" ? "a pin" : h.via == "channel" ? "its channel" : "its knuckle"), away from \(partner)."
             } else { note = "Turn applies to \(name)." }
-        } else { note = "Turn applies to the selected part." }
+        } else { note = "Turn: the selected part." }
         p.show(motion: ex.motion, pattern: ex.pattern, part: part, note: note)
     }
 

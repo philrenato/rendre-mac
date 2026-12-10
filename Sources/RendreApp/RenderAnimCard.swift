@@ -10,7 +10,7 @@ final class RenderAnimCard: StageCard {
     private(set) var sizeSeg: NSSegmentedControl!
     private(set) var aspectSeg: NSSegmentedControl!
     private(set) var sppSeg: NSSegmentedControl!
-    let alphaBox = NSButton(checkboxWithTitle: "Transparent background", target: nil, action: nil)
+    let alphaBox = ChoiceButton(checkboxWithTitle: "Transparent background", target: nil, action: nil)
     private(set) var formatSeg: NSSegmentedControl!
     private var formatRow: NSView!
     let eta = StageCard.label("")
@@ -23,6 +23,7 @@ final class RenderAnimCard: StageCard {
         document = d
         super.init(title: "Render animation")
         onClose = { [weak d] in d?.closeAnimRender() }
+        tip(summary, "Renders every type on in ANIMATION, as ▶ Play shows it")
         summary.maximumNumberOfLines = 2; summary.lineBreakMode = .byWordWrapping; summary.preferredMaxLayoutWidth = StageCard.inner
         add(summary)
         sizeSeg = StageCard.segmented(FilmSettings.sizes.map(\.label), tips: [], target: self, action: #selector(changed(_:)))
@@ -73,11 +74,12 @@ final class RenderAnimCard: StageCard {
         formatRow.isHidden = !alpha
         formatSeg.selectedSegment = d.turntable.alphaFormat == .mov ? 0 : 1
         let (W, H) = f.size, N = f.frames
-        let out = alpha ? Document.alphaOutLabel(d.turntable.alphaFormat, W, H, N) : "→ video file · opaque background"
+        let out = alpha ? "\n" + Document.alphaOutLabel(d.turntable.alphaFormat, W, H, N) : ""
         let floor = d.anim.cam == .turn && d.turntableSpin()?.floorClip == true ? " · Cam Pan held at the floor" : ""
-        eta.stringValue = "≈ \(N) frames · \(W)×\(H) · \(f.samples) samples · est. ~\(Document.duration(d.estimateSeconds(W, H, f.samples, frames: N))) to render\n\(out)\(floor)"
+        eta.stringValue = "\(N) frames · ~\(Document.duration(d.estimateSeconds(W, H, f.samples, frames: N)))\(floor)\(out)"
         renderButton.title = !alpha ? "↓ Render video (.mp4)" : d.turntable.alphaFormat == .mov ? "↓ Render video (.mov)" : "↓ Render frames (PNG)"
-        note.stringValue = d.filmNote.isEmpty ? "Every type switched on in ANIMATION renders, frame by frame, as ▶ Play shows it." : d.filmNote
+        note.stringValue = d.filmNote
+        note.isHidden = d.filmNote.isEmpty
         infoButton.isHidden = d.filmInfo == nil
         let busy = d.movieRecording
         for c in [sizeSeg, aspectSeg, sppSeg, formatSeg] as [NSControl] { c.isEnabled = !busy }

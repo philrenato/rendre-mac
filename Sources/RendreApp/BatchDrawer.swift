@@ -9,7 +9,7 @@ final class BatchDrawer: GlassPanel, NSTextFieldDelegate {
     let counts = NSTextField(labelWithString: "0 queued")
     private(set) var addButton: NSButton!
     private(set) var addFilmButton: NSButton!
-    let budgetBox = NSButton(checkboxWithTitle: "Time budget", target: nil, action: nil)
+    let budgetBox = ChoiceButton(checkboxWithTitle: "Time budget", target: nil, action: nil)
     let budget = SliderRow(title: "Budget", unit: "h", lo: 5.0 / 60, hi: 12, k: 60, digits: 2, tip: "Total render time for every pending item")
     let priority = SliderRow(title: "Priority", unit: "", lo: 0, hi: 100, k: 1, digits: 0, tip: "Left protects resolution, right protects samples")
     let priorityLabel = NSTextField(labelWithString: "Resolution")
@@ -17,7 +17,7 @@ final class BatchDrawer: GlassPanel, NSTextFieldDelegate {
     let estimate = NSTextField(labelWithString: "")
     private let list = NSStackView()
     private let scroll = NSScrollView()
-    private let empty = NSTextField(labelWithString: "Nothing queued yet — + Add still above.")
+    private let empty = NSTextField(labelWithString: "Nothing queued.")
     private(set) var startButton: NSButton!
     private(set) var clearButton: NSButton!
     private(set) var revealButton: NSButton!
@@ -36,7 +36,7 @@ final class BatchDrawer: GlassPanel, NSTextFieldDelegate {
         translatesAutoresizingMaskIntoConstraints = false
         let title = NSTextField(labelWithString: "Batch")
         title.font = .systemFont(ofSize: 13, weight: .semibold)
-        counts.font = .systemFont(ofSize: 11); counts.textColor = .secondaryLabelColor
+        counts.font = .systemFont(ofSize: 11); counts.textColor = .quietText
         addButton = StageCard.button("+ Add still", tip: "Queue the current view at the Render Still settings", target: self, action: #selector(add(_:)))
         addFilmButton = StageCard.button("+ Add film", tip: "Queue the Film keys as a video (needs 2+ ◆ keys)", target: self, action: #selector(addFilm(_:)))
         let adds = NSStackView(views: [addButton, addFilmButton]); adds.distribution = .fillEqually; adds.spacing = 8
@@ -54,12 +54,12 @@ final class BatchDrawer: GlassPanel, NSTextFieldDelegate {
         priorityLabel.font = .systemFont(ofSize: 11, weight: .semibold)
         budgetRows = NSStackView(views: [budget, StageCard.row("Protects", priorityLabel), priority])
         budgetRows.orientation = .vertical; budgetRows.alignment = .leading; budgetRows.spacing = 4
-        estimate.font = .systemFont(ofSize: 11); estimate.textColor = .secondaryLabelColor
+        estimate.font = .systemFont(ofSize: 11); estimate.textColor = .quietText
         estimate.lineBreakMode = .byTruncatingTail
         let queueTitle = NSTextField(labelWithString: "QUEUE")
-        queueTitle.font = .systemFont(ofSize: 9.5, weight: .semibold); queueTitle.textColor = .secondaryLabelColor
+        queueTitle.font = .systemFont(ofSize: 10, weight: .semibold); queueTitle.textColor = .quietText
         list.orientation = .vertical; list.alignment = .leading; list.spacing = 6
-        empty.font = .systemFont(ofSize: 11); empty.textColor = .tertiaryLabelColor
+        empty.font = .systemFont(ofSize: 11); empty.textColor = .quietText
         startButton = StageCard.button("▶ Start batch", tip: "Render every pending item in order, one at a time", target: self, action: #selector(start(_:)))
         startButton.bezelColor = .controlAccentColor
         clearButton = StageCard.button("Clear done", tip: "Remove every finished, failed or held item", target: self, action: #selector(clear(_:)))
@@ -120,7 +120,7 @@ final class BatchDrawer: GlassPanel, NSTextFieldDelegate {
         func n(_ s: BatchItem.Status) -> Int { items.filter { $0.status == s }.count }
         let nq = n(.pending), nr = n(.running), nd = n(.done), nf = n(.error), nh = n(.held)
         counts.stringValue = items.isEmpty ? "0 queued" : "\(nq) queued · \(nr) running · \(nd) done" + (nf > 0 ? " · \(nf) failed" : "") + (nh > 0 ? " · \(nh) held" : "")
-        startButton.isEnabled = (nq > 0 || d.batchRunning) && !d.batchStopping
+        startButton.isEnabled = (nq > 0 || d.batchRunning) && !d.batchStopping && !d.batchStarting
         startButton.title = d.batchStopping ? "■ Stopping…" : d.batchRunning ? (d.batchPaused ? "▶ Resume" : "⏸ Pause") : "▶ Start batch"
         clearButton.isEnabled = nd + nf + nh > 0
         clearButton.title = nh > 0 ? "Clear done · held" : "Clear done"
@@ -135,7 +135,8 @@ final class BatchDrawer: GlassPanel, NSTextFieldDelegate {
         let resume = d.batchResumeOffer && !d.batchRunning && d.batchLeft > 0
         resumeBox.isHidden = !resume
         if resume { resumeText.stringValue = d.batchResumeSentence }
-        finishButton.isEnabled = resume
+        finishButton.isEnabled = resume && !d.batchStarting
+        finishButton.title = d.batchStarting ? "Starting…" : "▶ Finish"
         showTotal(d)
         rebuildList(d)
     }
@@ -143,7 +144,7 @@ final class BatchDrawer: GlassPanel, NSTextFieldDelegate {
     /// The total, and why it is rough when it is.
     private func showTotal(_ d: Document) {
         let total = d.batchPendingSeconds, rough = d.batchEstimateRough
-        estimate.stringValue = "estimated total: ~" + batchDuration(total) + (rough ? " (rough)" : "")
+        estimate.stringValue = "~" + batchDuration(total) + " total" + (rough ? ", rough" : "")
             + (d.budgetHours.map { " · budget \(String(format: "%.1f", $0))h " + (total <= $0 * 3600 * 1.1 ? "✓ fits" : "⚠ over — at the floors already") } ?? "")
         Tooltips.set(estimate, rough ? "Rough: nothing rendered on this scene yet. Sharpens after the first item."
                                      : "Timed from this scene's renders on this Mac, updated after each item.")
@@ -184,7 +185,7 @@ final class BatchDrawer: GlassPanel, NSTextFieldDelegate {
             let word = it.status == .running ? "rendering" : it.status == .error ? "failed:" : it.status.rawValue
             let reason = it.status == .error ? " " + String((it.error ?? "unknown").prefix(60)) : it.error.map { " — " + String($0.prefix(60)) } ?? ""
             let status = NSTextField(labelWithString: (BatchItem.icon[it.status] ?? "") + " " + word + held + reason + (it.note.map { " — " + $0 } ?? ""))
-            status.font = .systemFont(ofSize: 10); status.textColor = it.status == .error ? .systemRed : .secondaryLabelColor
+            status.font = .systemFont(ofSize: 10); status.textColor = it.status == .error ? .alertText : .quietText
             status.lineBreakMode = .byTruncatingTail
             var w: NSTextField?, h: NSTextField?, spp: NSTextField?
             let detail: NSView

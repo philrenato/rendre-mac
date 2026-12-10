@@ -29,6 +29,10 @@ enum AppPaths {
     static var traceBVHKernel: URL { root.appendingPathComponent("kernels/msl/trace.metal") }
     static var presentKernel: URL { root.appendingPathComponent("kernels/msl/present.metal") }
     static var presentAlphaKernel: URL { root.appendingPathComponent("kernels/msl/present_alpha.metal") }
+    /// The present passes with the r489 chromatic-aberration fix (a fringe, never a cast). Used only while CA is above 0: at CA 0 the
+    /// fixed kernel measured ~8% slower on a denoised preview (12-07), so a picture with CA off runs r487's kernel (same pixels).
+    static var presentCAKernel: URL { root.appendingPathComponent("kernels/msl/present_ca.metal") }
+    static var presentAlphaCAKernel: URL { root.appendingPathComponent("kernels/msl/present_alpha_ca.metal") }
     static var aovMixKernel: URL { root.appendingPathComponent("kernels/msl/aov_mix.metal") }
     static var shared: URL { root.appendingPathComponent("shared", isDirectory: true) }
     /// The exact .3dm cutter (centina/build.sh), the bundle the web edition runs too.

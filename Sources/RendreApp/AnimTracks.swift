@@ -7,7 +7,7 @@ import simd
 /// a list of keys sorted by time; between two keys a value is the straight line, before the first and after the last it
 /// is held. A track set carries the camera (position, aim, field of view, roll), the dome (turn, intensity), parts
 /// moved as rigid bodies (a turn about an axis through a pivot, then a move), rig lights (colour, intensity) and parts'
-/// emission (colour, glow). Stage units throughout (the file's `mm.perUnit` says what one is).
+/// emission (colour, glow) and parts' material (a medium's density, the base colour). Stage units throughout (the file's `mm.perUnit` says what one is).
 struct AnimTracks: Equatable {
     /// One part set's motion: keys [t, degrees, dx, dy, dz].
     struct PartTrack: Equatable {
@@ -20,6 +20,9 @@ struct AnimTracks: Equatable {
     struct LightTrack: Equatable { var light: Int; var keys: [[Double]] }
     /// One part's emission: keys [t, r, g, b, strength] written over the part's own material copy.
     struct EmisTrack: Equatable { var part: Int; var keys: [[Double]] }
+    /// One part's material: keys [t, densityScale, r, g, b] written over the part's own material copy. densityScale reaches only a
+    /// part whose material is a medium (sigmaT = -ln(base) * densityScale); the base colour reaches every part.
+    struct MatTrack: Equatable { var part: Int; var keys: [[Double]] }
 
     /// keys [t, px, py, pz, tx, ty, tz, fov, roll]; roll in degrees.
     var camera: [[Double]] = []
@@ -28,8 +31,9 @@ struct AnimTracks: Equatable {
     var parts: [PartTrack] = []
     var lights: [LightTrack] = []
     var emis: [EmisTrack] = []
+    var mats: [MatTrack] = []
 
-    var isEmpty: Bool { camera.isEmpty && env.isEmpty && parts.isEmpty && lights.isEmpty && emis.isEmpty }
+    var isEmpty: Bool { camera.isEmpty && env.isEmpty && parts.isEmpty && lights.isEmpty && emis.isEmpty && mats.isEmpty }
     var movesParts: Bool { !parts.isEmpty }
 
     /// The key lines at `t`: straight between the two around it, held outside them.
@@ -51,6 +55,14 @@ struct AnimTracks: Equatable {
         guard let s = Self.sample(env, at: t, width: 2) else { return nil }
         let i = Self.sample(env, at: t, width: 3).map { $0[2] }
         return (s[1], i.flatMap { $0 >= 0 ? $0 : nil })
+    }
+
+    /// A material record with a mat key's values written: the base colour, and a medium's densityScale (a record with no medium keeps none).
+    static func material(_ rec: MatRecord, key k: [Double]) -> MatRecord {
+        var r = rec
+        r.fields["base"] = .array([.number(k[2]), .number(k[3]), .number(k[4])])
+        if var md = rec.sub("medium")?.fields { md["densityScale"] = .number(k[1]); r.fields["medium"] = .object(md) }
+        return r
     }
 
     /// Every moved part's transform at `t`: one per part (a part in two tracks takes the last).
@@ -101,6 +113,10 @@ struct AnimTracks: Equatable {
             guard let po = p.object, let i = po["part"]?.double.flatMap(Self.index) else { continue }
             emis.append(EmisTrack(part: i, keys: table(po["keys"], 5)))
         }
+        for p in o["mats"]?.array ?? [] {
+            guard let po = p.object, let i = po["part"]?.double.flatMap(Self.index) else { continue }
+            mats.append(MatTrack(part: i, keys: table(po["keys"], 5)))
+        }
         if isEmpty { return nil }
     }
 
@@ -119,6 +135,7 @@ struct AnimTracks: Equatable {
         }
         if !lights.isEmpty { o["lights"] = .array(lights.map { l in var r = JSONObject(); r["light"] = .num(Double(l.light)); r["keys"] = table(l.keys); return .object(r) }) }
         if !emis.isEmpty { o["emis"] = .array(emis.map { e in var r = JSONObject(); r["part"] = .num(Double(e.part)); r["keys"] = table(e.keys); return .object(r) }) }
+        if !mats.isEmpty { o["mats"] = .array(mats.map { e in var r = JSONObject(); r["part"] = .num(Double(e.part)); r["keys"] = table(e.keys); return .object(r) }) }
         return o
     }
 }

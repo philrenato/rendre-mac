@@ -118,9 +118,8 @@ extension Document {
         do {
             let next = try RendreDocument(root: scene)
             let stripped = rc["_geomStripped"]?.bool == true
-            swapScene(to: next, actionName: "Open Recipe", message: "Reproduced the render from its embedded recipe — "
-                      + (stripped ? "the imported mesh was too large to embed, so re-import it; materials, camera & lighting are restored."
-                                  : "the model, materials, camera & lighting are back."))
+            swapScene(to: next, actionName: "Open Recipe", message: "Rebuilt the render from its recipe."
+                      + (stripped ? " Re-import the model: it was too large to embed." : ""))
         } catch {
             viewport?.flash("This image’s recipe could not be opened: \(error)", seconds: 6)
         }
@@ -223,14 +222,14 @@ extension Document {
         guard let packed = Self.packRecipe(s, budget: Self.shareGeometryBudget, flagIn: nil) else { return }
         let url = Self.shareBase + "#rs=" + packed.text
         if url.count > Self.shareLinkLimit {
-            vp.flash("This render is too big for a link even with the imported mesh dropped — save the .rendre file or a recipe PNG and send that instead.", seconds: 8)
+            vp.flash("Too big for a link. Send the .rendre file or a recipe PNG instead.", seconds: 8)
             return
         }
         let pb = Self.sharePasteboard
         pb.clearContents()
         pb.setString(url, forType: .string)
-        let note = packed.stripped ? " — the imported mesh was too heavy for a link, so materials, camera and lighting travel but the far end re-imports the model" : ""
-        vp.flash(String(format: "Share link copied — %.1f KB, no backend. Paste it anywhere; opening it rebuilds this render in Rendre on the web%@.",
+        let note = packed.stripped ? " (without the imported mesh: re-import it there)" : ""
+        vp.flash(String(format: "Share link copied (%.1f KB). It opens this render in Rendre on the web%@.",
                         Double(packed.text.count) / 1024, note), seconds: 7)
     }
 

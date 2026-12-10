@@ -322,36 +322,66 @@ struct TurntableSpin: Equatable {
     var shift: SIMD2<Double> = .zero
     /// Cam Pan's elevation clipped by the floor somewhere in the turn.
     var floorClip: Bool
+    /// The turn's angle, signed (End − Start); a full turn is 2π. Ping-pong goes there and back.
+    var sweep = 2 * Double.pi
+    var pingPong = false
     static let camPanDeg = 15.0
+
+    /// A seamless loop: back and forth, or a whole number of turns.
+    var loops: Bool { Self.loops(sweep: sweep, pingPong: pingPong) }
+    static func loops(sweep: Double, pingPong: Bool) -> Bool {
+        if pingPong { return true }
+        let t = abs(sweep) / (2 * .pi)
+        return t >= 0.999 && abs(t - t.rounded()) < 1e-6
+    }
 
     static func floorElMin(targetY: Double, radius: Double, groundY: Double) -> Double {
         asin(max(-1, min(1, (groundY + OrbitCamera.floorEps - targetY) / max(radius, 1e-6))))
     }
 
     /// turnFrame: starts from where the camera stands; `fitFov` is the box FOV the fit is solved at.
-    static func frame(camera: OrbitCamera, bounds b: ShotBounds, aspect: Double, camPan: Bool, ease: Bool, fitFov: Double) -> TurntableSpin {
-        let off = camera.position - b.c, d = simd_length(off)
+    /// `startDeg`/`endDeg`: nil = the view's own angle / start + 360. `zoom` 1 = the fit distance (or the aim's own);
+    /// `aim` keeps a saved target and distance in place of the whole model's centre and fit.
+    static func frame(camera: OrbitCamera, bounds b: ShotBounds, aspect: Double, camPan: Bool, ease: Bool, fitFov: Double,
+                      startDeg: Double? = nil, endDeg: Double? = nil, zoom: Double = 1,
+                      aim: (target: SIMD3<Double>, dist: Double)? = nil, pingPong: Bool = false) -> TurntableSpin {
+        let tgt = aim?.target ?? b.c
+        let off = camera.position - tgt, d = simd_length(off)
         var el: Double, az0: Double
         if d > 1e-6 { el = asin(max(-1, min(1, off.y / d))); az0 = atan2(off.z, off.x) } else { el = 18 * .pi / 180; az0 = 0 }
+        if let s = startDeg { az0 = s * .pi / 180 }
+        var sweep = 2 * Double.pi
+        if let e = endDeg { sweep = e * .pi / 180 - az0 }
         let pan = camPanDeg * .pi / 180
-        var r = 0.0
-        for i in 0 ..< 72 {
-            let p = Double(i) / 72, az = az0 + p * 2 * .pi, e = el + (camPan ? sin(p * 2 * .pi) * pan : 0)
-            r = max(r, ShotRig.fitDistance(b.half, az: .pi / 2 - az, el: e, fovDeg: fitFov, aspect: aspect))
+        let z = max(zoom, 0.05)
+        var radius: Double
+        if let a = aim { radius = max(a.dist / z, 0.05) }
+        else {
+            // the worst pose around the turn wins (a whole lap at most); a part turn also samples its end
+            let full = abs(sweep) >= 2 * .pi - 1e-9
+            let span = full ? (sweep < 0 ? -2 * .pi : 2 * .pi) : sweep
+            var r = 0.0
+            for i in 0 ..< (full ? 72 : 73) {
+                let q = Double(i) / 72
+                let az = az0 + q * span, e = el + (camPan ? sin(q * 2 * .pi) * pan : 0)
+                r = max(r, ShotRig.fitDistance(b.half, az: .pi / 2 - az, el: e, fovDeg: fitFov, aspect: aspect))
+            }
+            radius = max(r * 1.12 / z, 0.05)
         }
-        let radius = max(r * 1.12, 0.05)
-        let elMin = floorElMin(targetY: b.c.y, radius: radius, groundY: camera.groundY)
+        let elMin = floorElMin(targetY: tgt.y, radius: radius, groundY: camera.groundY)
         el = max(el, elMin)
-        return TurntableSpin(target: b.c, az0: az0, el: el, radius: radius, fovDegrees: camera.fovDegrees, groundY: camera.groundY,
-                             ease: ease, camPan: camPan, shift: camera.shift, floorClip: camPan && el - pan < elMin - 1e-4)
+        return TurntableSpin(target: tgt, az0: az0, el: el, radius: radius, fovDegrees: camera.fovDegrees, groundY: camera.groundY,
+                             ease: ease, camPan: camPan, shift: camera.shift, floorClip: camPan && el - pan < elMin - 1e-4,
+                             sweep: sweep, pingPong: pingPong)
     }
 
     /// turnStepAt: the camera at normalized progress p.
     func camera(at p0: Double) -> OrbitCamera {
-        let p = min(max(p0, 0), 1)
+        var p = min(max(p0, 0), 1)
+        if pingPong { p = p < 0.5 ? 2 * p : 2 - 2 * p }
         var e = p
         if ease { e = e < 0.5 ? 2 * e * e : 1 - pow(-2 * e + 2, 2) / 2 }
-        let az = az0 + e * 2 * .pi
+        let az = az0 + e * sweep
         let el = max(self.el + (camPan ? sin(e * 2 * .pi) * Self.camPanDeg * .pi / 180 : 0),
                      Self.floorElMin(targetY: target.y, radius: radius, groundY: groundY))
         let ce = cos(el) * radius

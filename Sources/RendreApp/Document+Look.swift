@@ -14,6 +14,8 @@ struct LookState: Equatable {
     var bloom = 0.0, spread = 0.5, aberration = 0.0
     var quality: String? = "studio"
     var style = ImageStyle()
+    /// The Still's samples: the Quality pill sets them with the bounces, so one Undo puts both back (the Still sheet's own segment edits `stillSettings` directly).
+    var samples = 512
 }
 
 extension Document {
@@ -28,7 +30,7 @@ extension Document {
         return LookState(exposure: Double(r.lookWord(29)), bounces: r.bounces, denoise: Double(r.lookWord(36)),
                          aperture: r.aperture, focusBias: r.focusBias, focusAbs: r.focusAbs,
                          bloom: Double(r.lookWord(38)), spread: Double(r.lookWord(39)), aberration: Double(r.lookWord(41)), quality: qualityPick,
-                         style: r.style)
+                         style: r.style, samples: stillSettings.samples)
     }
 
     func wireLook(_ vp: Viewport) {
@@ -68,10 +70,12 @@ extension Document {
     func editLook(final: Bool, _ action: String, _ change: (inout LookState) -> Void) {
         guard viewport?.renderer != nil else { return }
         var s = look
+        let from0 = look
         change(&s)
         if !final {
             if lookDragStart == nil { lookDragStart = look }
             setLook(s)
+            if look.bounces != from0.bounces || look.aperture != from0.aperture || look.focusBias != from0.focusBias || look.focusAbs != from0.focusAbs { viewport?.noteDrag() }
             return
         }
         let from = lookDragStart ?? look
@@ -89,7 +93,7 @@ extension Document {
         setLook(s)
     }
 
-    /// Writes the look into the renderer's words: the trace restarts for bounces, depth of field and exposure; bloom,
+    /// Writes the look into the renderer's words: the trace restarts for bounces and depth of field; exposure, the preview denoise, bloom,
     /// spread, chromatic aberration and the image style only re-present (the present pass reads them from the same
     /// accumulation).
     func setLook(_ s: LookState) {
@@ -100,9 +104,12 @@ extension Document {
         r.setLookWord(38, Float(s.bloom)); r.setLookWord(39, Float(s.spread)); r.setLookWord(41, Float(s.aberration))
         r.style = s.style.clamped
         qualityPick = s.quality
+        if stillSettings.samples != s.samples { stillSettings.samples = s.samples }
         lookExposure = s.exposure; lookBounces = Double(s.bounces); lookDof = (s.aperture, s.focusBias, s.focusAbs)
-        let traced = old.exposure != s.exposure || old.bounces != s.bounces || old.denoise != s.denoise || old.aperture != s.aperture
+        // exposure and the preview denoise are read only by the present pass (no trace kernel reads them), so they re-present
+        let traced = old.bounces != s.bounces || old.aperture != s.aperture
             || old.focusBias != s.focusBias || old.focusAbs != s.focusAbs
+            || (old.exposure != s.exposure && Self.mutated("exposureResetsAccum"))
             || (old.style != s.style && Self.mutated("imageStyleResetsAccum"))
         if traced { vp.materialChanged() } else { vp.remixChanged() }
         showLook()
@@ -123,8 +130,12 @@ extension Document {
     /// rtApplyQuality: bounces and the render's samples from the preset; preview denoise back on.
     func applyQuality(_ q: String) {
         guard let Q = Self.qualityPresets[q] else { return }
-        stillSettings.samples = Q.samples
-        editLook(final: true, "Quality") { $0.bounces = Q.bounces; $0.quality = q; $0.denoise = 1 }
+        if Self.mutated("qualitySamplesOutsideUndo") {
+            stillSettings.samples = Q.samples   // red: the old behaviour, outside the undo step
+            editLook(final: true, "Quality") { $0.bounces = Q.bounces; $0.quality = q; $0.denoise = 1 }
+            return
+        }
+        editLook(final: true, "Quality") { $0.bounces = Q.bounces; $0.quality = q; $0.denoise = 1; $0.samples = Q.samples }
     }
 
     /// Save's look: the dialed values over the file's (written only once something here was dialed).
@@ -412,6 +423,12 @@ extension Document {
 
 extension Document {
     /// The Measure button and View › Measure (setMeasure): clicks place points on the surface instead of selecting.
+    /// View › Show Render Stats: every stage's readout follows the one preference.
+    @objc func toggleStatsHUD(_ sender: Any?) {
+        Prefs.setStatsHUD(!Prefs.statsHUD)
+        for vp in Viewport.all.allObjects { vp.refreshStats() }
+    }
+
     @objc func toggleMeasure(_ sender: Any?) {
         guard let vp = viewport, vp.renderer != nil else { return }
         measureOn.toggle()

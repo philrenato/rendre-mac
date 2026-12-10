@@ -21,7 +21,7 @@ final class SceneSizeRow: NSView, NSTextFieldDelegate {
     let source = NSTextField(labelWithString: "")
     let label = NSTextField(labelWithString: "Model size")
     private(set) var shownMM: Double?
-    private lazy var fieldWidth = field.widthAnchor.constraint(equalToConstant: 50)
+    private lazy var fieldWidth = field.widthAnchor.constraint(equalToConstant: 52)
 
     var unit: (id: String, mm: Double) {
         let id = TestScript.path == nil ? UserDefaults.standard.string(forKey: Self.unitKey) ?? "mm" : (Self.scriptUnit ?? "mm")
@@ -33,7 +33,7 @@ final class SceneSizeRow: NSView, NSTextFieldDelegate {
     init() {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        label.font = .systemFont(ofSize: 11); label.textColor = .secondaryLabelColor
+        label.font = .systemFont(ofSize: 11); label.textColor = .quietText
         field.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         field.alignment = .right; field.controlSize = .small
         field.delegate = self; field.target = self; field.action = #selector(fieldCommitted)
@@ -43,7 +43,7 @@ final class SceneSizeRow: NSView, NSTextFieldDelegate {
         slider.minValue = 0; slider.maxValue = Self.steps; slider.isContinuous = true; slider.controlSize = .small
         slider.target = self; slider.action = #selector(slid)
         slider.onRelease = { [weak self] in guard let self else { return }; self.commit(Self.mm(self.slider.doubleValue)) }
-        source.font = .systemFont(ofSize: 10); source.textColor = .tertiaryLabelColor; source.lineBreakMode = .byTruncatingTail
+        source.font = .systemFont(ofSize: 10); source.textColor = .quietText; source.lineBreakMode = .byTruncatingTail
         source.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         tip(slider, "The model's long edge; sets its real scale")
         tip(field, "The model's long edge; sets its real scale")
@@ -54,13 +54,13 @@ final class SceneSizeRow: NSView, NSTextFieldDelegate {
         fieldWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
             label.leadingAnchor.constraint(equalTo: leadingAnchor), label.topAnchor.constraint(equalTo: topAnchor, constant: 2),
-            unitPopup.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 2), unitPopup.centerYAnchor.constraint(equalTo: field.centerYAnchor),
+            unitPopup.leadingAnchor.constraint(equalTo: label.trailingAnchor, constant: 5), unitPopup.centerYAnchor.constraint(equalTo: field.centerYAnchor),
             unitPopup.widthAnchor.constraint(equalToConstant: 32),
-            field.trailingAnchor.constraint(equalTo: unitPopup.leadingAnchor, constant: -2),
+            field.trailingAnchor.constraint(equalTo: trailingAnchor),
             field.firstBaselineAnchor.constraint(equalTo: label.firstBaselineAnchor),
             // the field gives way to its label: never over "Model size" (it covered the label's last letters in a
             // narrow column), 50 pt when the row has room, 40 at the least
-            label.trailingAnchor.constraint(lessThanOrEqualTo: field.leadingAnchor, constant: -4),
+            unitPopup.trailingAnchor.constraint(lessThanOrEqualTo: field.leadingAnchor, constant: -4),
             fieldWidth, field.widthAnchor.constraint(greaterThanOrEqualToConstant: 40),
             slider.leadingAnchor.constraint(equalTo: leadingAnchor), slider.trailingAnchor.constraint(equalTo: trailingAnchor),
             slider.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 3),

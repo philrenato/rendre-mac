@@ -46,7 +46,7 @@ extension Document {
         let label = NSTextField(labelWithString: "Weigh in")
         let row = NSStackView(views: [label, pop]); row.spacing = 8
         let note = NSTextField(labelWithString: "A manifest is a text note: real weight, size and watertightness.")
-        note.font = .systemFont(ofSize: 11); note.textColor = .secondaryLabelColor
+        note.font = .systemFont(ofSize: 11); note.textColor = .quietText
         let col = NSStackView(views: [row, note]); col.orientation = .vertical; col.alignment = .leading; col.spacing = 4
         col.edgeInsets = NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
         p.accessoryView = col

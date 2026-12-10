@@ -4,7 +4,7 @@ import RendreGPU
 import RendreImport
 import RendreScene
 
-// rendre-cli render-rt <scene.rendre|mesh> --frames N --out x.png [--size WxH] [--bvh|--lean [--lean-chunk N]] [--seed S] [--time-bvh]
+// rendre-cli render-rt <scene.rendre|mesh> --frames N --out x.png [--size WxH] [--bvh|--lean [--lean-chunk N]] [--seed S] [--raw f32.bin] [--time T] [--time-bvh]
 //   Renders through the web's trace kernel with every input built in Swift (GeometryPack +
 //   ShadingPack). Default intersection: Metal's intersector (kernels/native/trace_rt.metal);
 //   --bvh runs the web BVH walk (kernels/msl/trace.metal) through the same harness; --lean runs
@@ -50,7 +50,8 @@ func meshDocument(_ url: URL) throws -> RendreDocument {
 func dmb(_ b: Int) -> String { String(format: "%.1f MB", Double(b) / 1e6) }
 
 func runRenderRT(_ args: [String]) throws {
-    var input: String?, out: String?, frames = 16, w = 320, h = 200, mode = TraceIntersect.rt, seed = 0, timeBVH = false
+    var input: String?, out: String?, raw: String?, frames = 16, w = 320, h = 200, mode = TraceIntersect.rt, seed = 0, timeBVH = false
+    var shadeOpts = ShadingPack.Options()   // --time S: the scene clock (field media)
     var leanChunk: Int?
     var i = 0
     while i < args.count {
@@ -59,11 +60,13 @@ func runRenderRT(_ args: [String]) throws {
         switch a {
         case "--frames": frames = max(1, Int(next()) ?? frames)
         case "--out": out = next()
+        case "--raw": raw = next()   // the mean LINEAR rgb (Float32, w*h*3), for checks that cannot read tone-mapped bytes
         case "--bvh": mode = .bvh
         case "--lean": mode = .lean
         case "--lean-chunk": leanChunk = Int(next())
         case "--time-bvh": timeBVH = true
         case "--seed": seed = Int(next()) ?? 0
+        case "--time": shadeOpts.volTime = Double(next()) ?? 0
         case "--size":
             let p = next().split(separator: "x").compactMap { Int($0) }
             guard p.count == 2, p[0] > 0, p[1] > 0 else { usage() }
@@ -97,7 +100,7 @@ func runRenderRT(_ args: [String]) throws {
         var lp: LeanPack? = try LeanPack.build(document: doc!)
         let tPack = Date().timeIntervalSince(t1)
         peak.sample()
-        let shade = try ShadingPack.build(document: doc!, width: w, height: h)
+        let shade = try ShadingPack.build(document: doc!, width: w, height: h, options: shadeOpts)
         nT = lp!.triangleCount
         packLine = String(format: "LeanPack %.2f s (weld %.2f s: %d corners -> %d vertices, %.2fx; normals %@, uv %@)",
                           tPack, lp!.weldSeconds, lp!.cornerCount, lp!.vertexCount, Double(lp!.cornerCount) / Double(lp!.vertexCount),
@@ -109,7 +112,7 @@ func runRenderRT(_ args: [String]) throws {
         var geom: GeometryPack? = try GeometryPack.build(document: doc!)
         let tPack = Date().timeIntervalSince(t1)
         peak.sample()
-        let shade = try ShadingPack.build(document: doc!, width: w, height: h)
+        let shade = try ShadingPack.build(document: doc!, width: w, height: h, options: shadeOpts)
         nT = geom!.triangleCount
         packLine = String(format: "GeometryPack (incl. BVH, %d nodes) %.2f s", geom!.nodeCount, tPack)
         ts = traceScene(geom!, shade)
@@ -135,6 +138,12 @@ func runRenderRT(_ args: [String]) throws {
         let exposure = uni(0).withUnsafeBytes { $0.load(fromByteOffset: 116, as: Float.self) }
         try writePNG(resolveAccum(r.accum[frames]!, frames: frames, exposure: exposure), width: w, height: h,
                      depth: .eight, to: URL(fileURLWithPath: out))
+    }
+    if let raw {
+        let a = r.accum[frames]!
+        var d = [Float](repeating: 0, count: w * h * 3)
+        for i in 0 ..< w * h { let n = max(a[i * 4 + 3], 1); d[i * 3] = a[i * 4] / n; d[i * 3 + 1] = a[i * 4 + 1] / n; d[i * 3 + 2] = a[i * 4 + 2] / n }
+        try d.withUnsafeBytes { Data($0) }.write(to: URL(fileURLWithPath: raw))
     }
     let nan = r.accum[frames]!.reduce(0) { $0 + ($1.isFinite ? 0 : 1) }
     let res = nt.residentBytes

@@ -7,7 +7,7 @@ import AppKit
 /// contrast, saturation, vignette, sharpen) and the fold ADVANCED / LENS (bloom, bloom spread, chromatic aberration).
 @MainActor
 final class LookPanel {
-    let cameraHead = LookPanel.fold("CAMERA")
+    let cameraHead = LookPanel.fold("CAMERA", top: true)
     let angleKey = LookPanel.key("ANGLE"), cropKey = LookPanel.key("CROP")
     let angles = NSSegmentedControl(labels: ["Front", "3/4", "Side", "Top", "Hero"], trackingMode: .momentary, target: nil, action: nil)
     let fit = NSSegmentedControl(labels: ["Wide", "Fit", "Tight", "Poster"], trackingMode: .selectOne, target: nil, action: nil)
@@ -27,8 +27,8 @@ final class LookPanel {
     let qualityFold = LookPanel.fold("QUALITY")
     let quality = NSSegmentedControl(labels: ["Draft", "Studio", "Final"], trackingMode: .selectOne, target: nil, action: nil)
     let bounces = NSSegmentedControl(labels: ["1", "2", "4", "8"], trackingMode: .selectOne, target: nil, action: nil)
-    let bounceField = NSTextField()
-    let denoise = NSButton(checkboxWithTitle: "Denoise preview", target: nil, action: nil)
+    let bounceField = TypedField()
+    let denoise = ChoiceButton(checkboxWithTitle: "Denoise preview", target: nil, action: nil)
 
     let dofFold = LookPanel.fold("DEPTH OF FIELD")
     let aperture = SliderRow(title: "Aperture", unit: "%", lo: 0, hi: 100, k: 1, digits: 0, tip: "Lens aperture: 0 is everything sharp, raise it for shallow focus")
@@ -59,6 +59,8 @@ final class LookPanel {
     var onWhiteBalance: ((Double, Bool) -> Void)?, onContrast: ((Double, Bool) -> Void)?, onSaturation: ((Double, Bool) -> Void)?
     var onVignette: ((Double, Bool) -> Void)?, onSharpen: ((Double, Bool) -> Void)?
     var onFold: (() -> Void)?
+    /// A fold about to open, and just opened (its head).
+    var onOpening: ((NSButton) -> Void)?, onOpened: ((NSButton) -> Void)?
     /// A saved view picked (its id), + Save view, or the popup's Rename… / Delete on the current view.
     var onView: ((String) -> Void)?, onSaveView: (() -> Void)?, onRenameView: (() -> Void)?, onDeleteView: (() -> Void)?
 
@@ -68,8 +70,7 @@ final class LookPanel {
     static let bounceSteps = [1, 2, 4, 8]
     private let target = Target()
 
-    /// The folds' open state, kept per person.
-    static let foldKeys = ["lookQualityOpen", "lookDofOpen", "lookAdvancedOpen", "lookStyleOpen", "lookCameraOpen", "lookExposureOpen", "lookImageOpen"]
+    /// The folds' open state: quality, DOF, advanced, style, camera, exposure, image.
     private(set) var open: [Bool] = [false, false, false, false, true, true, true]
 
     /// The rows each fold shows when open.
@@ -96,6 +97,7 @@ final class LookPanel {
             seg.target = target; seg.action = #selector(Target.segment(_:))
             for (i, t) in tips.enumerated() { seg.setToolTip(Prefs.tooltips ? t : nil, forSegment: i) }
         }
+        for seg in [angles, fit] { seg.segmentDistribution = .fillProportionally }   // "3/4" gives its slack to "Front"
         fit.selectedSegment = 1; quality.selectedSegment = 1; bounces.selectedSegment = 1
         quality.setAccessibilityLabel("Quality"); bounces.setAccessibilityLabel("Bounces")
         tip(angles, "Frame the model from a preset angle"); tip(fit, "How much of the frame the model fills; keeps your angle")
@@ -104,7 +106,7 @@ final class LookPanel {
         bounceField.alignment = .right; bounceField.integerValue = 2
         bounceField.target = target; bounceField.action = #selector(Target.bounceTyped(_:))
         tip(bounceField, "An exact bounce count, 1–32")
-        let or = NSTextField(labelWithString: "or"); or.font = .systemFont(ofSize: 10); or.textColor = .tertiaryLabelColor
+        let or = NSTextField(labelWithString: "or"); or.font = .systemFont(ofSize: 10); or.textColor = .quietText
         let br = NSStackView(views: [bounces, or, bounceField]); br.spacing = 5
         bounceField.widthAnchor.constraint(equalToConstant: 34).isActive = true
         bounceRow = br
@@ -113,7 +115,7 @@ final class LookPanel {
         tip(denoise, "Cleans up the grainy early frames; the final render is untouched")
         focusPick.bezelStyle = .push; focusPick.controlSize = .small
         focusPick.image = NSImage(systemSymbolName: "scope", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 10, weight: .regular))
-        focusPick.imagePosition = .imageLeading
+        focusPick.imagePosition = .imageLeading; focusPick.imageHugsTitle = true; focusPick.alignment = .left
         focusPick.target = target; focusPick.action = #selector(Target.focusPick(_:))
         tip(focusPick, "Click a point on the model and focus snaps to that depth")
         lens.onChange = { [weak self] v, f in self?.onLens?(v, f) }
@@ -129,7 +131,7 @@ final class LookPanel {
         saveView.bezelStyle = .push; saveView.controlSize = .small
         saveView.target = target; saveView.action = #selector(Target.saveView(_:))
         tip(saveView, "Keep this camera as a named view")
-        let vl = NSTextField(labelWithString: "Views"); vl.font = .systemFont(ofSize: 11); vl.textColor = .secondaryLabelColor
+        let vl = NSTextField(labelWithString: "Views"); vl.font = .systemFont(ofSize: 11); vl.textColor = .quietText
         let pickRow = NSStackView(views: [vl, views]); pickRow.spacing = 4
         viewsRow = NSStackView(views: [pickRow, saveView]); viewsRow.orientation = .vertical; viewsRow.alignment = .leading; viewsRow.spacing = 6
         pickRow.widthAnchor.constraint(equalTo: viewsRow.widthAnchor).isActive = true
@@ -147,40 +149,47 @@ final class LookPanel {
         saturation.onChange = { [weak self] v, f in self?.onSaturation?(v, f) }
         vignette.onChange = { [weak self] v, f in self?.onVignette?(v, f) }
         sharpen.onChange = { [weak self] v, f in self?.onSharpen?(v, f) }
-        for (i, f) in [qualityFold, dofFold, advancedFold, styleFold, cameraHead, exposureHead, image.fold].enumerated() {
+        for (i, f) in folds.enumerated() {
             f.tag = i; f.target = target; f.action = #selector(Target.fold(_:))
             tip(f, ["Quality preset, light bounces, preview denoise", "Aperture and focus", "Bloom and chromatic aberration",
                     "Grade the finished picture: never re-renders", "Angle, framing, lens, shift, saved views", "Image brightness",
                     "Size, aspect and print size of the render"][i])
         }
-        // CAMERA, EXPOSURE and IMAGE start open, the rest folded
-        for (i, k) in Self.foldKeys.enumerated() { open[i] = TestScript.path == nil ? UserDefaults.standard.object(forKey: k) as? Bool ?? (i >= 4) : i >= 4 }
+        if ControlsPanel.startsFolded { open = open.map { _ in false } }
         applyFolds()
     }
 
     /// A control's key above it: smaller and quieter than a section head.
     static func key(_ s: String) -> NSTextField {
         let l = NSTextField(labelWithAttributedString: NSAttributedString(string: s, attributes: [
-            .font: NSFont.systemFont(ofSize: 9, weight: .medium), .foregroundColor: NSColor.tertiaryLabelColor, .kern: 0.8]))
+            .font: NSFont.systemFont(ofSize: 10, weight: .medium), .foregroundColor: NSColor.quietText, .kern: 0.6]))
         l.setAccessibilityElement(false)
         return l
     }
 
-    static func fold(_ title: String) -> NSButton {
-        let b = NSButton(title: "", target: nil, action: nil)
+    /// `top`: one of the column's own sections; without it, a section inside one.
+    static func fold(_ title: String, top: Bool = false) -> NSButton {
+        let b = FoldButton(title: "", target: nil, action: nil)
         b.isBordered = false; b.bezelStyle = .regularSquare
         b.imagePosition = .imageTrailing; b.imageHugsTitle = true
-        b.attributedTitle = NSAttributedString(string: title, attributes: [.font: NSFont.systemFont(ofSize: 10, weight: .semibold),
-                                                                           .foregroundColor: NSColor.secondaryLabelColor])
-        b.contentTintColor = .secondaryLabelColor
+        b.attributedTitle = NSAttributedString(string: title, attributes: [.font: top ? PanelText.headFont : PanelText.subheadFont,
+                                                                           .foregroundColor: top ? NSColor.labelColor : .quietText])
+        b.contentTintColor = .quietText
+        b.heightAnchor.constraint(greaterThanOrEqualToConstant: 22).isActive = true
         return b
     }
 
+    private var folds: [NSButton] { [qualityFold, dofFold, advancedFold, styleFold, cameraHead, exposureHead, image.fold] }
+    /// The folds inside LOOK, each with its place in `open`.
+    var lowerFolds: [(Int, NSButton)] { [0, 1, 5, 3, 2].map { ($0, folds[$0]) } }
+
     func setOpen(_ i: Int, _ o: Bool) {
+        let opens = o && !open[i]
+        if opens { onOpening?(folds[i]) }
         open[i] = o
-        if TestScript.path == nil { UserDefaults.standard.set(o, forKey: Self.foldKeys[i]) }
         applyFolds()
         onFold?()
+        if opens { onOpened?(folds[i]) }
     }
 
     private func applyFolds() {
@@ -197,9 +206,7 @@ final class LookPanel {
     /// The saved views by name, then Rename… and Delete for the current one.
     func showViews(_ list: [(id: String, name: String)], current: String?) {
         views.removeAllItems()
-        if list.isEmpty {
-            views.addItem(withTitle: "No saved views"); views.lastItem?.isEnabled = false
-        }
+        views.superview?.isHidden = list.isEmpty   // the menu shows once there is a view to pick
         for v in list { views.addItem(withTitle: v.name); views.lastItem?.representedObject = v.id }
         let cur = list.first { $0.id == current }
         if let cur {

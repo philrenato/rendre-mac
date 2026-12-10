@@ -70,8 +70,8 @@ enum Autosave {
 
     /// Reopens every stored window; true when any was found.
     @discardableResult
-    static func restoreAll() -> Bool {
-        let ids = storedSessions()
+    static func restoreAll(only: [String]? = nil) -> Bool {
+        let ids = storedSessions().filter { only?.contains($0) ?? true }
         var any = false
         for id in ids {
             guard let core = try? PersistCore(dir: sessions.appendingPathComponent(id, isDirectory: true)) else { continue }
@@ -261,9 +261,11 @@ extension Document {
 
     /// The window's record (source, saved file, look) appended to its journal now; a snapshot when two minutes passed.
     func autosaveNow() {
+        if let run = animRun, run.isPreview, !Self.mutated("saveWritesHeldFrame") { autosaveSoon(); return }   // the stage shows a frame, not the scene
         guard Autosave.enabled, !Self.mutated("autosaveOff"), let s = autosave, isReady, let src = s.source,
               let lookData = try? composedLook(), let base = try? RendreDocument.load(data: lookData) else { return }
         s.timer?.invalidate(); s.timer = nil
+        if Self.mutated("versionOnAutosave"), hasHistoryFile, let f = fileURL { recordHistoryPoint(f) }   // red: the crash backup is no history point
         var o = JSONObject()
         o["v"] = .num(1)
         o["source"] = .object(src)

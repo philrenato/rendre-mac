@@ -39,7 +39,7 @@ final class TemplatesSection: NSStackView {
         let rules = MaterialTemplates.rules
         if rules.isEmpty {
             let l = NSTextField(labelWithString: "No rules: imports wear what the file asks for.")
-            l.font = .systemFont(ofSize: 11); l.textColor = .secondaryLabelColor
+            l.font = .systemFont(ofSize: 11); l.textColor = .quietText
             list.addArrangedSubview(l)
         }
         for (i, r) in rules.enumerated() { list.addArrangedSubview(row(i, r)) }

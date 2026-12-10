@@ -329,7 +329,7 @@ final class LensPanel: StagePanel {
         super.init(frame: .zero)
         appearance = PanelFill.appearance   // its controls sit on the drawers' gray (LensFrameView), in Light mode too
         let head = ControlsPanel.head("LENS")
-        hint.font = .systemFont(ofSize: 11); hint.textColor = .secondaryLabelColor
+        hint.font = .systemFont(ofSize: 11); hint.textColor = .quietText
         hint.lineBreakMode = .byWordWrapping; hint.maximumNumberOfLines = 2; hint.preferredMaxLayoutWidth = Self.width - 20
         applyButton.bezelStyle = .push; applyButton.bezelColor = .controlAccentColor; applyButton.keyEquivalent = ""
         discardButton.bezelStyle = .push
@@ -391,7 +391,7 @@ final class LensChip: NSView {
         image.wantsLayer = true; image.layer?.cornerRadius = 4; image.layer?.masksToBounds = true
         label.font = .systemFont(ofSize: 12); label.lineBreakMode = .byTruncatingTail
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        clear.bezelStyle = .regularSquare; clear.isBordered = false; clear.contentTintColor = .secondaryLabelColor
+        clear.bezelStyle = .regularSquare; clear.isBordered = false; clear.contentTintColor = .quietText
         clear.target = self; clear.action = #selector(clearPressed(_:))
         for v in [image, label, clear] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
         NSLayoutConstraint.activate([

@@ -286,7 +286,7 @@ final class LooksPanel: NSView, NSTextFieldDelegate {
             b.target = self; b.action = a
             tip(b, t)
         }
-        empty.font = .systemFont(ofSize: 11); empty.textColor = .secondaryLabelColor
+        empty.font = .systemFont(ofSize: 11); empty.textColor = .quietText
         list.orientation = .vertical; list.alignment = .leading; list.spacing = 3
         let col = NSStackView(views: [list, empty, captureButton, renderAllButton])
         col.orientation = .vertical; col.alignment = .leading; col.spacing = 5

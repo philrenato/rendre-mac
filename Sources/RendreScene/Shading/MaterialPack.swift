@@ -349,6 +349,7 @@ public struct MaterialTable: Sendable {
         }
         // the Filigrana parts' rows follow, in their part order (GeometryPack.assemble)
         for fp in Filigrana(document: doc)?.renderParts() ?? [] { ov.append(MatRecord(fields: fp.record)) }
+        for fp in Particles.renderParts(document: doc) { ov.append(MatRecord(fields: fp.record)) }   // after the cage's, as GeometryPack.assemble
         self.rows = rows
         overrides = ov
         partRows = pr; partHidden = hid

@@ -246,7 +246,7 @@ extension Document {
         guard let w = window else { return }
         let a = NSAlert()
         a.messageText = "Update “\(name)”?"
-        a.informativeText = "A model with this name is already on the stage. Update swaps in the new geometry part by part, keeping the materials and visibility you tuned. Append adds it beside what’s there."
+        a.informativeText = "It’s already on the stage. Update swaps in the new geometry and keeps your materials; Append adds it beside."
         a.addButton(withTitle: "Update")
         a.addButton(withTitle: "Append")
         a.addButton(withTitle: "Cancel")
@@ -494,6 +494,7 @@ extension Document {
         } else {
             let w = r.scene.partWord(pi)
             r.scene.setPartWord(pi, on ? (w & 0x7fff_ffff) : (w | 0x8000_0000))
+            followSpecks(pi, hidden: !on)
             vp.materialChanged()
         }
         refreshParts()

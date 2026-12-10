@@ -307,7 +307,15 @@ struct StillResult: Sendable {
 /// timeout) is traced again from its first sample (sample 0 overwrites every traced pixel) at an eighth of the work
 /// per buffer.
 struct TraceSlicer {
-    static let targetMs = 40.0
+    /// GPU milliseconds one buffer is sized to. The cost of a slab is not its rows' share of the sample: a slab of a few dozen
+    /// rows leaves most of the GPU idle (the threads wait on their own long paths), so at 40 ms a still of the tea scene ran at
+    /// 0.42 M samples/s where whole-frame buffers give 0.75 (a batch of 1920² stills took 43 minutes). 250 ms reaches
+    /// 97% of that, and its longest buffer stays near half a second, far from the second after which macOS stops one.
+    /// RENDRE_TRACE_TARGET_MS is a test run's own target; the gate's red run is the old 40.
+    static var targetMs: Double {
+        if Document.mutated("sliceTarget40") { return 40 }
+        return AppPaths.env("RENDRE_TRACE_TARGET_MS").flatMap(Double.init) ?? 40   // r489: 40 as r487 (250 measured no faster on ordinary scenes, 12-07)
+    }
     static let firstRows = 32
     static let maxSamples = 64
     /// GPU milliseconds per row per sample, nil before the first buffer.
@@ -379,6 +387,14 @@ struct StillPipelines {
     let aovSlots: TraceSlots
     let present: MTLRenderPipelineState
     let presentAlpha: MTLRenderPipelineState
+    /// present / presentAlpha with the chromatic-aberration fix: chosen only while CA is above 0 (AppPaths.presentCAKernel).
+    let presentCA: MTLRenderPipelineState
+    let presentAlphaCA: MTLRenderPipelineState
+    /// The present pass for these uniforms: u[41] is the CA amount.
+    func presentFor(_ u: [UInt32], alpha: Bool = false) -> MTLRenderPipelineState {
+        let ca = Float(bitPattern: u[41]) > 0
+        return alpha ? (ca ? presentAlphaCA : presentAlpha) : (ca ? presentCA : present)
+    }
     let signedNormals: MTLComputePipelineState
     /// aov_mix (rtDenoiseFinal's mix pass): accum + Σ layer × mix, the color the denoiser reads when lights are on.
     let mix: MTLComputePipelineState
@@ -897,7 +913,7 @@ final class StillJob: @unchecked Sendable {
                 rp.colorAttachments[0].texture = target; rp.colorAttachments[0].loadAction = .dontCare; rp.colorAttachments[0].storeAction = .store
                 guard let enc = cb.makeRenderCommandEncoder(descriptor: rp) else { return }
                 enc.setViewport(MTLViewport(originX: 0, originY: 0, width: Double(W), height: Double(bh), znear: 0, zfar: 1))
-                enc.setRenderPipelineState(sp.present)
+                enc.setRenderPipelineState(sp.presentFor(pu))
                 pu.withUnsafeBytes { enc.setFragmentBytes($0.baseAddress!, length: 1312, index: 0) }
                 enc.setFragmentBuffer(accum, offset: 0, index: 1); enc.setFragmentBuffer(ids, offset: 0, index: 2)
                 let al = lightsBuf ?? bufs["accumLights"]!
@@ -1166,7 +1182,7 @@ final class StillJob: @unchecked Sendable {
                 rp.colorAttachments[0].texture = target; rp.colorAttachments[0].loadAction = .dontCare; rp.colorAttachments[0].storeAction = .store
                 guard let enc = cb.makeRenderCommandEncoder(descriptor: rp) else { throw GPUError.allocation("present encoder") }
                 enc.setViewport(MTLViewport(originX: 0, originY: 0, width: Double(W), height: Double(bh), znear: 0, zfar: 1))
-                enc.setRenderPipelineState(alpha ? sp.presentAlpha : sp.present)
+                enc.setRenderPipelineState(sp.presentFor(pu, alpha: alpha))
                 pu.withUnsafeBytes { enc.setFragmentBytes($0.baseAddress!, length: 1312, index: 0) }
                 enc.setFragmentBuffer(src, offset: 0, index: 1)
                 enc.setFragmentBuffer(ids, offset: 0, index: 2)

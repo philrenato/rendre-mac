@@ -103,7 +103,7 @@ final class ABHud: StagePanel {
         super.init(frame: .zero)
         let title = NSTextField(labelWithString: "A / B compare")
         title.font = .systemFont(ofSize: 13, weight: .bold)
-        caption.font = .systemFont(ofSize: 12); caption.textColor = .secondaryLabelColor
+        caption.font = .systemFont(ofSize: 12); caption.textColor = .quietText
         caption.preferredMaxLayoutWidth = 300
         captureButton.image = NSImage(systemSymbolName: "arrow.left.arrow.right", accessibilityDescription: nil)
         captureButton.imagePosition = .imageLeading; captureButton.bezelStyle = .push; captureButton.bezelColor = .controlAccentColor
@@ -213,10 +213,10 @@ final class ABCompareView: NSView {
         }
         pill("A", at: NSPoint(x: x - 34, y: bounds.height - 36))
         pill("B", at: NSPoint(x: x + 10, y: bounds.height - 36))
-        let hint = NSAttributedString(string: "drag to wipe", attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor(white: 0.8, alpha: 1)])
+        let hint = NSAttributedString(string: "drag to wipe", attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.white])
         let hs = hint.size()
         let hr = NSRect(x: bounds.midX - hs.width / 2 - 12, y: 18, width: hs.width + 24, height: hs.height + 10)
-        NSColor.black.withAlphaComponent(0.5).setFill()
+        NSColor.black.withAlphaComponent(0.6).setFill()
         NSBezierPath(roundedRect: hr, xRadius: 8, yRadius: 8).fill()
         hint.draw(at: NSPoint(x: hr.minX + 12, y: hr.minY + 5))
     }

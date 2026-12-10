@@ -126,7 +126,7 @@ final class AfterImageScene: @unchecked Sendable {
         let rp = MTLRenderPassDescriptor()
         rp.colorAttachments[0].texture = target; rp.colorAttachments[0].loadAction = .dontCare; rp.colorAttachments[0].storeAction = .store
         guard let enc = cb.makeRenderCommandEncoder(descriptor: rp) else { throw Failure(description: "no encoder") }
-        enc.setRenderPipelineState(sp.present)
+        enc.setRenderPipelineState(sp.presentFor(uni))
         uni.withUnsafeBytes { enc.setFragmentBytes($0.baseAddress!, length: 1312, index: 0) }
         enc.setFragmentBuffer(accum, offset: 0, index: 1); enc.setFragmentBuffer(ids, offset: 0, index: 2)
         enc.setFragmentBuffer(layers, offset: 0, index: 3); enc.setFragmentBuffer(mix, offset: 0, index: 4)
@@ -244,7 +244,7 @@ final class AfterImageRetouch: NSObject, NSWindowDelegate, MTKViewDelegate {
         buttons.orientation = .vertical; buttons.alignment = .leading; buttons.spacing = 6
         for b in [resaveButton!, swapButton!, backButton!] { b.bezelStyle = .rounded; b.controlSize = .regular }
         buttons.translatesAutoresizingMaskIntoConstraints = false
-        note.font = .systemFont(ofSize: 11); note.textColor = .secondaryLabelColor
+        note.font = .systemFont(ofSize: 11); note.textColor = .quietText
         note.translatesAutoresizingMaskIntoConstraints = false
         let root = NSView()
         for v in [view, side] as [NSView] { root.addSubview(v) }
@@ -276,11 +276,11 @@ final class AfterImageRetouch: NSObject, NSWindowDelegate, MTKViewDelegate {
         panel.addArrangedSubview(title)
         func full(_ v: NSView) { panel.addArrangedSubview(v); v.widthAnchor.constraint(equalTo: panel.widthAnchor).isActive = true }
         if scene.n == 0 && scene.env == nil {
-            let t = NSTextField(labelWithString: "Nothing to remix in this render."); t.textColor = .tertiaryLabelColor; full(t)
+            let t = NSTextField(labelWithString: "Nothing to remix in this render."); t.textColor = .quietText; full(t)
         }
         if let e = scene.env {
             let on = toggle(e.on, tip: "Turn the environment on or off, instantly", #selector(envOn(_:)))
-            let name = NSTextField(labelWithString: "Environment"); name.textColor = .secondaryLabelColor
+            let name = NSTextField(labelWithString: "Environment"); name.textColor = .quietText
             full(NSStackView(views: [on, name, NSView()]))
             let s = SliderRow(title: "Intensity", unit: "", lo: 0, hi: 5, k: 100, digits: 2, tip: "Environment intensity; 1 is as rendered")
             s.show(e.intensity)
@@ -291,7 +291,7 @@ final class AfterImageRetouch: NSObject, NSWindowDelegate, MTKViewDelegate {
         for (i, l) in scene.lights.enumerated() {
             let on = toggle(l.on, tip: "Turn this light on or off, instantly", #selector(lightOn(_:)))
             on.tag = i
-            let name = NSTextField(labelWithString: "Light \(i + 1)"); name.textColor = .secondaryLabelColor
+            let name = NSTextField(labelWithString: "Light \(i + 1)"); name.textColor = .quietText
             let cw = NSColorWell(style: .minimal)
             cw.color = NSColor(srgbRed: l.color[0], green: l.color[1], blue: l.color[2], alpha: 1)
             cw.tag = i; cw.target = self; cw.action = #selector(colorChanged(_:))
@@ -358,7 +358,7 @@ final class AfterImageRetouch: NSObject, NSWindowDelegate, MTKViewDelegate {
 
     @objc func resave(_ sender: Any?) {
         func write(_ u: URL) {
-            do { try resave(to: u); lastResave = u; note.stringValue = "Saved \(u.lastPathComponent) — still remixable, open it any time." }
+            do { try resave(to: u); lastResave = u; note.stringValue = "Saved \(u.lastPathComponent)." }
             catch { NSAlert(error: error).beginSheetModal(for: window) }
         }
         if let u = Self.scriptResaveURL { write(u); return }

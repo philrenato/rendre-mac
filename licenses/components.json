@@ -1,0 +1,37 @@
+{
+  "_comment": "Extra facts for the About window's Open-source licenses list. Keys are the leading names in NOTICES.txt (text before the first ' — '); NOTICES.txt stays the source of truth for which components exist. 'bundle' = path inside Contents/Resources, 'repo' = the same text in the source tree.",
+  "own": [
+    {"title": "License", "bundle": "licenses/Rendre-LICENSE.txt", "repo": "LICENSE"},
+    {"title": "Disclaimer", "bundle": "licenses/Rendre-DISCLAIMER.txt", "repo": "DISCLAIMER.md"}
+  ],
+  "components": {
+    "Intel Open Image Denoise 2.5.1": {"display": "Intel Open Image Denoise", "version": "2.5.1", "copyright": "© Intel Corporation",
+      "texts": [
+        {"title": "License", "bundle": "licenses/OIDN-LICENSE.txt", "repo": "vendor/oidn/doc/LICENSE.txt"},
+        {"title": "Third-party programs", "bundle": "licenses/OIDN-third-party-programs.txt", "repo": "vendor/oidn/doc/third-party-programs.txt"},
+        {"title": "Third-party programs: oneTBB", "bundle": "licenses/OIDN-third-party-programs-oneTBB.txt", "repo": "vendor/oidn/doc/third-party-programs-oneTBB.txt"},
+        {"title": "Third-party programs: DPC++", "bundle": "licenses/OIDN-third-party-programs-DPCPP.txt", "repo": "vendor/oidn/doc/third-party-programs-DPCPP.txt"}]},
+    "Zstandard (zstd) 1.5.7, its decoder (Meta Platforms)": {"display": "Zstandard (decoder)", "version": "1.5.7", "copyright": "© Meta Platforms, Inc. and affiliates",
+      "texts": [{"title": "License", "bundle": "licenses/zstd-LICENSE.txt", "repo": "licenses/zstd-LICENSE.txt"}]},
+    "Sparkle 2.10.0": {"display": "Sparkle", "version": "2.10.0", "copyright": "© 2006–2017 Andy Matuschak, Elgato Systems, Kornel Lesiński, Mayur Pawashe, C.W. Betts, Petroules, Big Nerd Ranch",
+      "texts": [{"title": "License, with Sparkle's own third-party notices", "bundle": "licenses/Sparkle-LICENSE.txt", "repo": "vendor/sparkle/LICENSE"}]},
+    "openNURBS (McNeel)": {"display": "openNURBS", "copyright": "© 1993–2018 Robert McNeel & Associates",
+      "texts": [
+        {"title": "License, with bundled zlib", "bundle": "licenses/openNURBS-LICENSE.txt", "repo": "vendor/opennurbs/src/LICENSE"},
+        {"title": "android_uuid", "bundle": "licenses/android_uuid-COPYING.txt", "repo": "vendor/opennurbs/src/android_uuid/COPYING"}]},
+    "OpenCascade Technology 7.9.3 (Open Cascade SAS)": {"display": "Open CASCADE Technology", "version": "7.9.3", "copyright": "© Open Cascade SAS",
+      "texts": [
+        {"title": "LGPL 2.1", "bundle": "licenses/OpenCascade-LICENSE_LGPL_21.txt", "repo": "vendor/occt/src/LICENSE_LGPL_21.txt"},
+        {"title": "Open CASCADE exception", "bundle": "licenses/OpenCascade-LGPL_EXCEPTION.txt", "repo": "vendor/occt/src/OCCT_LGPL_EXCEPTION.txt"}]},
+    "musl 1.2.3 (openNURBS) and 1.2.6 (OpenCascade) libm (sin, cos, tan, asin, acos, atan, atan2, pow, exp, log)": {"display": "musl libm", "version": "1.2.3 / 1.2.6", "copyright": "© 2005–2020 Rich Felker, et al.",
+      "texts": [{"title": "COPYRIGHT", "bundle": "licenses/musl-COPYRIGHT.txt", "repo": "licenses/musl-COPYRIGHT.txt"}]},
+    "three.js r160 (Three.js Authors)": {"display": "three.js", "version": "r160", "copyright": "© 2010–2023 three.js authors",
+      "texts": [{"title": "MIT License", "bundle": "wriggler/vendor/three/LICENSE.txt", "repo": "vendor/wriggler/web/vendor/three/LICENSE.txt"}]},
+    "IBM Plex Mono and Syne Bold": {"display": "IBM Plex Mono and Syne Bold (Wriggler)", "copyright": "© 2017 IBM Corp.; © 2019 The Syne Project Authors", "url": "https://github.com/IBM/plex",
+      "texts": [{"title": "SIL Open Font License 1.1", "bundle": "wriggler/vendor/font/LICENSE.txt", "repo": "vendor/wriggler/web/vendor/font/LICENSE.txt"}]},
+    "Syne Bold": {"display": "Syne Bold (wordmark)", "copyright": "© 2019 The Syne Project Authors",
+      "texts": [{"title": "SIL Open Font License 1.1", "bundle": "fonts/OFL-Syne.txt", "repo": "licenses/OFL-Syne.txt"}]},
+    "Poly Haven HDRIs (Sergej Majboroda, Adrian Kubasa)": {"display": "Poly Haven HDRIs", "copyright": "Sergej Majboroda, Adrian Kubasa (CC0, no credit required)",
+      "texts": [{"title": "Credits", "bundle": "licenses/PolyHaven-CREDITS.txt", "repo": "licenses/PolyHaven-CREDITS.txt"}]}
+  }
+}

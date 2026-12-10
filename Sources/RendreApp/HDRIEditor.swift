@@ -70,7 +70,7 @@ final class HDRIEditor: NSWindowController, NSWindowDelegate {
         preview.wantsLayer = true; preview.layer?.backgroundColor = NSColor.black.cgColor
         preview.setAccessibilityLabel("The dome, equirectangular")
         tip(preview, "The dome itself; the stage is lit by it live")
-        note.font = .systemFont(ofSize: 11); note.textColor = .secondaryLabelColor
+        note.font = .systemFont(ofSize: 11); note.textColor = .quietText
         note.preferredMaxLayoutWidth = 260
         note.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         list.orientation = .vertical; list.alignment = .leading; list.spacing = 6
@@ -108,12 +108,12 @@ final class HDRIEditor: NSWindowController, NSWindowDelegate {
     // MARK: the mixer
 
     func rebuildList() {
-        note.stringValue = real ? "This studio's own lights: every strobe below is one that built it. Close to keep the changes."
-            : "This dome is a fixed picture; its own light can't be pulled apart, but strobes added here light on top of it."
+        note.stringValue = real ? "This studio's own lights."
+            : "A fixed picture: strobes added here light on top of it."
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if strobes.isEmpty {
-            let n = NSTextField(labelWithString: "No strobes yet: + Strobe adds one, aimed at the model.")
-            n.font = .systemFont(ofSize: 11); n.textColor = .tertiaryLabelColor
+            let n = NSTextField(labelWithString: "No strobes yet.")
+            n.font = .systemFont(ofSize: 11); n.textColor = .quietText
             list.addArrangedSubview(n); return
         }
         for (i, s) in strobes.enumerated() {
@@ -267,7 +267,7 @@ final class HDRIEditor: NSWindowController, NSWindowDelegate {
 final class StrobeRow: NSView {
     private(set) var strobe: HDRIStrobe
     var onChange: ((HDRIStrobe) -> Void)?, onToggle: (() -> Void)?, onDelete: (() -> Void)?
-    let onBox = NSButton(checkboxWithTitle: "On", target: nil, action: nil)
+    let onBox = ChoiceButton(checkboxWithTitle: "On", target: nil, action: nil)
     let disclosure = NSButton(title: "", target: nil, action: nil)
     private(set) var sliders: [String: SliderRow] = [:]
     let color = NSColorWell(style: .minimal)
@@ -303,7 +303,7 @@ final class StrobeRow: NSView {
             color.color = NSColor(srgbRed: s.color[0], green: s.color[1], blue: s.color[2], alpha: 1)
             color.target = self; color.action = #selector(colorChanged)
             tip(color, "Strobe color")
-            let cl = NSTextField(labelWithString: "Color"); cl.font = .systemFont(ofSize: 11); cl.textColor = .secondaryLabelColor
+            let cl = NSTextField(labelWithString: "Color"); cl.font = .systemFont(ofSize: 11); cl.textColor = .quietText
             views.append(NSStackView(views: [cl, NSView(), color]))
             if s.userAdded {
                 let del = NSButton(title: "Delete strobe", target: self, action: #selector(deleted))

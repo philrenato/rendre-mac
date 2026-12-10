@@ -12,19 +12,20 @@ final class AnimationBox: NSStackView {
     let scrub = TrackingSlider()
     let length = SliderRow(title: "Length", unit: "s", lo: 2, hi: 240, k: 1, digits: 0, tip: "How long the animation runs, in seconds")
     let fpsSeg = NSSegmentedControl(labels: FilmSettings.rates.map { "\($0.fps)" }, trackingMode: .selectOne, target: nil, action: nil)
-    let loopBox = NSButton(checkboxWithTitle: "Loop", target: nil, action: nil)
+    let loopBox = ChoiceButton(checkboxWithTitle: "Loop", target: nil, action: nil)
     var camRadios: [AnimSettings.Cam: NSButton] = [:]
     let shotPop = NSPopUpButton(frame: .zero, pullsDown: false)
-    let exBox = NSButton(checkboxWithTitle: "Explodre", target: nil, action: nil)
-    let motionBox = NSButton(checkboxWithTitle: "Motion", target: nil, action: nil)
-    let lookBox = NSButton(checkboxWithTitle: "Lighting", target: nil, action: nil)
+    let exBox = ChoiceButton(checkboxWithTitle: "Explodre", target: nil, action: nil)
+    let motionBox = ChoiceButton(checkboxWithTitle: "Motion", target: nil, action: nil)
+    let lookBox = ChoiceButton(checkboxWithTitle: "Lighting", target: nil, action: nil)
     let keyButton = NSButton(title: "◆ Key", target: nil, action: nil)
-    let keyCount = NSTextField(labelWithString: "no keys")
+    let keyCount = NSTextField(labelWithString: "")
     let exNote = AnimationBox.note(), motionNote = AnimationBox.note(), lookNote = AnimationBox.note()
     let trackCamera = NSButton(title: "◆ Camera", target: nil, action: nil), trackDome = NSButton(title: "◆ Dome", target: nil, action: nil)
     let trackPart = NSButton(title: "◆ Part", target: nil, action: nil), trackColour = NSButton(title: "◆ Colour", target: nil, action: nil)
     let trackColours = NSButton(title: "Colours…", target: nil, action: nil), trackClear = NSButton(title: "Clear", target: nil, action: nil)
-    let trackCount = NSTextField(labelWithString: "no tracks")
+    let trackMaterial = NSButton(title: "◆ Material", target: nil, action: nil), trackSteep = NSButton(title: "Steep", target: nil, action: nil)
+    let trackCount = NSTextField(labelWithString: "")
     let roll = SliderRow(title: "Roll", unit: "°", lo: -15, hi: 15, k: 10, digits: 1, tip: "Tilt the camera about its sight line")
     let partTurn = SliderRow(title: "Part turn", unit: "°", lo: -180, hi: 180, k: 1, digits: 0, tip: "Degrees the picked part turns about its vertical")
     let partX = SliderRow(title: "Part move X", unit: "mm", lo: -10, hi: 10, k: 10, digits: 1, tip: "Millimetres the picked part slides along X")
@@ -32,15 +33,17 @@ final class AnimationBox: NSStackView {
     let partZ = SliderRow(title: "Part move Z", unit: "mm", lo: -10, hi: 10, k: 10, digits: 1, tip: "Millimetres the picked part slides along Z")
     private weak var panel: ControlsPanel?
     private var shotRow: NSView!
+    /// MOVING's rows with the note under each: the gap closes up only while the note shows.
+    private var noted: [(row: NSView, note: NSView)] = []
 
     static func note() -> NSTextField {
         let l = NSTextField(wrappingLabelWithString: "")
-        l.font = .systemFont(ofSize: 10); l.textColor = .secondaryLabelColor
+        l.font = .systemFont(ofSize: 10); l.textColor = .quietText
         l.maximumNumberOfLines = 3; l.preferredMaxLayoutWidth = 140
         return l
     }
 
-    static func head(_ s: String) -> NSTextField { ControlsPanel.head(s) }
+    static func head(_ s: String) -> NSTextField { PanelText.subhead(s) }
 
     init(panel p: ControlsPanel) {
         panel = p
@@ -51,7 +54,7 @@ final class AnimationBox: NSStackView {
             b.bezelStyle = .push; b.controlSize = .small; b.target = self; b.action = a; tip(b, t)
         }
         playButton.bezelColor = .controlAccentColor
-        timeLabel.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular); timeLabel.textColor = .secondaryLabelColor
+        timeLabel.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular); timeLabel.textColor = .quietText
         let clock = NSStackView(views: [playButton, stopButton, timeLabel]); clock.spacing = 6
         scrub.minValue = 0; scrub.maxValue = 1000; scrub.controlSize = .small; scrub.isContinuous = true
         scrub.target = self; scrub.action = #selector(scrubbed(_:))
@@ -67,7 +70,7 @@ final class AnimationBox: NSStackView {
         for v in [clock, scrub, length, fpsSeg, loopBox] as [NSView] { addArrangedSubview(v) }
         addArrangedSubview(Self.head("CAMERA"))
         for (c, title) in [(AnimSettings.Cam.still, "Still"), (.shot, "Shot"), (.turn, "Turntable"), (.film, "Film keys")] {
-            let r = NSButton(radioButtonWithTitle: title, target: self, action: #selector(camPicked(_:)))
+            let r = ChoiceButton(radioButtonWithTitle: title, target: self, action: #selector(camPicked(_:)))
             r.font = .systemFont(ofSize: 12); r.tag = AnimSettings.Cam.allCases.firstIndex(of: c)!
             tip(r, c == .still ? "The camera holds where you set it" : c == .shot ? "A ready-made camera move" : c == .turn ? "One full turn around the model" : "The camera follows your ◆ Film keys")
             camRadios[c] = r
@@ -87,7 +90,7 @@ final class AnimationBox: NSStackView {
         keyButton.target = self; keyButton.action = #selector(keyPressed(_:))
         tip(keyButton, "Add a Film key of the stage as it is now")
         keyButton.setAccessibilityLabel("Add a Film key")
-        keyCount.font = .systemFont(ofSize: 10); keyCount.textColor = .secondaryLabelColor
+        keyCount.font = .systemFont(ofSize: 10); keyCount.textColor = .quietText
         let keyRow = NSStackView(views: [keyButton, keyCount]); keyRow.spacing = 8
         addArrangedSubview(keyRow)
         addArrangedSubview(Self.head("MOVING"))
@@ -99,7 +102,7 @@ final class AnimationBox: NSStackView {
             addArrangedSubview(row); row.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
             let indented = NSStackView(views: [note]); indented.edgeInsets = NSEdgeInsets(top: 0, left: 18, bottom: 0, right: 0)
             addArrangedSubview(indented); indented.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
-            setCustomSpacing(2, after: row)
+            noted.append((row, indented))
             if b === exBox { addArrangedSubview(p.explodre); p.explodre.widthAnchor.constraint(equalTo: widthAnchor).isActive = true; setCustomSpacing(10, after: indented) }
         }
         addArrangedSubview(Self.head("TRACKS"))
@@ -107,21 +110,29 @@ final class AnimationBox: NSStackView {
                           (trackDome, "Key the studio turn at the clock", #selector(trackDomePressed(_:))),
                           (trackPart, "Key the picked part’s turn and move at the clock", #selector(trackPartPressed(_:))),
                           (trackColour, "Key a picked light or glowing part’s colour", #selector(trackColourPressed(_:))),
+                          (trackMaterial, "Key the picked part’s medium density and colour at the clock", #selector(trackMaterialPressed(_:))),
+                          (trackSteep, "Picked medium goes from weak to full strength over the film", #selector(trackSteepPressed(_:))),
                           (trackColours, "Load a file of per-frame light colours", #selector(trackColoursPressed(_:))),
                           (trackClear, "Delete every track key", #selector(trackClearPressed(_:)))] {
             b.bezelStyle = .push; b.controlSize = .small; b.font = .systemFont(ofSize: 11); b.target = self; b.action = a; tip(b, t)
             b.setAccessibilityLabel(b.title)
         }
-        trackCount.font = .systemFont(ofSize: 10); trackCount.textColor = .secondaryLabelColor
+        trackCount.font = .systemFont(ofSize: 10); trackCount.textColor = .quietText
         roll.onChange = { [weak self] v, final in self?.panel?.onTrack?("roll", ["deg": v, "final": final ? 1 : 0]) }
         let r1 = NSStackView(views: [trackCamera, trackDome]); r1.spacing = 6
         let r2 = NSStackView(views: [trackPart, trackColour]); r2.spacing = 6
         let r3 = NSStackView(views: [trackColours, trackClear, trackCount]); r3.spacing = 6
-        for v in [r1, roll, r2, partTurn, partX, partY, partZ, r3] as [NSView] { addArrangedSubview(v) }
+        let r4 = NSStackView(views: [trackMaterial, trackSteep]); r4.spacing = 6
+        for v in [r1, roll, r2, partTurn, partX, partY, partZ, r4, r3] as [NSView] { addArrangedSubview(v) }
         for v in [roll, partTurn, partX, partY, partZ] as [NSView] { v.widthAnchor.constraint(equalTo: widthAnchor).isActive = true }
         for b in [p.shotsButton, p.turnButton, p.filmButton, p.explodreButton, p.motionButton, p.lightingButton] {
             b.title = "Edit…"; b.image = nil; b.bezelStyle = .push; b.controlSize = .small; b.font = .systemFont(ofSize: 11)
             b.setContentHuggingPriority(.required, for: .horizontal)
+        }
+        // a section stands off what came before it and holds its own rows close
+        for (i, v) in arrangedSubviews.enumerated() where (v as? NSTextField)?.font == PanelText.subheadFont {
+            if i > 0 { setCustomSpacing(14, after: arrangedSubviews[i - 1]) }
+            setCustomSpacing(5, after: v)
         }
         for v in [scrub, length, fpsSeg] as [NSView] { v.widthAnchor.constraint(equalTo: widthAnchor).isActive = true }
     }
@@ -141,6 +152,8 @@ final class AnimationBox: NSStackView {
         panel?.onTrack?("part", ["turn": partTurn.value, "x": partX.value, "y": partY.value, "z": partZ.value])
     }
     @objc private func trackColourPressed(_ s: Any?) { panel?.onTrack?("colour", [:]) }
+    @objc private func trackMaterialPressed(_ s: Any?) { panel?.onTrack?("material", [:]) }
+    @objc private func trackSteepPressed(_ s: Any?) { panel?.onTrack?("steep", [:]) }
     @objc private func trackColoursPressed(_ s: Any?) { panel?.onTrack?("colours", [:]) }
     @objc private func trackClearPressed(_ s: Any?) { panel?.onTrack?("clear", [:]) }
     @objc private func exPressed(_ s: NSButton) { panel?.onAnimSwitch?("explodre", s.state == .on) }
@@ -150,7 +163,7 @@ final class AnimationBox: NSStackView {
     /// The drawer as the document has it.
     func sync(_ d: Document) {
         let A = d.anim, nk = d.filmKeys.count, nc = d.animClipParts, exOk = d.animExplodePossible
-        keyCount.stringValue = nk == 0 ? "no keys" : nk == 1 ? "1 key" : "\(nk) keys"
+        keyCount.stringValue = nk == 0 ? "" : nk == 1 ? "1 key" : "\(nk) keys"
         for (c, r) in camRadios { r.state = c == A.cam ? .on : .off }
         camRadios[.film]?.isEnabled = nk >= 2 || A.cam == .film
         let moves = d.animMoves
@@ -169,16 +182,21 @@ final class AnimationBox: NSStackView {
         motionBox.state = A.motion ? .on : .off; motionBox.isEnabled = nc > 0
         lookBox.state = A.look ? .on : .off; lookBox.isEnabled = nk >= 2
         let spread = d.ex.motion.spread > 0 ? d.ex.motion.spread : 1
-        exNote.stringValue = !exOk ? "needs two parts" : !A.explodre ? "off: holds as the stage shows it"
+        // a note says only what the checkbox can't: what is playing. Off is the unchecked box; why a row is dimmed is its tooltip.
+        exNote.stringValue = !exOk || !A.explodre ? ""
             : A.cam == .shot ? String(format: "apart with the move, to %.2f", spread)
             : d.animKeysHaveEx ? "follows the Film keys" : String(format: "apart and back, to %.2f", spread)
-        motionNote.stringValue = nc == 0 ? "nothing to play: import a rigged GLB"
-            : A.motion ? (nc == 1 ? "1 part moves" : "\(nc) parts move") : "off: " + (nc == 1 ? "1 part holds its pose" : "\(nc) parts hold their pose")
+        motionNote.stringValue = nc == 0 || !A.motion ? "" : nc == 1 ? "1 part moves" : "\(nc) parts move"
+        lookNote.stringValue = nk < 2 || !A.look ? "" : "\(nk) keys"
+        Tooltips.set(exBox, exOk ? "The parts come apart and back with the animation" : "Needs two parts")
+        Tooltips.set(motionBox, nc > 0 ? "Rigged clips play with the animation" : "Nothing to play: import a rigged GLB")
+        Tooltips.set(lookBox, nk >= 2 ? "The Film keys’ lights, studio and materials play" : "Needs two Film keys")
+        for n in [exNote, motionNote, lookNote] { n.superview?.isHidden = n.stringValue.isEmpty }
+        for (i, n) in noted.enumerated() { setCustomSpacing(!n.note.isHidden ? 2 : i == noted.count - 1 ? 14 : 6, after: n.row) }
         let tk = d.trackKeyCount
-        trackCount.stringValue = tk == 0 ? "no tracks" : tk == 1 ? "1 track key" : "\(tk) track keys"
+        trackCount.stringValue = tk == 0 ? "" : tk == 1 ? "1 track key" : "\(tk) track keys"
         trackClear.isEnabled = tk > 0
         roll.show(d.viewport?.camera?.roll ?? 0)
-        lookNote.stringValue = nk < 2 ? "no Film keys yet" : A.look ? "\(nk) keys: lights, studio, materials" : "off: the look holds"
     }
 
     func syncClock(playing: Bool, p: Double, duration: Double, session: Bool) {

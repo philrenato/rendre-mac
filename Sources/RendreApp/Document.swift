@@ -119,7 +119,7 @@ final class Document: NSDocument {
     /// rtMats as loaded; a scene material (cat scene / scene-ground) is edited in place here, as the web does.
     private(set) var matRows: [MatRecord] = []
     /// p.matIdx per part: the rtMats row a part names, kept while it wears an override.
-    private var libRows: [Int] = []
+    var libRows: [Int] = []
     /// p.matOverride per part, and the overrides the file carried (Save rewrites only what changed).
     private(set) var overrides: [Int: MatRecord] = [:]
     private var loadedOverrides: [Int: MatRecord] = [:]
@@ -177,7 +177,7 @@ final class Document: NSDocument {
     var home: OrbitCamera?
     /// The camera as of the last settled change; a gesture's end registers one undo back to it.
     var settled: OrbitCamera?
-    private var loading = false
+    var loading = false
     /// A swap asked for while a load ran: that load's result is dropped and the newer source loads after it.
     private var reloadAfterLoad = false
     // SCENE (Document+Scene.swift)
@@ -395,7 +395,19 @@ final class Document: NSDocument {
     var skeleton: Data?
     /// The scene's Filigrana block as loaded (Document+Filigrana).
     var fili: Filigrana?
+    /// Particles (Document+Particles): the numbers each part's stage was built with, the specks' render parts, an editor to reopen.
+    var particleBuilt: [Int: [String: JSONValue]] = [:]
+    var speckParts: [(rp: Int, owner: Int)] = []
+    var reopenEditorPart = -1
+    /// The specks' motion data and the first speck's index among the GPU's spheres (Document+Particles).
+    var speckMotion: [Particles.Derived] = []
+    var speckFirstSphere = 0
+    var speckLoopU = 0.0
     var autosave: AutosaveSession?
+    /// The file as this window opened it, kept before the first save over it (File › Revert To › Last Opened).
+    var openedCopy: URL?
+    /// A revert found unsaved edits to lose (a script run records the question instead of asking).
+    var revertAsked = false
     /// An autosaved look laid over the source at the next load (a restored window).
     var pendingOverlay: Data?
     /// A restored window: it was edited when stored, and the one line that says it was restored.
@@ -427,6 +439,8 @@ final class Document: NSDocument {
     var isReady: Bool { !loading && viewport?.renderer != nil }
 
     override class var autosavesInPlace: Bool { false }
+    // File › Revert To and Browse All Versions read the system version store (NSFileVersion), which only Save and
+    // Save As fill (Document+Versions.swift); preservesVersions stays off, so nothing is versioned in the background.
     override class var readableTypes: [String] { Array(Set(DocumentTypes.byExtension.values)) }
     override class var writableTypes: [String] { [DocumentTypes.rendre] }
     override class func isNativeType(_ type: String) -> Bool { type == DocumentTypes.rendre }
@@ -659,6 +673,7 @@ final class Document: NSDocument {
                 let queue = Unchecked(QueueSeed(prep))
                 let skeleton = prep.skeleton
                 let fili = prep.fili
+                let specksMade = prep.specks
                 let importNote = prep.importNote
                 let envPacked = Unchecked(EnvPack.Packed(width: prep.shade.envWidth, height: prep.shade.envHeight, texels: prep.shade.envTex,
                                                          aux: EnvPack.Aux(cw: prep.shade.envCDFWidth, ch: prep.shade.envCDFHeight, floats: prep.shade.envAux)))
@@ -679,6 +694,9 @@ final class Document: NSDocument {
                         doc.labelVideos = labelClips.value; doc.labelVideos.base = doc.fileURL?.deletingLastPathComponent(); doc.labelTime = 0
                         doc.labelSel = nil; doc.labelPick = false; doc.labelSlideStart = nil
                         doc.adoptMaterials(table, mmPerUnit: mm, textureIds: texIds, rowCapacity: gs.materialRowCapacity)
+                        doc.adoptParticles(table, partCount: gs.partCount)
+                        doc.speckMotion = specksMade; doc.speckLoopU = 0
+                        doc.speckFirstSphere = gs.sphereCount - specksMade.reduce(0) { $0 + $1.specks.count }
                         doc.mmSource = mmFrom; doc.mmExt = mmExt
                         if let h = doc.hdriEditor { doc.hdriEditor = nil; h.discard() }
                         doc.volumeBakes = [:]; doc.volumeBakeRefused = []; doc.volumeBaking = nil
@@ -721,6 +739,7 @@ final class Document: NSDocument {
                             vp.flash("This GPU has no hardware ray tracing, so Rendre traces with a slower kernel. Help › On Intel Macs.", seconds: 7)
                         }
                         doc.sceneLoaded()
+                        doc.reopenEditorAfterRebuild()
                         NSLog("Rendre: %@ ready in %.2f s, %d triangles, GPU scene %.1f MB", url?.lastPathComponent ?? "empty stage",
                               secs, gs.triangleCount, Double(gs.residentBytes) / 1e6)
                     }
@@ -804,6 +823,10 @@ final class Document: NSDocument {
     var contactRunning = false
     /// A mood's exposure fit is rendering its small stills (Moods.applyMood); the undo step lands when it is done.
     var moodFitting = false
+    /// How many times a dome failing to load put the window back on the last settled studio (a mood's fit tells that from an edit).
+    var envRollbacks = 0
+    /// The exposure the fit last put on the stage: a different one at the end is the person's own.
+    var moodFitExposure: Double?
     /// The look before the first mood worn (Moods.moodUndo): what the ↺ beside Roll puts back. Later moods leave it; going back clears it.
     var preMood: MoodState?
     /// The responder after the window controller that turns ↓ / ↑ into the next mood (Moods.installMoodKeys); held here,
@@ -944,14 +967,39 @@ final class Document: NSDocument {
 
     var canSave: Bool { Self.mutated("saveWhileLoading") || (!loading && skeleton != nil && viewport?.renderer != nil) }
 
+    /// A preview holds the stage on one frame of the animation (a spun camera, keyed materials, lights, exposure): the scene is what
+    /// the session began with plus the person's edits. So the preview stops, the save writes the scene, and the preview comes back
+    /// to the same moment (playing, if it was).
+    private func saveFromHeldPreview(to url: URL, ofType typeName: String, for op: NSDocument.SaveOperationType, completionHandler: @escaping (Error?) -> Void) {
+        let p = animP, playing = animPlaying, paused = animPaused
+        animStop()
+        Task { @MainActor [weak self] in
+            await self?.animEnding?.value
+            guard let self else { completionHandler(CocoaError(.userCancelled)); return }
+            self.save(to: url, ofType: typeName, for: op) { e in
+                completionHandler(e)
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: 50_000_000)   // a Save from a closing window closes it first
+                    guard let self, self.animRun == nil, self.windowControllers.first?.window?.isVisible == true else { return }
+                    self.animP = p
+                    if playing { self.animTogglePlay() } else { self.animPaused = paused; self.animScrub(p) }
+                }
+            }
+        }
+    }
+
     override func save(to url: URL, ofType typeName: String, for op: NSDocument.SaveOperationType, completionHandler: @escaping (Error?) -> Void) {
         guard canSave else { completionHandler(Self.notReady); return }
+        if let run = animRun, run.isPreview, [.saveOperation, .saveAsOperation, .saveToOperation].contains(op), !Self.mutated("saveWritesHeldFrame") {
+            saveFromHeldPreview(to: url, ofType: typeName, for: op, completionHandler: completionHandler); return
+        }
         // a save a person asked for carries the working strip until the file is written; an autosave stays quiet
         let strip = [.saveOperation, .saveAsOperation, .saveToOperation].contains(op) ? viewport?.controls.workStrip : nil
         if let strip { Working.mark(strip, nil, name: "save"); CATransaction.flush() }
         saveThumb = Self.mutated("thumbOmitted") ? nil : stageThumbnail()
         defer { saveThumb = nil }
         saveFolder = url.deletingLastPathComponent()
+        if op == .saveOperation { keepOpenedCopy() }
         pendingSave = canAsynchronouslyWrite(to: url, ofType: typeName, for: op) && skeleton != nil && sourceURL != nil
             ? (try? composedLook()).map { ($0, sourceURL) } : nil
         let done = completionHandler
@@ -959,6 +1007,9 @@ final class Document: NSDocument {
         let link = [.saveOperation, .saveAsOperation].contains(op) && typeName == DocumentTypes.rendre ? linkId : nil
         let completionHandler: (Error?) -> Void = { [weak self] e in
             self?.pendingSave = nil
+            if e == nil, [.saveOperation, .saveAsOperation].contains(op), typeName == DocumentTypes.rendre {
+                MainActor.assumeIsolated { if op == .saveAsOperation { self?.dropOpenedCopy() }; self?.recordHistoryPoint(url) }
+            }
             if e == nil, let d = self?.saveFolder { self?.labelVideos.base = d }
             self?.saveFolder = nil
             if let strip { MainActor.assumeIsolated { Working.unmark(strip, nil, name: "save") } }
@@ -1087,6 +1138,7 @@ final class Document: NSDocument {
             undoManager?.setActionName(actionName)
         }
         applyPart(pi, s)
+        particlesCommitted()
     }
 
     /// Writes a part's material to the GPU: the record re-packed into its own row (rtUploadMats for that row
@@ -1106,7 +1158,7 @@ final class Document: NSDocument {
             if overrideRows[pi] == nil, nextOverrideRow < r.scene.materialRowCapacity {
                 overrideRows[pi] = nextOverrideRow; nextOverrideRow += 1
             }
-            if let orow = overrideRows[pi] { row = orow; r.scene.writeMaterialRow(orow, pack(o)) }
+            if let orow = overrideRows[pi] { row = orow; r.scene.writeMaterialRow(orow, pack(o, part: pi)) }
         }
         r.scene.setPartWord(pi, UInt32(row) | (r.scene.partWord(pi) & 0x8000_0000))
         refreshPrintAnchors()
@@ -1127,7 +1179,7 @@ final class Document: NSDocument {
     func repackAllMaterials() {
         guard let vp = viewport, let r = vp.renderer else { return }
         for (i, m) in matRows.enumerated() where i < r.scene.materialRowCapacity { r.scene.writeMaterialRow(i, pack(m)) }
-        for (pi, o) in overrides { if let row = overrideRows[pi] { r.scene.writeMaterialRow(row, pack(o)) } }
+        for (pi, o) in overrides { if let row = overrideRows[pi] { r.scene.writeMaterialRow(row, pack(o, part: pi)) } }
         refreshPrintAnchors()
         refreshEmitters()
         vp.materialChanged()
@@ -1159,7 +1211,7 @@ final class Document: NSDocument {
         return changed
     }
 
-    func pack(_ m: MatRecord) -> [Float] {
+    func pack(_ m: MatRecord, part pi: Int? = nil) -> [Float] {
         var f = [Float](repeating: 0, count: MaterialPack.stride)
         let ids = textureIds, lib = textures
         MaterialPack.pack(&f, 0, m, mmPerUnit: mmPerUnit, texLayer: { ids.firstIndex(of: $0) }, texAspect: { id in lib.first { $0.id == id }?.aspect })
@@ -1258,6 +1310,7 @@ final class Document: NSDocument {
         if !final {
             if matDragStart == nil { matDragStart = old }
             applyPart(pi, s)
+            viewport?.noteDrag()
             return
         }
         let from = matDragStart ?? old
@@ -1497,6 +1550,7 @@ final class Document: NSDocument {
     /// A dome could not be loaded: the window returns to the last state shown on the dome the GPU holds, and
     /// the change that asked for it leaves no undo step.
     private func rollBackEnvironment(_ key: String) {
+        envRollbacks += 1
         if pendingEnvUndo?.key == key { pendingEnvUndo = nil }
         envDragStart = nil
         setEnv(settledEnv)
@@ -1564,6 +1618,7 @@ final class Document: NSDocument {
         registerCameraUndo(old, actionName: actionName)
         vp.camera = c
         settled = c
+        animViewMoved()
     }
 
     func registerCameraUndo(_ old: OrbitCamera, actionName: String) {
@@ -1577,6 +1632,7 @@ final class Document: NSDocument {
     /// An orbit, pan or zoom gesture ended: the move becomes one undo step, which also marks the
     /// document edited (the camera is saved as look.cam), so Revert to Saved applies to it.
     func cameraSettled() {
+        animViewMoved()
         guard let now = viewport?.camera, let old = settled, now != old else { return }
         registerCameraUndo(old, actionName: "Move View")
         settled = now
@@ -1822,7 +1878,7 @@ final class Document: NSDocument {
         // a picture made the environment in this session (Environment from Image) is not in the scene file (a file saves "studio"
         // in its place): another computer would render the studio, so none is used
         let farmWhy = EnvLibrary.isDropped(env.slug)
-            ? "the environment is a picture opened on this Mac (Environment from Image), which isn't in the scene file another computer gets"
+            ? "the environment is a picture opened on this Mac, not in the scene file"
             : labelFarmBlocker()
         if !helpers.isEmpty, let why = farmWhy {
             vp.machineLinesSeen = []
@@ -1996,6 +2052,7 @@ final class Document: NSDocument {
         if let d = sceneDir { try? FileManager.default.removeItem(at: d) }
         SourceStore.release(sourceURL)
         autosaveClosed()
+        dropOpenedCopy()
         super.close()
     }
 
@@ -2005,6 +2062,7 @@ final class Document: NSDocument {
             return false
         }
         if let v = validateMenuCommand(item) { return v }
+        if let v = validateHistoryItem(item) { return v }
         switch item.action {
         case #selector(renderStill(_:)): return viewport?.renderer != nil && !stageBusy && stillSheet == nil
         case #selector(resetView(_:)), #selector(saveImage(_:)): return viewport?.renderer != nil

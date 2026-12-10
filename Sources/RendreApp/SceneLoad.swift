@@ -406,6 +406,8 @@ struct PreparedScene: @unchecked Sendable {
     /// The scene's Filigrana block as read (nil without one) and, while it is on with lines, its lines.
     var fili: Filigrana?
     var filiLines: FiliLines?
+    /// The specks (Particles) with their motion; generated once, shared with the pack and the material table.
+    var specks: [Particles.Derived] = []
 
     enum Stage: String { case reading = "Reading file", packing = "Packing geometry", shading = "Preparing materials and light",
                          uploading = "Building the scene on the GPU", compiling = "Compiling the path tracer" }
@@ -496,6 +498,7 @@ struct PreparedScene: @unchecked Sendable {
         prep.film = doc.film?.raw
         prep.anim = doc.scene["anim"]?.object
         prep.explodre = (doc.scene["explodre"] ?? doc.scene["explodr"])?.object
+        prep.specks = Particles.derive(document: doc)
         if let f = Filigrana(document: doc) {
             prep.fili = f
             // membrane parts first after the Floor (GeometryPack.assemble)
