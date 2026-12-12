@@ -312,9 +312,10 @@ enum HelpTopics {
             .mac("Render › Contact Sheet… (All moods) shows them all."),
         ], commands: ["render.contactSheet"], control: "stage.moods",
            aliases: ["mood", "moods", "mood board", "cmf", "randomize", "random", "seed", "roll", "dice", "preset look", "style preset", "mix", "arrow keys", "next mood", "cycle",
-                     "lighting setup", "lighting setups", "lighting scheme", "spotlight", "backlight", "rim light", "rembrandt", "butterfly", "moonlight",
-                     "flashlight", "screen light", "hard light", "soft light", "golden hour", "blue hour", "neon", "projector", "top light", "side light",
-                     "fluorescent", "tungsten", "under light", "low key", "high key", "dappled", "noir", "silhouette"]),
+                     "lighting setup", "lighting setups", "lighting scheme", "light set",
+                     "stage pool", "halo behind", "edge line", "old master", "front high", "night window", "torch beam", "monitor glow",
+                     "bare bulb", "cloud box", "late sun", "dusk blue", "sign glow", "slide beam", "skylight", "raking",
+                     "office tube", "lamp warm", "campfire", "deep shadow", "paper white", "leaf shade", "slatted", "cutout"]),
         HelpTopic(id: "looks", title: "Looks: colorways", parts: [
             .mac("Looks (the LOOK drawer) keeps colorways. Capture saves every part’s material and visibility under a name; click a look to wear it again, in one undo step."),
             .mac("Render all looks adds one Batch still per look at the current camera, each file named for its look."),
