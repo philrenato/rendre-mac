@@ -25,6 +25,8 @@ public struct Mood: Sendable {
     public let bgRGB: [Double]
     public let flat: Bool
     public let floorLin: [Double]?
+    /// The light set: no roles; a plan leaves every part's material as it is.
+    public let light: Bool
 
     init(_ o: [String: JSONValue]) throws {
         id = try req(o, "id", \.string); name = try req(o, "name", \.string)
@@ -44,13 +46,14 @@ public struct Mood: Sendable {
         bgRGB = o["bgRGB"]?.doubles ?? [1, 1, 1]
         if case .bool(let b)? = o["flat"] { flat = b } else { flat = false }
         floorLin = o["floorLin"]?.doubles
+        if case .bool(let b)? = o["light"] { light = b } else { light = false }
     }
 
     init(mixOf p: Mood, roles: [String: MoodRole], env: Mood, lights: Mood, style: Mood, ground: Mood) {
         id = "mix"; name = "Mix"; palette = p.palette; paletteLin = p.paletteLin; self.roles = roles
         envSlug = env.envSlug; envRot = env.envRot; envIntensity = env.envIntensity
         self.lights = lights.lights; envDim = lights.envDim; self.style = style.style
-        bgRGB = ground.bgRGB; flat = ground.flat; floorLin = ground.floorLin
+        bgRGB = ground.bgRGB; flat = ground.flat; floorLin = ground.floorLin; light = false
     }
 }
 
@@ -68,7 +71,8 @@ public struct MoodTable: Sendable {
 public struct MoodPlan: Sendable {
     public struct Part: Sendable, Equatable {
         public let role: String
-        public let mat: String
+        /// nil: a light mood's part, which keeps its material.
+        public let mat: String?
         public let color: [Double]?
         public let color2: [Double]?
     }
@@ -88,7 +92,7 @@ public struct MoodPlan: Sendable {
         var o: [String: Any] = [
             "id": id, "seed": Int(seed), "name": name,
             "parts": parts.map { p -> [String: Any] in
-                ["role": p.role, "mat": p.mat, "color": p.color.map { $0 as Any } ?? NSNull(), "color2": p.color2.map { $0 as Any } ?? NSNull()]
+                ["role": p.role, "mat": p.mat.map { $0 as Any } ?? NSNull(), "color": p.color.map { $0 as Any } ?? NSNull(), "color2": p.color2.map { $0 as Any } ?? NSNull()]
             },
             "env": ["slug": envSlug, "rot": envRot, "intensity": envIntensity, "visible": envVisible, "height": envHeight] as [String: Any],
             "lights": lights.map { JSONValue.object($0).plain },
@@ -138,7 +142,8 @@ public enum Moods {
         return role.map { $0 ?? "trim" }
     }
 
-    static func mix(_ T: MoodTable, _ r: inout Rng) -> (Mood, [String: String]) {
+    static func mix(_ T0: MoodTable, _ r: inout Rng) -> (Mood, [String: String]) {
+        let T = MoodTable(moods: T0.moods.filter { !$0.light }, soft: T0.soft, trim: T0.trim, presets: T0.presets)   // the light set has no roles to lend
         let N = T.moods.count
         var src: [String: Int] = [:]
         for k in mixOrder { src[k] = r.pick(N) }
@@ -164,9 +169,10 @@ public enum Moods {
         else { guard let m = T.moods.first(where: { $0.id == id }) else { return nil }; mood = m; from = nil }
         let lin = mood.paletteLin
         let role = roles(parts, soft: T.soft, trim: T.trim)
-        let swap = r.next() < 0.35 && role.contains("hero") && role.contains("accent")
+        let keep = mood.light   // a light mood draws nothing for the parts
+        let swap = !keep && r.next() < 0.35 && role.contains("hero") && role.contains("accent")
         var bind: [String: (m: String, c: [Int]?, ci: Int)] = [:], used: [Int] = []
-        for k in roleOrder {
+        for k in (keep ? [] : roleOrder) {
             let R = mood.roles[k] ?? MoodRole(m: [""], c: nil)
             let fi = r.pick(R.m.count)
             var ci = -1
@@ -179,6 +185,7 @@ public enum Moods {
         }
         if swap { let t = bind["hero"]; bind["hero"] = bind["accent"]; bind["accent"] = t }
         let out = parts.indices.map { i -> MoodPlan.Part in
+            if keep { return MoodPlan.Part(role: role[i], mat: nil, color: nil, color2: nil) }
             let b = bind[role[i]]!
             var color: [Double]?
             if let c = b.c {

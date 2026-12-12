@@ -1,7 +1,7 @@
 {
  "source": {
   "file": "rendre.html",
-  "bytes": 3417907
+  "bytes": 3440993
  },
  "sectionCount": 11,
  "itemCount": 80,
@@ -288,8 +288,8 @@
    "items": [
     {
      "kind": "li",
-     "text": "Moods: a starting look — ◐ Moods (the LOOK drawer) dresses the whole scene in one click: colors and finishes on the parts, a studio, a Light Rig, an image style, a background and a floor. A shelf of moods, from bright and colorful to quiet and gray, plus Mix, which draws each piece from a different mood. While the strip is open, ↓ wears the next mood and ↑ the one before. Each pick draws a new seed, which changes which part gets which color and finish, and ⚄ Roll draws another for the mood worn; type a seed to come back to one. One undo step undoes the mood, and afterwards everything it set is ordinary: edit any part, the studio or the lights as usual, or Capture the colors as a Look. The contact sheet’s all moods shows them side by side.→ show me",
-     "html": "<b>Moods: a starting look</b> — <b>◐ Moods</b> (the LOOK drawer) dresses the whole scene in one click: colors and finishes on the parts, a studio, a Light Rig, an image style, a background and a floor. A shelf of moods, from bright and colorful to quiet and gray, plus <b>Mix</b>, which draws each piece from a different mood. While the strip is open, <b>↓</b> wears the next mood and <b>↑</b> the one before. Each pick draws a new seed, which changes which part gets which color and finish, and <b>⚄ Roll</b> draws another for the mood worn; type a seed to come back to one. One undo step undoes the mood, and afterwards everything it set is ordinary: edit any part, the studio or the lights as usual, or <b>Capture</b> the colors as a Look. The contact sheet’s <b>all moods</b> shows them side by side.<button class=\"helpPointLink\" data-points-to=\"rtMoodsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "text": "Moods: a starting look — ◐ Moods (the LOOK drawer) dresses the whole scene in one click: colors and finishes on the parts, a studio, a Light Rig, an image style, a background and a floor. A shelf of moods, from bright and colorful to quiet and gray, plus Mix, which draws each piece from a different mood. Light switches the strip to 24 lighting setups (Spotlight, Rim Light, Rembrandt, Butterfly, Golden Hour, Neon, Noir, Silhouette and more): each sets the lights, studio, backdrop and image style and leaves every part’s material as it is. While the strip is open, ↓ wears the next mood and ↑ the one before. Each pick draws a new seed, which changes which part gets which color and finish, and ⚄ Roll draws another for the mood worn; type a seed to come back to one. One undo step undoes the mood, and afterwards everything it set is ordinary: edit any part, the studio or the lights as usual, or Capture the colors as a Look. The contact sheet’s all moods shows them side by side.→ show me",
+     "html": "<b>Moods: a starting look</b> — <b>◐ Moods</b> (the LOOK drawer) dresses the whole scene in one click: colors and finishes on the parts, a studio, a Light Rig, an image style, a background and a floor. A shelf of moods, from bright and colorful to quiet and gray, plus <b>Mix</b>, which draws each piece from a different mood. <b>Light</b> switches the strip to 24 lighting setups (Spotlight, Rim Light, Rembrandt, Butterfly, Golden Hour, Neon, Noir, Silhouette and more): each sets the lights, studio, backdrop and image style and leaves every part’s material as it is. While the strip is open, <b>↓</b> wears the next mood and <b>↑</b> the one before. Each pick draws a new seed, which changes which part gets which color and finish, and <b>⚄ Roll</b> draws another for the mood worn; type a seed to come back to one. One undo step undoes the mood, and afterwards everything it set is ordinary: edit any part, the studio or the lights as usual, or <b>Capture</b> the colors as a Look. The contact sheet’s <b>all moods</b> shows them side by side.<button class=\"helpPointLink\" data-points-to=\"rtMoodsBtn\" title=\"close Help and highlight this control\">&#8594; show me</button>",
      "pointsTo": "rtMoodsBtn"
     },
     {
@@ -553,6 +553,38 @@
     "random look",
     "preset look",
     "style preset"
+   ],
+   "text": "moods: a starting look"
+  },
+  {
+   "typed": [
+    "lighting setup",
+    "lighting setups",
+    "lighting scheme",
+    "spotlight",
+    "backlight",
+    "rim light",
+    "rembrandt",
+    "butterfly",
+    "moonlight",
+    "flashlight",
+    "screen light",
+    "hard light",
+    "soft light",
+    "golden hour",
+    "blue hour",
+    "neon",
+    "projector",
+    "top light",
+    "side light",
+    "fluorescent",
+    "tungsten",
+    "under light",
+    "low key",
+    "high key",
+    "dappled",
+    "noir",
+    "silhouette"
    ],
    "text": "moods: a starting look"
   },

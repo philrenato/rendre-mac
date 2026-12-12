@@ -35,14 +35,15 @@ extension Document {
         p.onRoll = { [weak self] in self?.rollMood() }
         p.onUndo = { [weak self] in self?.moodUndo() }
         p.onSeed = { [weak self] s in guard let self, let m = self.mood, s != m.seed else { return }; self.applyMood(m.id, seed: s) }
-        if let t = moodTable { p.build(t.moods.map { ($0.id, $0.name, $0.palette) }) }
+        p.onSet = { [weak self] _ in self?.refreshMoods() }
+        if let t = moodTable { p.build(t.moods.map { ($0.id, $0.name, $0.palette, $0.light) }) }
         refreshMoods()
     }
 
     func refreshMoods() {
         guard let p = viewport?.controls.moods else { return }
         let name = mood.flatMap { m in m.id == "mix" ? "Mix" : moodTable?.moods.first { $0.id == m.id }?.name }
-        p.show(current: mood?.id, seed: mood?.seed, name: name)
+        p.show(current: mood?.id, seed: mood?.seed, name: name, set: mood.map { moodSet($0.id) })
         p.undoButton.isEnabled = moodCanUndo
     }
 
@@ -112,7 +113,8 @@ extension Document {
         var roleLink: [String: String] = [:]
         for (k, pi) in index.enumerated() where pi < s.parts.count {
             let e = plan.parts[k]
-            guard let mi = lib.flatMap({ l in l.materials.firstIndex { $0.name == e.mat } ?? l.renamed[e.mat].flatMap { to in l.materials.firstIndex { $0.name == to } } }),
+            guard let want = e.mat else { continue }   // a light mood: the part keeps its material
+            guard let mi = lib.flatMap({ l in l.materials.firstIndex { $0.name == want } ?? l.renamed[want].flatMap { to in l.materials.firstIndex { $0.name == to } } }),
                   mi < matRows.count else { continue }
             var ov: MatRecord?
             if let c = e.color {
@@ -311,10 +313,17 @@ extension Document {
 
     /// ⚄: the mood worn (else the first) at a fresh seed.
     @discardableResult
-    func rollMood() -> MoodPlan? { pickMood(mood?.id ?? moodTable?.moods.first?.id ?? "mix") }
+    func rollMood() -> MoodPlan? { pickMood(mood?.id ?? moodTileIds.first ?? "mix") }
 
-    /// The strip's tiles in order: every mood, then Mix.
-    var moodTileIds: [String] { (moodTable?.moods.map(\.id) ?? []) + ["mix"] }
+    /// "light" for a mood of the light set, else "color" (Mix too).
+    func moodSet(_ id: String) -> String { moodTable?.moods.first { $0.id == id }?.light == true ? "light" : "color" }
+
+    /// The tiles of the set the strip shows, in order: the color moods then Mix, or the light moods.
+    var moodTileIds: [String] {
+        let ms = moodTable?.moods ?? []
+        if viewport?.controls.moods.set == "light" { return ms.filter(\.light).map(\.id) }
+        return ms.filter { !$0.light }.map(\.id) + ["mix"]
+    }
 
     /// ↓ / ↑ with the strip open: the next (d = 1) or previous (d = -1) tile after the mood worn, wrapping (none worn:
     /// ↓ the first, ↑ Mix), picked as a tile is (a fresh seed, one undo step).
@@ -382,6 +391,13 @@ final class MoodsPanel: NSView, NSTextFieldDelegate {
     let seedField = NSTextField(string: "1")
     let now = NSTextField(labelWithString: "Pick a mood.")
     private(set) var tiles: [(id: String, button: NSButton)] = []
+    private var tileSet: [String: String] = [:]
+    /// Color (the color moods and Mix) or Light (lighting setups that keep every part's material): one set shows at a
+    /// time, so the strip stays as tall as it was. It follows the mood worn until a side is picked.
+    let setControl = NSSegmentedControl(labels: ["Color", "Light"], trackingMode: .selectOne, target: nil, action: nil)
+    private(set) var set = "color"
+    private var setPicked = false
+    var onSet: ((String) -> Void)?
     var onPick: ((String) -> Void)?, onRoll: (() -> Void)?, onUndo: (() -> Void)?, onSeed: ((Int) -> Void)?
 
     var seed: Int { Document.moodSeed(Double(seedField.stringValue.trimmingCharacters(in: .whitespaces)) ?? 1) }
@@ -407,11 +423,17 @@ final class MoodsPanel: NSView, NSTextFieldDelegate {
         seedField.setAccessibilityLabel("Mood seed")
         now.font = .systemFont(ofSize: 11); now.textColor = .quietText; now.lineBreakMode = .byTruncatingTail
         let seedRow = NSStackView(views: [rollButton, undoButton, seedField]); seedRow.spacing = 4
-        let col = NSStackView(views: [grid, seedRow, now])
+        setControl.controlSize = .small; setControl.font = .systemFont(ofSize: 11); setControl.selectedSegment = 0
+        setControl.segmentDistribution = .fillEqually
+        setControl.target = self; setControl.action = #selector(setPressed(_:))
+        setControl.setToolTip("Colors and finishes on the parts, with studio and lights", forSegment: 0)
+        setControl.setToolTip("Lighting setups; the parts keep their materials", forSegment: 1)
+        setControl.setAccessibilityLabel("Mood set")
+        let col = NSStackView(views: [setControl, grid, seedRow, now])
         col.orientation = .vertical; col.alignment = .leading; col.spacing = 5
         col.translatesAutoresizingMaskIntoConstraints = false
         addSubview(col)
-        for v in [grid, seedRow, now] { v.widthAnchor.constraint(equalTo: col.widthAnchor).isActive = true }
+        for v in [setControl, grid, seedRow, now] { v.widthAnchor.constraint(equalTo: col.widthAnchor).isActive = true }
         NSLayoutConstraint.activate([
             col.leadingAnchor.constraint(equalTo: leadingAnchor), col.trailingAnchor.constraint(equalTo: trailingAnchor),
             col.topAnchor.constraint(equalTo: topAnchor), col.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -420,10 +442,12 @@ final class MoodsPanel: NSView, NSTextFieldDelegate {
     required init?(coder: NSCoder) { fatalError() }
 
     /// One tile per mood, then Mix (its stripe the moods' second colors).
-    func build(_ moods: [(id: String, name: String, palette: [String])]) {
+    func build(_ moods: [(id: String, name: String, palette: [String], light: Bool)]) {
         guard tiles.isEmpty else { return }
-        let all = moods + [("mix", "Mix", Array(moods.map { $0.palette.count > 1 ? $0.palette[1] : $0.palette.first ?? "#808080" }.prefix(8)))]
+        let col = moods.filter { !$0.light }
+        let all = moods + [("mix", "Mix", Array(col.map { $0.palette.count > 1 ? $0.palette[1] : $0.palette.first ?? "#808080" }.prefix(8)), false)]
         for m in all {
+            tileSet[m.id] = m.light ? "light" : "color"
             let b = NSButton(title: m.name, target: self, action: #selector(tilePressed(_:)))
             b.bezelStyle = .push; b.controlSize = .small; b.font = .systemFont(ofSize: 11)
             b.setButtonType(.pushOnPushOff)
@@ -436,9 +460,24 @@ final class MoodsPanel: NSView, NSTextFieldDelegate {
             grid.addArrangedSubview(b)
             b.widthAnchor.constraint(equalTo: grid.widthAnchor).isActive = true
         }
+        showSet()
     }
 
-    func show(current: String?, seed: Int?, name: String?) {
+    private func showSet() {
+        for t in tiles { t.button.isHidden = tileSet[t.id] != set }
+        setControl.selectedSegment = set == "light" ? 1 : 0
+    }
+
+    /// The set a test or a click asks for.
+    func showSet(_ s: String) {
+        set = Document.mutated("moodSetStuck") ? "color" : s; setPicked = true
+        showSet(); onSet?(set)
+    }
+
+    func show(current: String?, seed: Int?, name: String?, set worn: String? = nil) {
+        if let w = worn, !setPicked { set = w }
+        setPicked = false
+        showSet()
         for t in tiles { t.button.state = t.id == current ? .on : .off }
         if let s = seed { seedField.stringValue = String(s) }
         now.stringValue = name.map { "\($0) · seed \(seed ?? 1)" } ?? "Pick a mood."
@@ -462,6 +501,7 @@ final class MoodsPanel: NSView, NSTextFieldDelegate {
     /// By the button itself: tip() makes a control's identifier its tooltip text.
     @objc private func tilePressed(_ b: NSButton) { if let id = tiles.first(where: { $0.button === b })?.id { onPick?(id) } }
     @objc private func rollPressed(_ s: Any?) { onRoll?() }
+    @objc private func setPressed(_ s: NSSegmentedControl) { showSet(s.selectedSegment == 1 ? "light" : "color") }
     @objc private func undoPressed(_ s: Any?) { onUndo?() }
     @objc private func seedEntered(_ s: Any?) { onSeed?(seed) }
     func controlTextDidEndEditing(_ n: Notification) { onSeed?(seed) }

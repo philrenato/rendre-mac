@@ -3054,6 +3054,11 @@ final class TestScript {
                 d.editorEdited(m, final: true)
             case "open":
                 vp.controls.moodsButton.performClick(nil)
+            case "set":
+                // the strip's Color / Light switch, clicked as a person does
+                let sc = vp.controls.moods.setControl
+                sc.selectedSegment = (a["set"] as? String) == "light" ? 1 : 0
+                _ = sc.sendAction(sc.action, to: sc.target)
             case "keys":
                 // ↓ / ↑ as real key events through the window, the strip open: the viewport focused (↓ ↓ ↑), the seed field
                 // focused (↓, which the field keeps), nothing focused (↓), the strip shut (↓); `keys` the mood worn at the
@@ -3110,6 +3115,8 @@ final class TestScript {
             rec["mood"] = d.mood.map { ["id": $0.id, "seed": $0.seed] as [String: Any] } ?? [:]
             rec["undo"] = d.undoManager?.undoActionName ?? ""
             rec["tiles"] = vp.controls.moods.tiles.map(\.id)
+            rec["shownTiles"] = vp.controls.moods.tiles.filter { !$0.button.isHidden }.map(\.id)
+            rec["set"] = vp.controls.moods.set
             rec["panelShown"] = !vp.controls.moods.isHiddenOrHasHiddenAncestor
             rec["seedField"] = vp.controls.moods.seedField.stringValue
             rec["undoEnabled"] = vp.controls.moods.undoButton.isEnabled

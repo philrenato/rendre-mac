@@ -1,9 +1,9 @@
 {
  "source": {
   "file": "rendre.html",
-  "bytes": 3417907
+  "bytes": 3440993
  },
- "count": 25,
+ "count": 49,
  "rules": {
   "soft": "grip|handle|strap|pad|rubber|soft|seal|gasket|foot|feet|tire|tyre|band|bumper|cushion|sole|lug|sleeve|cord|cable",
   "trim": "screw|bolt|nut|washer|rivet|pin|spring|clip|hinge|axle|bezel|trim|badge|logo|ferrule|tip|button|switch|knob|cap"
@@ -3059,6 +3059,1793 @@
     0.2747,
     0.2705,
     0.2542
+   ]
+  },
+  {
+   "id": "spotlight",
+   "name": "Spotlight",
+   "light": true,
+   "palette": [
+    "#0c0c0e",
+    "#f4efe2",
+    "#2a2a2e"
+   ],
+   "env": {
+    "slug": "empty-cell",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": 20,
+     "el": 55,
+     "dist": 2.2,
+     "radius": 0.12,
+     "color": [
+      1,
+      0.97,
+      0.9
+     ],
+     "intensity": 5,
+     "breakup": {
+      "on": true,
+      "kind": "iris",
+      "scaleU": 2.4,
+      "scaleV": 2.4,
+      "rot": 0,
+      "contrast": 1,
+      "softness": 0.12,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    }
+   ],
+   "envDim": 0.02,
+   "style": {
+    "contrast": 1.15,
+    "vignette": 0.35
+   },
+   "bg": "#101012",
+   "flat": false,
+   "floor": "#2a2a2c",
+   "paletteLin": [
+    [
+     0.0037,
+     0.0037,
+     0.0044
+    ],
+    [
+     0.9047,
+     0.8632,
+     0.7605
+    ],
+    [
+     0.0232,
+     0.0232,
+     0.0273
+    ]
+   ],
+   "bgRGB": [
+    0.0627,
+    0.0627,
+    0.0706
+   ],
+   "floorLin": [
+    0.0232,
+    0.0232,
+    0.0252
+   ]
+  },
+  {
+   "id": "backlight",
+   "name": "Backlight",
+   "light": true,
+   "palette": [
+    "#f6b25a",
+    "#2b2420",
+    "#ffe2b0"
+   ],
+   "env": {
+    "slug": "soft-back",
+    "rot": 180,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -141,
+     "el": 14,
+     "dist": 1.9,
+     "radius": 0.6,
+     "color": [
+      1,
+      0.72,
+      0.38
+     ],
+     "intensity": 0.6
+    },
+    {
+     "az": 39,
+     "el": 20,
+     "dist": 2.8,
+     "radius": 0.9,
+     "color": [
+      1,
+      0.9,
+      0.8
+     ],
+     "intensity": 0.03
+    }
+   ],
+   "envDim": 0.15,
+   "style": {
+    "wb": 6500,
+    "contrast": 1.08,
+    "saturation": 1.1
+   },
+   "bg": "#e9a55a",
+   "flat": false,
+   "floor": "#6b4a30",
+   "paletteLin": [
+    [
+     0.9216,
+     0.4452,
+     0.1022
+    ],
+    [
+     0.0242,
+     0.0176,
+     0.0144
+    ],
+    [
+     1,
+     0.7605,
+     0.4342
+    ]
+   ],
+   "bgRGB": [
+    0.9137,
+    0.6471,
+    0.3529
+   ],
+   "floorLin": [
+    0.147,
+    0.0685,
+    0.0296
+   ]
+  },
+  {
+   "id": "rim-light",
+   "name": "Rim Light",
+   "light": true,
+   "palette": [
+    "#121216",
+    "#e6e6ee",
+    "#ff4f6a"
+   ],
+   "env": {
+    "slug": "rimlit-three-point",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -176,
+     "el": 18,
+     "dist": 1.8,
+     "radius": 0.2,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 1.2
+    },
+    {
+     "az": -106,
+     "el": 18,
+     "dist": 1.8,
+     "radius": 0.2,
+     "color": [
+      1,
+      0.85,
+      0.9
+     ],
+     "intensity": 1
+    }
+   ],
+   "envDim": 0.04,
+   "style": {
+    "contrast": 1.15,
+    "vignette": 0.25
+   },
+   "bg": "#1a1a1f",
+   "flat": false,
+   "floor": "#202024",
+   "paletteLin": [
+    [
+     0.006,
+     0.006,
+     0.008
+    ],
+    [
+     0.7913,
+     0.7913,
+     0.855
+    ],
+    [
+     1,
+     0.0782,
+     0.1441
+    ]
+   ],
+   "bgRGB": [
+    0.102,
+    0.102,
+    0.1216
+   ],
+   "floorLin": [
+    0.0144,
+    0.0144,
+    0.0176
+   ]
+  },
+  {
+   "id": "rembrandt",
+   "name": "Rembrandt",
+   "light": true,
+   "palette": [
+    "#5a3a28",
+    "#e8c9a0",
+    "#1c1410"
+   ],
+   "env": {
+    "slug": "soft-light",
+    "rot": -40,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -11,
+     "el": 42,
+     "dist": 2.2,
+     "radius": 0.35,
+     "color": [
+      1,
+      0.9,
+      0.78
+     ],
+     "intensity": 0.6
+    }
+   ],
+   "envDim": 0.05,
+   "style": {
+    "wb": 6000,
+    "contrast": 1.12,
+    "vignette": 0.25
+   },
+   "bg": "#4a3428",
+   "flat": false,
+   "floor": "#3a2a20",
+   "paletteLin": [
+    [
+     0.1022,
+     0.0423,
+     0.0212
+    ],
+    [
+     0.807,
+     0.5841,
+     0.3515
+    ],
+    [
+     0.0116,
+     0.007,
+     0.0052
+    ]
+   ],
+   "bgRGB": [
+    0.2902,
+    0.2039,
+    0.1569
+   ],
+   "floorLin": [
+    0.0423,
+    0.0232,
+    0.0144
+   ]
+  },
+  {
+   "id": "butterfly",
+   "name": "Butterfly",
+   "light": true,
+   "palette": [
+    "#2a2a2c",
+    "#f2efe8",
+    "#8a8a8c"
+   ],
+   "env": {
+    "slug": "soft-back",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": 39,
+     "el": 58,
+     "dist": 2.2,
+     "radius": 0.4,
+     "color": [
+      1,
+      0.98,
+      0.95
+     ],
+     "intensity": 0.5
+    },
+    {
+     "az": 39,
+     "el": -5,
+     "dist": 2.4,
+     "radius": 0.7,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.05
+    }
+   ],
+   "envDim": 0.06,
+   "style": {
+    "contrast": 1.08,
+    "vignette": 0.3
+   },
+   "bg": "#3a3a3d",
+   "flat": false,
+   "floor": "#2e2e30",
+   "paletteLin": [
+    [
+     0.0232,
+     0.0232,
+     0.0252
+    ],
+    [
+     0.8879,
+     0.8632,
+     0.807
+    ],
+    [
+     0.2542,
+     0.2542,
+     0.2623
+    ]
+   ],
+   "bgRGB": [
+    0.2275,
+    0.2275,
+    0.2392
+   ],
+   "floorLin": [
+    0.0273,
+    0.0273,
+    0.0296
+   ]
+  },
+  {
+   "id": "moonlight",
+   "name": "Moonlight",
+   "light": true,
+   "palette": [
+    "#0f2a5a",
+    "#2f6fd0",
+    "#b8d0ff"
+   ],
+   "env": {
+    "slug": "low-contrast",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -60,
+     "el": 40,
+     "dist": 2.4,
+     "radius": 0.3,
+     "color": [
+      0.5,
+      0.68,
+      1
+     ],
+     "intensity": 0.7,
+     "breakup": {
+      "on": true,
+      "kind": "window",
+      "scaleU": 1.6,
+      "scaleV": 1.6,
+      "rot": 0.3,
+      "contrast": 0.6,
+      "softness": 0.5,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    }
+   ],
+   "envDim": 0.06,
+   "style": {
+    "wb": 6500,
+    "contrast": 1.1,
+    "saturation": 1.15,
+    "vignette": 0.25
+   },
+   "bg": "#1d3f86",
+   "flat": false,
+   "floor": "#142a5c",
+   "paletteLin": [
+    [
+     0.0048,
+     0.0232,
+     0.1022
+    ],
+    [
+     0.0284,
+     0.159,
+     0.6308
+    ],
+    [
+     0.4793,
+     0.6308,
+     1
+    ]
+   ],
+   "bgRGB": [
+    0.1137,
+    0.2471,
+    0.5255
+   ],
+   "floorLin": [
+    0.007,
+    0.0232,
+    0.107
+   ]
+  },
+  {
+   "id": "flashlight",
+   "name": "Flashlight",
+   "light": true,
+   "palette": [
+    "#5a6670",
+    "#e8ecef",
+    "#1e2226"
+   ],
+   "env": {
+    "slug": "low-contrast",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": 55,
+     "el": 10,
+     "dist": 1.7,
+     "radius": 0.08,
+     "color": [
+      1,
+      0.99,
+      0.96
+     ],
+     "intensity": 10,
+     "breakup": {
+      "on": true,
+      "kind": "iris",
+      "scaleU": 3,
+      "scaleV": 3,
+      "rot": 0,
+      "contrast": 0.8,
+      "softness": 0.3,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    }
+   ],
+   "envDim": 0.05,
+   "style": {
+    "contrast": 1.1,
+    "saturation": 0.9,
+    "vignette": 0.3
+   },
+   "bg": "#7f8a92",
+   "flat": false,
+   "floor": "#4c545a",
+   "paletteLin": [
+    [
+     0.1022,
+     0.1329,
+     0.162
+    ],
+    [
+     0.807,
+     0.8388,
+     0.8632
+    ],
+    [
+     0.013,
+     0.016,
+     0.0194
+    ]
+   ],
+   "bgRGB": [
+    0.498,
+    0.5412,
+    0.5725
+   ],
+   "floorLin": [
+    0.0723,
+    0.0887,
+    0.1022
+   ]
+  },
+  {
+   "id": "screen-light",
+   "name": "Screen Light",
+   "light": true,
+   "palette": [
+    "#16202c",
+    "#8fb4e8",
+    "#dfe9f7"
+   ],
+   "env": {
+    "slug": "floorlight-screen",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": 39,
+     "el": 4,
+     "dist": 1.5,
+     "radius": 0.45,
+     "color": [
+      0.72,
+      0.84,
+      1
+     ],
+     "intensity": 0.6
+    }
+   ],
+   "envDim": 0.03,
+   "style": {
+    "wb": 6500,
+    "contrast": 1.08,
+    "saturation": 0.95,
+    "vignette": 0.3
+   },
+   "bg": "#3a4656",
+   "flat": false,
+   "floor": "#28323e",
+   "paletteLin": [
+    [
+     0.008,
+     0.0144,
+     0.0252
+    ],
+    [
+     0.2747,
+     0.4564,
+     0.807
+    ],
+    [
+     0.7379,
+     0.8148,
+     0.9301
+    ]
+   ],
+   "bgRGB": [
+    0.2275,
+    0.2745,
+    0.3373
+   ],
+   "floorLin": [
+    0.0212,
+    0.0319,
+    0.0482
+   ]
+  },
+  {
+   "id": "hard-light",
+   "name": "Hard Light",
+   "light": true,
+   "palette": [
+    "#f6f4ee",
+    "#3c3e40",
+    "#a9a8a4"
+   ],
+   "env": {
+    "slug": "disused-warehouse",
+    "rot": 90,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -51,
+     "el": 35,
+     "dist": 2.4,
+     "radius": 0.08,
+     "color": [
+      1,
+      0.99,
+      0.95
+     ],
+     "intensity": 16,
+     "breakup": {
+      "on": true,
+      "kind": "window",
+      "scaleU": 3,
+      "scaleV": 3,
+      "rot": 0.2,
+      "contrast": 1,
+      "softness": 0.06,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    }
+   ],
+   "envDim": 0.12,
+   "style": {
+    "contrast": 1.15,
+    "saturation": 0.9
+   },
+   "bg": "#b9b8b3",
+   "flat": false,
+   "floor": "#8f8e8a",
+   "paletteLin": [
+    [
+     0.9216,
+     0.9047,
+     0.855
+    ],
+    [
+     0.0452,
+     0.0482,
+     0.0513
+    ],
+    [
+     0.3968,
+     0.3916,
+     0.3712
+    ]
+   ],
+   "bgRGB": [
+    0.7255,
+    0.7216,
+    0.702
+   ],
+   "floorLin": [
+    0.2747,
+    0.2705,
+    0.2542
+   ]
+  },
+  {
+   "id": "soft-light",
+   "name": "Soft Light",
+   "light": true,
+   "palette": [
+    "#dfe4e2",
+    "#a9b1ae",
+    "#f6f7f4"
+   ],
+   "env": {
+    "slug": "soft-light",
+    "rot": -50,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -51,
+     "el": 25,
+     "dist": 2.4,
+     "radius": 1.3,
+     "color": [
+      0.97,
+      0.99,
+      1
+     ],
+     "intensity": 0.06
+    },
+    {
+     "az": 129,
+     "el": 15,
+     "dist": 2.8,
+     "radius": 1,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.015
+    }
+   ],
+   "envDim": 0.25,
+   "style": {
+    "contrast": 0.98,
+    "saturation": 0.95
+   },
+   "bg": "#c9cfcc",
+   "flat": false,
+   "floor": "#b4bab7",
+   "paletteLin": [
+    [
+     0.7379,
+     0.7758,
+     0.7605
+    ],
+    [
+     0.3968,
+     0.4397,
+     0.4233
+    ],
+    [
+     0.9216,
+     0.9301,
+     0.9047
+    ]
+   ],
+   "bgRGB": [
+    0.7882,
+    0.8118,
+    0.8
+   ],
+   "floorLin": [
+    0.4564,
+    0.491,
+    0.4735
+   ]
+  },
+  {
+   "id": "golden-hour",
+   "name": "Golden Hour",
+   "light": true,
+   "palette": [
+    "#f2a04a",
+    "#c8643a",
+    "#fbe3b8"
+   ],
+   "env": {
+    "slug": "photo-studio-sienna",
+    "rot": 60,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -60,
+     "el": 9,
+     "dist": 2.4,
+     "radius": 0.15,
+     "color": [
+      1,
+      0.62,
+      0.3
+     ],
+     "intensity": 5,
+     "breakup": {
+      "on": true,
+      "kind": "window",
+      "scaleU": 3,
+      "scaleV": 3,
+      "rot": 0.15,
+      "contrast": 0.9,
+      "softness": 0.25,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": 120,
+     "el": 25,
+     "dist": 2.8,
+     "radius": 0.9,
+     "color": [
+      0.55,
+      0.62,
+      0.85
+     ],
+     "intensity": 0.03
+    }
+   ],
+   "envDim": 0.12,
+   "style": {
+    "wb": 6500,
+    "contrast": 1.08,
+    "saturation": 1.15
+   },
+   "bg": "#d9a070",
+   "flat": false,
+   "floor": "#9c6a46",
+   "paletteLin": [
+    [
+     0.8879,
+     0.3515,
+     0.0685
+    ],
+    [
+     0.5776,
+     0.1274,
+     0.0423
+    ],
+    [
+     0.9647,
+     0.7682,
+     0.4793
+    ]
+   ],
+   "bgRGB": [
+    0.851,
+    0.6275,
+    0.4392
+   ],
+   "floorLin": [
+    0.3325,
+    0.1441,
+    0.0612
+   ]
+  },
+  {
+   "id": "blue-hour",
+   "name": "Blue Hour",
+   "light": true,
+   "palette": [
+    "#3c4c80",
+    "#7d8cc0",
+    "#c9d2f0"
+   ],
+   "env": {
+    "slug": "low-contrast",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -30,
+     "el": 30,
+     "dist": 2.6,
+     "radius": 1.2,
+     "color": [
+      0.55,
+      0.65,
+      1
+     ],
+     "intensity": 0.06
+    },
+    {
+     "az": 150,
+     "el": 15,
+     "dist": 2.8,
+     "radius": 0.6,
+     "color": [
+      0.75,
+      0.6,
+      0.9
+     ],
+     "intensity": 0.03
+    }
+   ],
+   "envDim": 0.1,
+   "style": {
+    "wb": 6500,
+    "contrast": 0.96,
+    "saturation": 1.05,
+    "vignette": 0.15
+   },
+   "bg": "#55639a",
+   "flat": false,
+   "floor": "#3e4a78",
+   "paletteLin": [
+    [
+     0.0452,
+     0.0723,
+     0.2159
+    ],
+    [
+     0.2051,
+     0.2623,
+     0.5271
+    ],
+    [
+     0.5841,
+     0.6445,
+     0.8714
+    ]
+   ],
+   "bgRGB": [
+    0.3333,
+    0.3882,
+    0.6039
+   ],
+   "floorLin": [
+    0.0482,
+    0.0685,
+    0.1878
+   ]
+  },
+  {
+   "id": "neon",
+   "name": "Neon",
+   "light": true,
+   "palette": [
+    "#ff1fa8",
+    "#1a1a22",
+    "#28e0e8"
+   ],
+   "env": {
+    "slug": "tubes",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -60,
+     "el": 8,
+     "dist": 1.7,
+     "radius": 0.35,
+     "color": [
+      1,
+      0.08,
+      0.66
+     ],
+     "intensity": 1.4
+    },
+    {
+     "az": 150,
+     "el": 12,
+     "dist": 2,
+     "radius": 0.3,
+     "color": [
+      0.1,
+      0.9,
+      1
+     ],
+     "intensity": 0.6
+    }
+   ],
+   "envDim": 0.03,
+   "style": {
+    "contrast": 1.12,
+    "saturation": 1.25,
+    "vignette": 0.25
+   },
+   "bg": "#2a1830",
+   "flat": false,
+   "floor": "#1c1422",
+   "paletteLin": [
+    [
+     1,
+     0.0137,
+     0.3916
+    ],
+    [
+     0.0103,
+     0.0103,
+     0.016
+    ],
+    [
+     0.0212,
+     0.7454,
+     0.807
+    ]
+   ],
+   "bgRGB": [
+    0.1647,
+    0.0941,
+    0.1882
+   ],
+   "floorLin": [
+    0.0116,
+    0.007,
+    0.016
+   ]
+  },
+  {
+   "id": "projector",
+   "name": "Projector",
+   "light": true,
+   "palette": [
+    "#1a2230",
+    "#9cc4ff",
+    "#e8f2ff"
+   ],
+   "env": {
+    "slug": "empty-cell",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": 110,
+     "el": 8,
+     "dist": 1.8,
+     "radius": 0.08,
+     "color": [
+      0.78,
+      0.88,
+      1
+     ],
+     "intensity": 22,
+     "breakup": {
+      "on": true,
+      "kind": "iris",
+      "scaleU": 2,
+      "scaleV": 2,
+      "rot": 0,
+      "contrast": 1,
+      "softness": 0.1,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": -40,
+     "el": 20,
+     "dist": 2.6,
+     "radius": 0.8,
+     "color": [
+      0.6,
+      0.7,
+      0.9
+     ],
+     "intensity": 0.02
+    }
+   ],
+   "envDim": 0.03,
+   "style": {
+    "wb": 6500,
+    "contrast": 1.12,
+    "vignette": 0.3
+   },
+   "bg": "#1e2836",
+   "flat": false,
+   "floor": "#161c26",
+   "paletteLin": [
+    [
+     0.0103,
+     0.016,
+     0.0296
+    ],
+    [
+     0.3325,
+     0.552,
+     1
+    ],
+    [
+     0.807,
+     0.8879,
+     1
+    ]
+   ],
+   "bgRGB": [
+    0.1176,
+    0.1569,
+    0.2118
+   ],
+   "floorLin": [
+    0.008,
+    0.0116,
+    0.0194
+   ]
+  },
+  {
+   "id": "top-light",
+   "name": "Top Light",
+   "light": true,
+   "palette": [
+    "#18181a",
+    "#d8d8d4",
+    "#5a5a5c"
+   ],
+   "env": {
+    "slug": "top-and-bottom-center-pinhole",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": 39,
+     "el": 84,
+     "dist": 2,
+     "radius": 0.3,
+     "color": [
+      1,
+      0.98,
+      0.95
+     ],
+     "intensity": 0.9
+    }
+   ],
+   "envDim": 0.03,
+   "style": {
+    "contrast": 1.15,
+    "vignette": 0.3
+   },
+   "bg": "#2a2a2c",
+   "flat": false,
+   "floor": "#3a3a3c",
+   "paletteLin": [
+    [
+     0.0091,
+     0.0091,
+     0.0103
+    ],
+    [
+     0.6867,
+     0.6867,
+     0.6584
+    ],
+    [
+     0.1022,
+     0.1022,
+     0.107
+    ]
+   ],
+   "bgRGB": [
+    0.1647,
+    0.1647,
+    0.1725
+   ],
+   "floorLin": [
+    0.0423,
+    0.0423,
+    0.0452
+   ]
+  },
+  {
+   "id": "side-light",
+   "name": "Side Light",
+   "light": true,
+   "palette": [
+    "#3a4a52",
+    "#cfd8dc",
+    "#141a1e"
+   ],
+   "env": {
+    "slug": "low-contrast",
+    "rot": -90,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -51,
+     "el": 12,
+     "dist": 2.2,
+     "radius": 0.4,
+     "color": [
+      1,
+      0.98,
+      0.95
+     ],
+     "intensity": 0.6
+    }
+   ],
+   "envDim": 0.05,
+   "style": {
+    "contrast": 1.12,
+    "saturation": 0.9
+   },
+   "bg": "#4a5a62",
+   "flat": false,
+   "floor": "#36424a",
+   "paletteLin": [
+    [
+     0.0423,
+     0.0685,
+     0.0844
+    ],
+    [
+     0.624,
+     0.6867,
+     0.7157
+    ],
+    [
+     0.007,
+     0.0103,
+     0.013
+    ]
+   ],
+   "bgRGB": [
+    0.2902,
+    0.3529,
+    0.3843
+   ],
+   "floorLin": [
+    0.0369,
+    0.0545,
+    0.0685
+   ]
+  },
+  {
+   "id": "fluorescent",
+   "name": "Fluorescent",
+   "light": true,
+   "palette": [
+    "#a8c4b0",
+    "#dfeee2",
+    "#5c6e62"
+   ],
+   "env": {
+    "slug": "tubes",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": 39,
+     "el": 72,
+     "dist": 2.2,
+     "radius": 1.1,
+     "color": [
+      0.84,
+      1,
+      0.86
+     ],
+     "intensity": 0.08
+    },
+    {
+     "az": -141,
+     "el": 60,
+     "dist": 2.4,
+     "radius": 1,
+     "color": [
+      0.84,
+      1,
+      0.86
+     ],
+     "intensity": 0.04
+    }
+   ],
+   "envDim": 0.15,
+   "style": {
+    "wb": 6500,
+    "contrast": 1.02,
+    "saturation": 0.85
+   },
+   "bg": "#9fb8a6",
+   "flat": false,
+   "floor": "#7c9282",
+   "paletteLin": [
+    [
+     0.3916,
+     0.552,
+     0.4342
+    ],
+    [
+     0.7379,
+     0.855,
+     0.7605
+    ],
+    [
+     0.107,
+     0.1559,
+     0.1221
+    ]
+   ],
+   "bgRGB": [
+    0.6235,
+    0.7216,
+    0.651
+   ],
+   "floorLin": [
+    0.2016,
+    0.2874,
+    0.2232
+   ]
+  },
+  {
+   "id": "tungsten",
+   "name": "Tungsten",
+   "light": true,
+   "palette": [
+    "#c8642a",
+    "#f2b070",
+    "#3a2216"
+   ],
+   "env": {
+    "slug": "photo-studio-sienna",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -20,
+     "el": 30,
+     "dist": 2.2,
+     "radius": 0.4,
+     "color": [
+      1,
+      0.6,
+      0.3
+     ],
+     "intensity": 0.6
+    },
+    {
+     "az": 129,
+     "el": 20,
+     "dist": 2.6,
+     "radius": 0.8,
+     "color": [
+      1,
+      0.66,
+      0.38
+     ],
+     "intensity": 0.04
+    }
+   ],
+   "envDim": 0.06,
+   "style": {
+    "wb": 6500,
+    "contrast": 1.08,
+    "saturation": 1.1,
+    "vignette": 0.2
+   },
+   "bg": "#8a4a26",
+   "flat": false,
+   "floor": "#5c321a",
+   "paletteLin": [
+    [
+     0.5776,
+     0.1274,
+     0.0232
+    ],
+    [
+     0.8879,
+     0.4342,
+     0.162
+    ],
+    [
+     0.0423,
+     0.016,
+     0.008
+    ]
+   ],
+   "bgRGB": [
+    0.5412,
+    0.2902,
+    0.149
+   ],
+   "floorLin": [
+    0.107,
+    0.0319,
+    0.0103
+   ]
+  },
+  {
+   "id": "under-light",
+   "name": "Under Light",
+   "light": true,
+   "palette": [
+    "#2a1810",
+    "#ff8a3a",
+    "#0c0806"
+   ],
+   "env": {
+    "slug": "underlit-square",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": 39,
+     "el": 2,
+     "dist": 1.4,
+     "radius": 0.2,
+     "color": [
+      1,
+      0.55,
+      0.25
+     ],
+     "intensity": 2.5
+    }
+   ],
+   "envDim": 0.02,
+   "style": {
+    "wb": 6500,
+    "contrast": 1.15,
+    "saturation": 1.1,
+    "vignette": 0.35
+   },
+   "bg": "#2a1a12",
+   "flat": false,
+   "floor": "#1e140e",
+   "paletteLin": [
+    [
+     0.0232,
+     0.0091,
+     0.0052
+    ],
+    [
+     1,
+     0.2542,
+     0.0423
+    ],
+    [
+     0.0037,
+     0.0024,
+     0.0018
+    ]
+   ],
+   "bgRGB": [
+    0.1647,
+    0.102,
+    0.0706
+   ],
+   "floorLin": [
+    0.013,
+    0.007,
+    0.0044
+   ]
+  },
+  {
+   "id": "low-key",
+   "name": "Low Key",
+   "light": true,
+   "palette": [
+    "#0a0a0b",
+    "#5a5a5c",
+    "#1a1a1c"
+   ],
+   "env": {
+    "slug": "rimlit-three-point",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -30,
+     "el": 30,
+     "dist": 2.2,
+     "radius": 0.3,
+     "color": [
+      1,
+      0.98,
+      0.95
+     ],
+     "intensity": 0.55
+    }
+   ],
+   "envDim": 0.01,
+   "style": {
+    "contrast": 1.2,
+    "saturation": 0.9,
+    "vignette": 0.4
+   },
+   "bg": "#0c0c0d",
+   "flat": false,
+   "floor": "#121213",
+   "paletteLin": [
+    [
+     0.003,
+     0.003,
+     0.0033
+    ],
+    [
+     0.1022,
+     0.1022,
+     0.107
+    ],
+    [
+     0.0103,
+     0.0103,
+     0.0116
+    ]
+   ],
+   "bgRGB": [
+    0.0471,
+    0.0471,
+    0.051
+   ],
+   "floorLin": [
+    0.006,
+    0.006,
+    0.0065
+   ]
+  },
+  {
+   "id": "high-key",
+   "name": "High Key",
+   "light": true,
+   "palette": [
+    "#ffffff",
+    "#f2f2f0",
+    "#d8d8d4"
+   ],
+   "env": {
+    "slug": "rendre-studio",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": "high_key",
+   "envDim": 0.45,
+   "style": {
+    "contrast": 0.95,
+    "saturation": 0.95
+   },
+   "bg": "#f6f6f4",
+   "flat": false,
+   "floor": "#ececea",
+   "paletteLin": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     0.8879,
+     0.8879,
+     0.8714
+    ],
+    [
+     0.6867,
+     0.6867,
+     0.6584
+    ]
+   ],
+   "bgRGB": [
+    0.9647,
+    0.9647,
+    0.9569
+   ],
+   "floorLin": [
+    0.8388,
+    0.8388,
+    0.8228
+   ]
+  },
+  {
+   "id": "dappled",
+   "name": "Dappled",
+   "light": true,
+   "palette": [
+    "#e8c070",
+    "#5a6a3a",
+    "#f6e8c8"
+   ],
+   "env": {
+    "slug": "snow-wood",
+    "rot": 30,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -40,
+     "el": 40,
+     "dist": 2.4,
+     "radius": 0.08,
+     "color": [
+      1,
+      0.88,
+      0.66
+     ],
+     "intensity": 12,
+     "breakup": {
+      "on": true,
+      "kind": "foliage",
+      "scaleU": 6,
+      "scaleV": 6,
+      "rot": 0.3,
+      "contrast": 1,
+      "softness": 0.2,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    },
+    {
+     "az": 140,
+     "el": 20,
+     "dist": 2.8,
+     "radius": 0.9,
+     "color": [
+      0.7,
+      0.8,
+      0.95
+     ],
+     "intensity": 0.03
+    }
+   ],
+   "envDim": 0.12,
+   "style": {
+    "wb": 6500,
+    "contrast": 1.1,
+    "saturation": 1.1
+   },
+   "bg": "#c9b48c",
+   "flat": false,
+   "floor": "#9a8a68",
+   "paletteLin": [
+    [
+     0.807,
+     0.5271,
+     0.162
+    ],
+    [
+     0.1022,
+     0.1441,
+     0.0423
+    ],
+    [
+     0.9216,
+     0.807,
+     0.5776
+    ]
+   ],
+   "bgRGB": [
+    0.7882,
+    0.7059,
+    0.549
+   ],
+   "floorLin": [
+    0.3231,
+    0.2542,
+    0.1384
+   ]
+  },
+  {
+   "id": "noir",
+   "name": "Noir",
+   "light": true,
+   "palette": [
+    "#0a0a0a",
+    "#f0f0f0",
+    "#6a6a6a"
+   ],
+   "env": {
+    "slug": "vertical-bands",
+    "rot": 0,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -35,
+     "el": 32,
+     "dist": 2.4,
+     "radius": 0.08,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 17,
+     "breakup": {
+      "on": true,
+      "kind": "blinds",
+      "scaleU": 10,
+      "scaleV": 10,
+      "rot": 0.5,
+      "contrast": 1,
+      "softness": 0.08,
+      "driftU": 0,
+      "driftV": 0,
+      "spin": 0,
+      "seed": 0,
+      "proj": "cookie"
+     }
+    }
+   ],
+   "envDim": 0.05,
+   "style": {
+    "contrast": 1.3,
+    "saturation": 0,
+    "vignette": 0.3
+   },
+   "bg": "#8c8c8c",
+   "flat": false,
+   "floor": "#5a5a5a",
+   "paletteLin": [
+    [
+     0.003,
+     0.003,
+     0.003
+    ],
+    [
+     0.8714,
+     0.8714,
+     0.8714
+    ],
+    [
+     0.1441,
+     0.1441,
+     0.1441
+    ]
+   ],
+   "bgRGB": [
+    0.549,
+    0.549,
+    0.549
+   ],
+   "floorLin": [
+    0.1022,
+    0.1022,
+    0.1022
+   ]
+  },
+  {
+   "id": "silhouette",
+   "name": "Silhouette",
+   "light": true,
+   "palette": [
+    "#f4f4f2",
+    "#141414",
+    "#c8c8c6"
+   ],
+   "env": {
+    "slug": "soft-back",
+    "rot": 180,
+    "intensity": 1
+   },
+   "lights": [
+    {
+     "az": -141,
+     "el": 32,
+     "dist": 24,
+     "radius": 9.6,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "intensity": 0.12
+    }
+   ],
+   "envDim": 0.01,
+   "style": {
+    "contrast": 1.2,
+    "saturation": 0.9
+   },
+   "bg": "#f4f4f2",
+   "flat": false,
+   "floor": "#f4f4f2",
+   "paletteLin": [
+    [
+     0.9047,
+     0.9047,
+     0.8879
+    ],
+    [
+     0.007,
+     0.007,
+     0.007
+    ],
+    [
+     0.5776,
+     0.5776,
+     0.5647
+    ]
+   ],
+   "bgRGB": [
+    0.9569,
+    0.9569,
+    0.949
+   ],
+   "floorLin": [
+    0.9047,
+    0.9047,
+    0.8879
    ]
   }
  ]
