@@ -790,10 +790,10 @@ float rnd(
         uint _e46 = ldDim;
         uint _e52 = ldHash(_e42, (pr + 977u) + ((_e46 & 1u) * 131u));
         uint _e56 = ldDim;
-        uint v_4 = _e52 + (t_6 * (((_e56 & 1u) == 1u) ? 2447445414u : 3242174889u));
+        uint v_5 = _e52 + (t_6 * (((_e56 & 1u) == 1u) ? 2447445414u : 3242174889u));
         uint _e66 = ldDim;
         ldDim = _e66 + 1u;
-        return static_cast<float>(v_4 >> 8u) * 0.000000059604645;
+        return static_cast<float>(v_5 >> 8u) * 0.000000059604645;
     }
     uint _e74 = pcg(s_1);
     return static_cast<float>(_e74) * 0.00000000023283064;
@@ -866,11 +866,11 @@ void triHit(
     }
     float _e85 = u.cutAxis;
     if (_e85 >= 0.0) {
-        metal::float3 p_9 = ro_2 + (rd_2 * t_7);
+        metal::float3 p_11 = ro_2 + (rd_2 * t_7);
         float _e94 = u.cutAxis;
         float _e101 = u.cutAxis;
         float _e107 = u.cutSign;
-        float c_11 = ((_e101 < 0.5) ? p_9.x : ((_e94 < 1.5) ? p_9.y : p_9.z)) * _e107;
+        float c_11 = ((_e101 < 0.5) ? p_11.x : ((_e94 < 1.5) ? p_11.y : p_11.z)) * _e107;
         float _e111 = u.cutPos;
         if (c_11 > _e111) {
             return;
@@ -1043,14 +1043,14 @@ Weave wovenCell(
         }
     }
     metal::float2 _e39 = aspect;
-    metal::float2 p_10 = (uv_3 * pitch) * _e39;
-    metal::float2 cell_1 = metal::floor(p_10);
-    metal::float2 f_5 = metal::fract(p_10);
+    metal::float2 p_12 = (uv_3 * pitch) * _e39;
+    metal::float2 cell_1 = metal::floor(p_12);
+    metal::float2 f_5 = metal::fract(p_12);
     float _e49 = mHash21_(metal::float2(cell_1.x, (seed_4 * 1.7) + 3.1));
     float _e56 = mHash21_(metal::float2((seed_4 * 2.3) + 31.7, cell_1.y));
-    float _e65 = mVnoise(metal::float2(p_10.y * 0.35, (cell_1.x * 1.37) + seed_4), seed_4);
+    float _e65 = mVnoise(metal::float2(p_12.y * 0.35, (cell_1.x * 1.37) + seed_4), seed_4);
     float wobW = _e65 - 0.5;
-    float _e78 = mVnoise(metal::float2(p_10.x * 0.35, ((cell_1.y * 1.37) + seed_4) + 9.1), seed_4);
+    float _e78 = mVnoise(metal::float2(p_12.x * 0.35, ((cell_1.y * 1.37) + seed_4) + 9.1), seed_4);
     float wobF = _e78 - 0.5;
     float cw = 0.5 + ((((_e49 - 0.5) * 0.12) + (wobW * 0.22)) * irregular);
     float cf = 0.5 + ((((_e56 - 0.5) * 0.12) + (wobF * 0.22)) * irregular);
@@ -1067,8 +1067,8 @@ Weave wovenCell(
     float oW = metal::mix(_e147, _e163, 0.5 * metal::smoothstep(0.0, 0.5, metal::abs(f_5.y - 0.5)));
     float _e179 = weaveOver(cell_1 + metal::float2(nx, 0.0), st_1);
     float oF = metal::mix(1.0 - _e147, 1.0 - _e179, 0.5 * metal::smoothstep(0.0, 0.5, metal::abs(f_5.x - 0.5)));
-    float _e201 = mVnoise(metal::float2(p_10.x * 11.0, p_10.y * 1.6), seed_4 + 3.3);
-    float _e211 = mVnoise(metal::float2(p_10.x * 1.6, p_10.y * 11.0), seed_4 + 5.9);
+    float _e201 = mVnoise(metal::float2(p_12.x * 11.0, p_12.y * 1.6), seed_4 + 3.3);
+    float _e211 = mVnoise(metal::float2(p_12.x * 1.6, p_12.y * 11.0), seed_4 + 5.9);
     float _e212 = dip;
     float hW = (sw * (1.0 - (_e212 * (1.0 - oW)))) * (0.88 + (0.24 * _e201));
     float _e224 = dip;
@@ -1139,7 +1139,7 @@ PrintOut printField(
     metal::float3 lp = metal::transpose(_e3) * wp_1;
     metal::float3 ln = metal::transpose(_e3) * n_4;
     metal::float3 lc = metal::transpose(_e3) * m_6.veinCol;
-    metal::float2 q_1 = lp.xy - lc.xy;
+    metal::float2 q_2 = lp.xy - lc.xy;
     float L_2 = metal::max(m_6.veinScale, 1.0);
     float hb = (lp.z - lc.z) * L_2;
     float O = m_6.redox;
@@ -1152,7 +1152,7 @@ PrintOut printField(
     bool _e34 = local_43;
     if (_e34) {
         float _e35 = hz;
-        hz = _e35 - (metal::sign(m_6.hue) * metal::fract((metal::atan2(q_1.y, q_1.x) - m_6.clastCol[0]) * 0.15915494));
+        hz = _e35 - (metal::sign(m_6.hue) * metal::fract((metal::atan2(q_2.y, q_2.x) - m_6.clastCol[0]) * 0.15915494));
     }
     float _e49 = hz;
     li_3 = metal::floor(_e49);
@@ -1205,7 +1205,7 @@ PrintOut printField(
     }
     bool glass = local_48;
     float fm = down ? ((bot > 2.5) ? 1.0 : (bot - 1.0)) : m_6.speckle;
-    float tq = (fm > 0.5) ? metal::fract(metal::length(q_1) * Lw) : metal::fract(((q_1.x + q_1.y) * 0.70710677) * Lw);
+    float tq = (fm > 0.5) ? metal::fract(metal::length(q_2) * Lw) : metal::fract(((q_2.x + q_2.y) * 0.70710677) * Lw);
     float _e156 = printBead(tq);
     float wTop = (m_6.structure < 0.5) ? metal::smoothstep(0.985, 0.999, metal::abs(ln.z)) : 0.0;
     o_2.h = metal::mix(hSide, 0.4 * _e156, wTop);
@@ -1370,9 +1370,9 @@ float reliefF(
     float depth_2,
     constant U& u
 ) {
-    metal::float3 p_11 = ro_4 + (rd_3 * t_2);
-    float _e8 = reliefSurfaceY(m_9, p_11, depth_2, u);
-    return p_11.y - _e8;
+    metal::float3 p_13 = ro_4 + (rd_3 * t_2);
+    float _e8 = reliefSurfaceY(m_9, p_13, depth_2, u);
+    return p_13.y - _e8;
 }
 
 float reliefCoveF(
@@ -1384,10 +1384,10 @@ float reliefCoveF(
     float t_3,
     float depth_3
 ) {
-    metal::float3 p_12 = ro_5 + (rd_4 * t_3);
-    float d_5 = metal::length(p_12 - cen);
-    metal::float3 nn_1 = (cen - p_12) / metal::float3(metal::max(d_5, 0.000001));
-    float _e16 = bumpHeight(m_10, p_12, nn_1);
+    metal::float3 p_14 = ro_5 + (rd_4 * t_3);
+    float d_5 = metal::length(p_14 - cen);
+    metal::float3 nn_1 = (cen - p_14) / metal::float3(metal::max(d_5, 0.000001));
+    float _e16 = bumpHeight(m_10, p_14, nn_1);
     float hb_2 = metal::clamp(_e16, 0.0, 1.0);
     return (coveR + (depth_3 * (1.0 - hb_2))) - d_5;
 }
@@ -1402,7 +1402,7 @@ Mat getMat(
     metal::float4 b_7 = mats[(i_3 * 13u) + 1u];
     metal::float4 c_12 = mats[(i_3 * 13u) + 2u];
     metal::float4 d_6 = mats[(i_3 * 13u) + 3u];
-    metal::float4 e = mats[(i_3 * 13u) + 4u];
+    metal::float4 e_1 = mats[(i_3 * 13u) + 4u];
     metal::float4 g_4 = mats[(i_3 * 13u) + 5u];
     metal::float4 h2_ = mats[(i_3 * 13u) + 6u];
     metal::float4 k2_ = mats[(i_3 * 13u) + 7u];
@@ -1423,8 +1423,8 @@ Mat getMat(
     m_11.coatRough = d_6.y;
     m_11.kind = d_6.z;
     m_11.structure = d_6.w;
-    m_11.veinCol = e.xyz;
-    m_11.veinScale = e.w;
+    m_11.veinCol = e_1.xyz;
+    m_11.veinScale = e_1.w;
     m_11.clastCol = g_4.xyz;
     m_11.veinContrast = g_4.w;
     m_11.warp = h2_.x;
@@ -2291,8 +2291,8 @@ float volDetail(
     constant VolInfo& volInfo
 ) {
     VolLayer L_3 = volInfo.layers.inner[li_4];
-    metal::float3 q_2 = (p_4 - (L_3.drift.xyz * (L_3.seedT.y * L_3.drift.w))) * L_3.fao.x;
-    float _e26 = vFbm3_(q_2, naga_f2u32(metal::clamp(L_3.fao.z, 1.0, 6.0)), L_3.seedT.x);
+    metal::float3 q_3 = (p_4 - (L_3.drift.xyz * (L_3.seedT.y * L_3.drift.w))) * L_3.fao.x;
+    float _e26 = vFbm3_(q_3, naga_f2u32(metal::clamp(L_3.fao.z, 1.0, 6.0)), L_3.seedT.x);
     float a_16 = metal::clamp(L_3.fao.y, 0.0, 1.0);
     return metal::mix(1.0 - a_16, 1.0, metal::clamp(_e26, 0.0, 1.0));
 }
@@ -2314,8 +2314,8 @@ float volLayer(
     if (_e16) {
         return 0.0;
     }
-    metal::float3 q_3 = (p_5 - (L_4.drift.xyz * (L_4.seedT.y * L_4.drift.w))) * L_4.fao.x;
-    float _e38 = vFbm3_(q_3, naga_f2u32(metal::clamp(L_4.fao.z, 1.0, 6.0)), L_4.seedT.x);
+    metal::float3 q_4 = (p_5 - (L_4.drift.xyz * (L_4.seedT.y * L_4.drift.w))) * L_4.fao.x;
+    float _e38 = vFbm3_(q_4, naga_f2u32(metal::clamp(L_4.fao.z, 1.0, 6.0)), L_4.seedT.x);
     float s_12 = (kind_1 > 1.5) ? ((0.5 - metal::abs(_e38 - 0.5)) - 0.25) : (_e38 - 0.5);
     return s_12 * L_4.fao.y;
 }
@@ -2328,9 +2328,9 @@ float volPotentialC(
 ) {
     VolLayer L_5 = volInfo.layers.inner[li_6];
     uint oct_2 = naga_f2u32(metal::clamp(L_5.fao.z, 1.0, 6.0));
-    metal::float3 q_4 = (p_6 - (L_5.drift.xyz * (L_5.seedT.y * L_5.drift.w))) * L_5.fao.x;
+    metal::float3 q_5 = (p_6 - (L_5.drift.xyz * (L_5.seedT.y * L_5.drift.w))) * L_5.fao.x;
     float so_1 = (c_4 == 2u) ? 97.0 : ((c_4 == 1u) ? 41.0 : 0.0);
-    float _e37 = vFbm3_(q_4, oct_2, L_5.seedT.x + so_1);
+    float _e37 = vFbm3_(q_5, oct_2, L_5.seedT.x + so_1);
     return _e37;
 }
 
@@ -2983,14 +2983,14 @@ float envPdfDir(
     metal::float2 _e1 = dirToUV(d_2, u);
     uint _e5 = u.cdfW;
     uint _e11 = u.cdfW;
-    uint x_7 = metal::min(naga_f2u32(_e1.x * static_cast<float>(_e5)), _e11 - 1u);
+    uint x_9 = metal::min(naga_f2u32(_e1.x * static_cast<float>(_e5)), _e11 - 1u);
     uint _e18 = u.cdfH;
     uint _e24 = u.cdfH;
     uint y = metal::min(naga_f2u32(_e1.y * static_cast<float>(_e18)), _e24 - 1u);
     uint _e31 = u.pdfOff;
     uint _e34 = u.cdfW;
-    float p_13 = envAux[(_e31 + (y * _e34)) + x_7];
-    return p_13 / (19.739208 * metal::max(metal::sin(_e1.y * 3.1415927), 0.0001));
+    float p_15 = envAux[(_e31 + (y * _e34)) + x_9];
+    return p_15 / (19.739208 * metal::max(metal::sin(_e1.y * 3.1415927), 0.0001));
 }
 
 uint naga_div(uint lhs, uint rhs) {
@@ -3073,11 +3073,11 @@ EnvS envSample(
             }
         }
     }
-    uint x_8 = lo_3;
-    float cx0_ = envAux[co + x_8];
-    float cx1_ = envAux[(co + x_8) + 1u];
+    uint x_10 = lo_3;
+    float cx0_ = envAux[co + x_10];
+    float cx1_ = envAux[(co + x_10) + 1u];
     uint _e102 = u.cdfW;
-    float fu = (static_cast<float>(x_8) + metal::clamp((_e5 - cx0_) / metal::max(cx1_ - cx0_, 0.000000001), 0.0, 1.0)) / static_cast<float>(_e102);
+    float fu = (static_cast<float>(x_10) + metal::clamp((_e5 - cx0_) / metal::max(cx1_ - cx0_, 0.000000001), 0.0, 1.0)) / static_cast<float>(_e102);
     float theta = fv * 3.1415927;
     float _e109 = u.envRot;
     float phi_1 = (((fu + _e109) * 2.0) * 3.1415927) - 3.1415927;
@@ -3097,8 +3097,8 @@ EnvS envSample(
     es_2.dir = _e160;
     uint _e164 = u.pdfOff;
     uint _e167 = u.cdfW;
-    float p_14 = envAux[(_e164 + (y_1 * _e167)) + x_8];
-    es_2.pdf = p_14 / (19.739208 * metal::max(st_3, 0.0001));
+    float p_16 = envAux[(_e164 + (y_1 * _e167)) + x_10];
+    es_2.pdf = p_16 / (19.739208 * metal::max(st_3, 0.0001));
     metal::float4 _e184 = envTex.sample(envSamp, metal::float2(fu, fv), metal::level(0.0));
     float _e188 = u.envInt;
     es_2.rad = _e184.xyz * _e188;
@@ -3397,7 +3397,7 @@ metal::float3 imageShade(
         return _e167.xyz;
     }
     float lod_1 = (foot > 0.0) ? metal::log2(metal::max((foot * sc) * tsz, 1.0)) : 0.0;
-    metal::float3 p_15 = hp_2 * sc;
+    metal::float3 p_17 = hp_2 * sc;
     w_1 = metal::abs(hh_1.n);
     metal::float3 _e182 = w_1;
     metal::float3 _e183 = w_1;
@@ -3410,11 +3410,11 @@ metal::float3 imageShade(
     float _e192 = w_1.y;
     float _e195 = w_1.z;
     w_1 = _e188 / metal::float3(metal::max((_e190 + _e192) + _e195, 0.000001));
-    metal::float4 _e207 = matTex.sample(matSamp, metal::float2(p_15.z, -(p_15.y)), layer, metal::level(lod_1));
+    metal::float4 _e207 = matTex.sample(matSamp, metal::float2(p_17.z, -(p_17.y)), layer, metal::level(lod_1));
     metal::float3 cx = _e207.xyz;
-    metal::float4 _e214 = matTex.sample(matSamp, metal::float2(p_15.x, p_15.z), layer, metal::level(lod_1));
+    metal::float4 _e214 = matTex.sample(matSamp, metal::float2(p_17.x, p_17.z), layer, metal::level(lod_1));
     metal::float3 cy = _e214.xyz;
-    metal::float4 _e222 = matTex.sample(matSamp, metal::float2(p_15.x, -(p_15.y)), layer, metal::level(lod_1));
+    metal::float4 _e222 = matTex.sample(matSamp, metal::float2(p_17.x, -(p_17.y)), layer, metal::level(lod_1));
     metal::float3 cz = _e222.xyz;
     float _e225 = w_1.x;
     float _e228 = w_1.y;
@@ -4200,11 +4200,11 @@ metal::float3 applyLabels(
             bool _e273 = local_100;
             if (_e273) {
                 float _e274 = un;
-                float x_9 = _e274 * r1_.w;
+                float x_11 = _e274 * r1_.w;
                 float _e277 = vn;
                 float y_2 = _e277 * r2_.w;
-                un = ((x_9 * r5_.x) + (y_2 * r5_.y)) / r1_.w;
-                vn = ((y_2 * r5_.x) - (x_9 * r5_.y)) / r2_.w;
+                un = ((x_11 * r5_.x) + (y_2 * r5_.y)) / r1_.w;
+                vn = ((y_2 * r5_.x) - (x_11 * r5_.y)) / r2_.w;
             }
             float _e294 = un;
             float uu_3 = _e294 + 0.5;
@@ -4487,7 +4487,24 @@ metal::float2 anisoAxes(
     Mat m_40,
     float a_8
 ) {
+    bool local_107 = {};
+    bool local_108 = {};
     float asp = metal::sqrt(1.0 - (0.9 * m_40.aniso));
+    if (m_40.kind < 0.5) {
+        local_107 = m_40.structure > 0.5;
+    } else {
+        local_107 = false;
+    }
+    bool _e17 = local_107;
+    if (_e17) {
+        local_108 = m_40.structure < 1.5;
+    } else {
+        local_108 = false;
+    }
+    bool _e24 = local_108;
+    if (_e24) {
+        return metal::float2(metal::max(a_8 * asp, 0.0001), metal::max(a_8 / asp, 0.0001));
+    }
     return metal::float2(metal::max(a_8 / asp, 0.0001), metal::max(a_8 * asp, 0.0001));
 }
 
@@ -4507,8 +4524,8 @@ metal::float3 sampleGGXHAniso(
     float ay_1 = _e6.y;
     float _e8 = rnd(s_6, ldOn, ldDim, ldSample, ldPix);
     float _e9 = rnd(s_6, ldOn, ldDim, ldSample, ldPix);
-    float p_16 = 6.2831855 * _e9;
-    float phi_5 = metal::atan2(ay_1 * metal::sin(p_16), ax_1 * metal::cos(p_16));
+    float p_18 = 6.2831855 * _e9;
+    float phi_5 = metal::atan2(ay_1 * metal::sin(p_18), ax_1 * metal::cos(p_18));
     float cp = metal::cos(phi_5);
     float sp_2 = metal::sin(phi_5);
     float d_14 = ((cp * cp) / (ax_1 * ax_1)) + ((sp_2 * sp_2) / (ay_1 * ay_1));
@@ -4593,7 +4610,7 @@ FP evalBSDF(
     metal::float3 l_5
 ) {
     FP r_2 = {};
-    bool local_107 = {};
+    bool local_109 = {};
     metal::float3 F = {};
     metal::float3 fd = {};
     r_2.f = metal::float3(0.0);
@@ -4601,11 +4618,11 @@ FP evalBSDF(
     float nv_2 = metal::dot(n_17, v_2);
     float nl_1 = metal::dot(n_17, l_5);
     if (!((nv_2 <= 0.0))) {
-        local_107 = nl_1 <= 0.0;
+        local_109 = nl_1 <= 0.0;
     } else {
-        local_107 = true;
+        local_109 = true;
     }
-    bool _e20 = local_107;
+    bool _e20 = local_109;
     if (_e20) {
         FP _e21 = r_2;
         return _e21;
@@ -4703,9 +4720,9 @@ BS sampleBSDF(
     float ior = {};
     metal::float3 disp = metal::float3(1.0);
     metal::float3 nn = {};
-    bool local_108 = {};
+    bool local_110 = {};
     float ar = {};
-    bool local_109 = {};
+    bool local_111 = {};
     metal::float3 h_5 = {};
     bs.ok = false;
     bs.delta = false;
@@ -4793,11 +4810,11 @@ BS sampleBSDF(
         metal::float3 _e158 = bs.dir;
         float nl_2 = metal::max(metal::dot(n_18, _e158), 0.0);
         if (!((_e156.pdf <= 0.0))) {
-            local_108 = nl_2 <= 0.0;
+            local_110 = nl_2 <= 0.0;
         } else {
-            local_108 = true;
+            local_110 = true;
         }
-        bool _e171 = local_108;
+        bool _e171 = local_110;
         if (_e171) {
             BS _e172 = bs;
             return _e172;
@@ -4812,11 +4829,11 @@ BS sampleBSDF(
     bool useCoat = _e20 >= ((_e19.wTrans + _e19.wDiff) + _e19.wSpec);
     ar = useCoat ? metal::max(m_44.coatRough * m_44.coatRough, 0.001) : a_22;
     if (m_44.aniso > 0.0) {
-        local_109 = !(useCoat);
+        local_111 = !(useCoat);
     } else {
-        local_109 = false;
+        local_111 = false;
     }
-    bool useAniso = local_109;
+    bool useAniso = local_111;
     if (useAniso) {
         metal::float3 _e208 = sampleGGXHAniso(m_44, n_18, a_22, s_8, ldOn, ldDim, ldSample, ldPix);
         h_5 = _e208;
@@ -4849,9 +4866,118 @@ BS sampleBSDF(
     return _e247;
 }
 
+metal::float3 octDecode(
+    metal::float2 e
+) {
+    metal::float3 v_4 = {};
+    v_4 = metal::float3(e.x, e.y, (1.0 - metal::abs(e.x)) - metal::abs(e.y));
+    float _e13 = v_4.z;
+    if (_e13 < 0.0) {
+        metal::float3 _e20 = v_4;
+        metal::float2 s_13 = metal::select(metal::float2(-1.0), metal::float2(1.0), _e20.xy >= metal::float2(0.0));
+        metal::float3 _e26 = v_4;
+        metal::float2 xy = (metal::float2(1.0) - metal::abs(_e26.yx)) * s_13;
+        float _e36 = v_4.z;
+        v_4 = metal::float3(xy.x, xy.y, _e36);
+    }
+    metal::float3 _e38 = v_4;
+    return metal::normalize(_e38);
+}
+
+float fibHash(
+    float x_7
+) {
+    return metal::fract(metal::sin((x_7 * 127.1) + 311.7) * 43758.547);
+}
+
+float fibH3_(
+    metal::float3 p_9
+) {
+    metal::float3 q_1 = {};
+    q_1 = metal::fract(p_9 * metal::float3(0.1031, 0.103, 0.0973));
+    metal::float3 _e8 = q_1;
+    metal::float3 _e9 = q_1;
+    metal::float3 _e10 = q_1;
+    q_1 = _e8 + metal::float3(metal::dot(_e9, _e10.yzx + metal::float3(33.33)));
+    float _e19 = q_1.x;
+    float _e21 = q_1.y;
+    float _e24 = q_1.z;
+    return metal::fract((_e19 + _e21) * _e24);
+}
+
+float fibNoise3_(
+    metal::float3 p_10
+) {
+    metal::float3 i_15 = metal::floor(p_10);
+    metal::float3 f_9 = p_10 - i_15;
+    metal::float3 w_6 = (f_9 * f_9) * (metal::float3(3.0) - (2.0 * f_9));
+    float _e10 = fibH3_(i_15);
+    float _e16 = fibH3_(i_15 + metal::float3(1.0, 0.0, 0.0));
+    float _e24 = fibH3_(i_15 + metal::float3(0.0, 1.0, 0.0));
+    float _e30 = fibH3_(i_15 + metal::float3(1.0, 1.0, 0.0));
+    float a_23 = metal::mix(metal::mix(_e10, _e16, w_6.x), metal::mix(_e24, _e30, w_6.x), w_6.y);
+    float _e40 = fibH3_(i_15 + metal::float3(0.0, 0.0, 1.0));
+    float _e46 = fibH3_(i_15 + metal::float3(1.0, 0.0, 1.0));
+    float _e54 = fibH3_(i_15 + metal::float3(0.0, 1.0, 1.0));
+    float _e58 = fibH3_(i_15 + metal::float3(1.0));
+    float b_10 = metal::mix(metal::mix(_e40, _e46, w_6.x), metal::mix(_e54, _e58, w_6.x), w_6.y);
+    return metal::mix(a_23, b_10, w_6.z);
+}
+
+float fibNoise(
+    float x_8
+) {
+    float i_16 = metal::floor(x_8);
+    float f_10 = x_8 - i_16;
+    float s_14 = (f_10 * f_10) * (3.0 - (2.0 * f_10));
+    float _e9 = fibHash(i_16);
+    float _e12 = fibHash(i_16 + 1.0);
+    return metal::mix(_e9, _e12, s_14);
+}
+
+metal::float3 meshFiber(
+    Hit hh_4,
+    constant U& u,
+    device type_9 const& tris,
+    device type_9 const& norms,
+    constant _mslBufferSizes& _buffer_sizes
+) {
+    bool local_112 = {};
+    bool local_113 = {};
+    uint _e4 = u.groundPart;
+    if (!((hh_4.mp == _e4))) {
+        local_112 = hh_4.triId == VOL_SHELL_TRI;
+    } else {
+        local_112 = true;
+    }
+    bool _e13 = local_112;
+    if (!(_e13)) {
+        float _e25 = norms[(hh_4.triId * 3u) + 1u].w;
+        local_113 = _e25 < 0.5;
+    } else {
+        local_113 = true;
+    }
+    bool _e29 = local_113;
+    if (_e29) {
+        return metal::float3(0.0);
+    }
+    float _e38 = norms[hh_4.triId * 3u].w;
+    metal::float2 t0_4 = float2(as_type<half2>(as_type<uint>(_e38)));
+    float _e49 = tris[(hh_4.triId * 3u) + 1u].w;
+    metal::float2 t1_6 = float2(as_type<half2>(as_type<uint>(_e49)));
+    float _e60 = tris[(hh_4.triId * 3u) + 2u].w;
+    metal::float2 t2_6 = float2(as_type<half2>(as_type<uint>(_e60)));
+    metal::float3 _e63 = octDecode(t0_4);
+    metal::float3 _e70 = octDecode(t1_6);
+    metal::float3 _e74 = octDecode(t2_6);
+    metal::float3 f_11 = ((_e63 * ((1.0 - hh_4.bu) - hh_4.bv)) + (_e70 * hh_4.bu)) + (_e74 * hh_4.bv);
+    float l_6 = metal::length(f_11);
+    return (l_6 > 0.0001) ? (f_11 / metal::float3(l_6)) : metal::float3(0.0);
+}
+
 Mat resolvePatterns(
     Mat m0_,
-    Hit hh_4,
+    Hit hh_5,
     metal::float3 hp_5,
     metal::float3 rd_14,
     bool primary_2,
@@ -4863,41 +4989,43 @@ Mat resolvePatterns(
     constant _mslBufferSizes& _buffer_sizes
 ) {
     Mat m_45 = {};
-    bool local_110 = {};
-    bool local_111 = {};
-    bool local_112 = {};
-    bool local_113 = {};
     bool local_114 = {};
     bool local_115 = {};
     bool local_116 = {};
+    bool local_117 = {};
+    bool local_118 = {};
+    bool local_119 = {};
+    bool local_120 = {};
+    bool local_121 = {};
+    bool local_122 = {};
     m_45 = m0_;
     float _e7 = m_45.kind;
     if (_e7 > 0.5) {
         float _e13 = m_45.kind;
-        local_110 = _e13 < 1.5;
+        local_114 = _e13 < 1.5;
     } else {
-        local_110 = false;
+        local_114 = false;
     }
-    bool _e17 = local_110;
+    bool _e17 = local_114;
     if (_e17) {
         Mat _e18 = m_45;
-        MarbleOut _e20 = marbleShade(_e18, hp_5, hh_4.n);
+        MarbleOut _e20 = marbleShade(_e18, hp_5, hh_5.n);
         m_45.base = _e20.col;
         m_45.rough = _e20.rough;
     } else {
         float _e26 = m_45.kind;
         if (_e26 > 1.5) {
             float _e32 = m_45.kind;
-            local_111 = _e32 < 2.5;
+            local_115 = _e32 < 2.5;
         } else {
-            local_111 = false;
+            local_115 = false;
         }
-        bool _e36 = local_111;
+        bool _e36 = local_115;
         if (_e36) {
             if (primary_2) {
                 float _e42 = u.tanFov;
                 uint _e46 = u.h;
-                float ft_1 = (((hh_4.t * 2.0) * _e42) / static_cast<float>(_e46)) / metal::max(metal::abs(metal::dot(hh_4.n, rd_14)), 0.25);
+                float ft_1 = (((hh_5.t * 2.0) * _e42) / static_cast<float>(_e46)) / metal::max(metal::abs(metal::dot(hh_5.n, rd_14)), 0.25);
                 Mat _e56 = m_45;
                 float _e57 = wovenPitch(_e56);
                 m_45.weaveFade = metal::smoothstep(0.35, 1.0, ft_1 * _e57);
@@ -4908,25 +5036,25 @@ Mat resolvePatterns(
             Mat _e65 = m_45;
             metal::float3 _e66 = grainWP(_e65, _e63, hp_5);
             Mat _e67 = m_45;
-            metal::float3 _e69 = grainN(_e67, _e63, hh_4.n);
+            metal::float3 _e69 = grainN(_e67, _e63, hh_5.n);
             MarbleOut _e70 = wovenShade(_e64, _e66, _e69);
             m_45.base = _e70.col;
             m_45.rough = _e70.rough;
             float _e76 = m_45.weaveFade;
             if (_e76 < 0.99) {
                 Mat _e80 = m_45;
-                metal::float3 _e82 = wovenFiber(_e80, hp_5, hh_4.n);
+                metal::float3 _e82 = wovenFiber(_e80, hp_5, hh_5.n);
                 m_45.fiberT = _e82;
                 float _e84 = m_45.aniso;
                 if (_e84 <= 0.0) {
                     float _e89 = m_45.structure;
                     if (_e89 > 1.5) {
                         float _e95 = m_45.structure;
-                        local_112 = _e95 < 2.5;
+                        local_116 = _e95 < 2.5;
                     } else {
-                        local_112 = false;
+                        local_116 = false;
                     }
-                    bool _e99 = local_112;
+                    bool _e99 = local_116;
                     float _e104 = m_45.weaveFade;
                     m_45.aniso = (_e99 ? 0.8 : 0.45) * (1.0 - _e104);
                 }
@@ -4935,11 +5063,11 @@ Mat resolvePatterns(
             float _e109 = m_45.kind;
             if (_e109 > 2.5) {
                 float _e115 = m_45.kind;
-                local_113 = _e115 < 3.5;
+                local_117 = _e115 < 3.5;
             } else {
-                local_113 = false;
+                local_117 = false;
             }
-            bool _e119 = local_113;
+            bool _e119 = local_117;
             if (_e119) {
                 Mat _e120 = m_45;
                 metal::float3x3 _e121 = grainRot(_e120);
@@ -4947,7 +5075,7 @@ Mat resolvePatterns(
                 Mat _e123 = m_45;
                 metal::float3 _e124 = grainWP(_e123, _e121, hp_5);
                 Mat _e125 = m_45;
-                metal::float3 _e127 = grainN(_e125, _e121, hh_4.n);
+                metal::float3 _e127 = grainN(_e125, _e121, hh_5.n);
                 MarbleOut _e128 = grainShade(_e122, _e124, _e127);
                 m_45.base = _e128.col;
                 m_45.rough = _e128.rough;
@@ -4955,11 +5083,11 @@ Mat resolvePatterns(
                 float _e134 = m_45.kind;
                 if (_e134 > 3.5) {
                     float _e140 = m_45.kind;
-                    local_114 = _e140 < 4.5;
+                    local_118 = _e140 < 4.5;
                 } else {
-                    local_114 = false;
+                    local_118 = false;
                 }
-                bool _e144 = local_114;
+                bool _e144 = local_118;
                 if (_e144) {
                     Mat _e145 = m_45;
                     metal::float3x3 _e146 = grainRot(_e145);
@@ -4967,7 +5095,7 @@ Mat resolvePatterns(
                     Mat _e148 = m_45;
                     metal::float3 _e149 = grainWP(_e148, _e146, hp_5);
                     Mat _e150 = m_45;
-                    metal::float3 _e152 = grainN(_e150, _e146, hh_4.n);
+                    metal::float3 _e152 = grainN(_e150, _e146, hh_5.n);
                     MarbleOut _e153 = gridShade(_e147, _e149, _e152);
                     m_45.base = _e153.col;
                     m_45.rough = _e153.rough;
@@ -4975,28 +5103,28 @@ Mat resolvePatterns(
                     float _e159 = m_45.kind;
                     if (_e159 > 4.5) {
                         float _e165 = m_45.kind;
-                        local_115 = _e165 < 5.5;
+                        local_119 = _e165 < 5.5;
                     } else {
-                        local_115 = false;
+                        local_119 = false;
                     }
-                    bool _e169 = local_115;
+                    bool _e169 = local_119;
                     if (_e169) {
                         Mat _e170 = m_45;
-                        MarbleOut _e172 = mottleShade(_e170, hp_5, hh_4.n);
+                        MarbleOut _e172 = mottleShade(_e170, hp_5, hh_5.n);
                         m_45.base = _e172.col;
                         m_45.rough = _e172.rough;
                     } else {
                         float _e178 = m_45.kind;
                         if (_e178 > 6.5) {
                             float _e184 = m_45.kind;
-                            local_116 = _e184 < 7.5;
+                            local_120 = _e184 < 7.5;
                         } else {
-                            local_116 = false;
+                            local_120 = false;
                         }
-                        bool _e188 = local_116;
+                        bool _e188 = local_120;
                         if (_e188) {
                             Mat _e189 = m_45;
-                            MarbleOut _e191 = printShade(_e189, hp_5, hh_4.n);
+                            MarbleOut _e191 = printShade(_e189, hp_5, hh_5.n);
                             m_45.base = _e191.col;
                             m_45.rough = _e191.rough;
                         }
@@ -5005,18 +5133,61 @@ Mat resolvePatterns(
             }
         }
     }
-    float _e197 = m_45.texLayer;
-    if (_e197 > 0.5) {
-        float _e205 = u.tanFov;
-        uint _e209 = u.h;
-        float foot_1 = primary_2 ? ((((hh_4.t * 2.0) * _e205) / static_cast<float>(_e209)) / metal::max(metal::abs(metal::dot(hh_4.n, rd_14)), 0.25)) : 0.0;
-        metal::float3 _e222 = m_45.base;
-        Mat _e223 = m_45;
-        metal::float3 _e224 = imageShade(_e223, hh_4, hp_5, foot_1, u, tris, norms, matTex, matSamp, _buffer_sizes);
-        m_45.base = _e222 * _e224;
+    float _e197 = m_45.kind;
+    if (_e197 < 0.5) {
+        float _e203 = m_45.structure;
+        local_121 = _e203 > 0.5;
+    } else {
+        local_121 = false;
     }
-    Mat _e226 = m_45;
-    return _e226;
+    bool _e207 = local_121;
+    if (_e207) {
+        float _e211 = m_45.structure;
+        local_122 = _e211 < 1.5;
+    } else {
+        local_122 = false;
+    }
+    bool _e215 = local_122;
+    if (_e215) {
+        metal::float3 _e216 = meshFiber(hh_5, u, tris, norms, _buffer_sizes);
+        m_45.fiberT = _e216;
+        if (metal::dot(_e216, _e216) > 0.5) {
+            metal::float3 np = hh_5.n - (_e216 * metal::dot(hh_5.n, _e216));
+            float nl_4 = metal::length(np);
+            if (nl_4 > 0.05) {
+                metal::float3 c_16 = np / metal::float3(nl_4);
+                float _e232 = m_45.veinScale;
+                float sp_3 = metal::max(_e232, 0.00001);
+                float _e236 = m_45.seed;
+                float _e240 = m_45.seed;
+                metal::float3 sd = metal::float3(_e236 * 17.0, _e240 * 5.0, 3.0);
+                metal::float3 q_6 = hp_5 / metal::float3(sp_3 * 45.0);
+                float _e253 = fibNoise3_(((c_16 * 4.2) + q_6) + sd);
+                float _e265 = fibNoise3_((((c_16 * 9.5) + (q_6 * 1.7)) + (sd * 2.3)) + metal::float3(11.0));
+                float _e271 = fibNoise3_((hp_5 / metal::float3(sp_3 * 90.0)) + sd);
+                float v_6 = ((_e253 - 0.5) * 1.2) + ((_e265 - 0.5) * 1.6);
+                metal::float3 _e283 = m_45.base;
+                float _e285 = m_45.veinContrast;
+                m_45.base = (_e283 * metal::max(0.25, 1.0 + ((_e285 * 2.0) * v_6))) * (0.88 + (0.24 * _e271));
+                float _e301 = m_45.rough;
+                m_45.rough = metal::clamp(_e301 * (1.0 - (0.35 * v_6)), 0.06, 1.0);
+                float ang_4 = (_e265 - 0.5) * 0.5;
+                m_45.fiberT = metal::normalize((_e216 * metal::cos(ang_4)) + (metal::cross(c_16, _e216) * metal::sin(ang_4)));
+            }
+        }
+    }
+    float _e323 = m_45.texLayer;
+    if (_e323 > 0.5) {
+        float _e331 = u.tanFov;
+        uint _e335 = u.h;
+        float foot_1 = primary_2 ? ((((hh_5.t * 2.0) * _e331) / static_cast<float>(_e335)) / metal::max(metal::abs(metal::dot(hh_5.n, rd_14)), 0.25)) : 0.0;
+        metal::float3 _e348 = m_45.base;
+        Mat _e349 = m_45;
+        metal::float3 _e350 = imageShade(_e349, hh_5, hp_5, foot_1, u, tris, norms, matTex, matSamp, _buffer_sizes);
+        m_45.base = _e348 * _e350;
+    }
+    Mat _e352 = m_45;
+    return _e352;
 }
 
 uint naga_mod(uint lhs, uint rhs) {
@@ -5046,10 +5217,10 @@ metal::float3 whiteFloorShare(
     metal::float3 vis = metal::float3(0.0);
     float tot = 0.0;
     uint k_4 = 0u;
-    bool local_117 = {};
+    bool local_123 = {};
     uint li_10 = 0u;
-    bool local_118 = {};
-    bool local_119 = {};
+    bool local_124 = {};
+    bool local_125 = {};
     uint2 loop_bound_24 = uint2(4294967295u);
     bool loop_init_20 = true;
     while(true) {
@@ -5069,19 +5240,19 @@ metal::float3 whiteFloorShare(
             EnvS _e12 = envSample(rng_2, u, envAux, envTex, envSamp, ldOn, ldDim, ldSample, ldPix, _buffer_sizes);
             float cw_1 = _e12.dir.y;
             if (cw_1 > 0.0) {
-                local_117 = _e12.pdf > 0.0;
+                local_123 = _e12.pdf > 0.0;
             } else {
-                local_117 = false;
+                local_123 = false;
             }
-            bool _e23 = local_117;
+            bool _e23 = local_123;
             if (_e23) {
                 float _e25 = rtLumT(_e12.rad);
-                float w_6 = ((0.25 * _e25) * cw_1) / _e12.pdf;
+                float w_7 = ((0.25 * _e25) * cw_1) / _e12.pdf;
                 float _e31 = tot;
-                tot = _e31 + w_6;
+                tot = _e31 + w_7;
                 metal::float3 _e33 = vis;
                 metal::float3 _e36 = transmittanceTo(hp0_, _e12.dir, 1000000000000000000000000000000.0, u, nodes, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
-                vis = _e33 + (w_6 * _e36);
+                vis = _e33 + (w_7 * _e36);
             }
         }
     }
@@ -5116,26 +5287,26 @@ metal::float3 whiteFloorShare(
             LS _e84 = sampleLight(_e53, hp0_, rng_2, ldOn, ldDim, ldSample, ldPix);
             float cw_2 = _e84.dir[1];
             if (kl > 0.0) {
-                local_118 = _e84.pdf > 0.0;
+                local_124 = _e84.pdf > 0.0;
             } else {
-                local_118 = false;
+                local_124 = false;
             }
-            bool _e95 = local_118;
+            bool _e95 = local_124;
             if (_e95) {
-                local_119 = cw_2 > 0.0;
+                local_125 = cw_2 > 0.0;
             } else {
-                local_119 = false;
+                local_125 = false;
             }
-            bool _e101 = local_119;
+            bool _e101 = local_125;
             if (_e101) {
                 float _e105 = breakupFactor(_e53, hp0_);
-                float w_7 = ((kl * cw_2) / _e84.pdf) * _e105;
+                float w_8 = ((kl * cw_2) / _e84.pdf) * _e105;
                 float _e107 = tot;
-                tot = _e107 + w_7;
+                tot = _e107 + w_8;
                 metal::float3 _e109 = vis;
                 float _e111 = lightShadowT(_e53, hp0_, _e84);
                 metal::float3 _e112 = transmittanceTo(hp0_, _e84.dir, _e111, u, nodes, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
-                vis = _e109 + (w_7 * _e112);
+                vis = _e109 + (w_8 * _e112);
             }
         }
     }
@@ -5308,12 +5479,12 @@ struct traceInput {
         float _e142 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
         float r2_2 = metal::sqrt(_e142);
         float _e144 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
-        float ang_4 = 6.2831855 * _e144;
+        float ang_5 = 6.2831855 * _e144;
         float _e151 = u.aperture;
         metal::float3 _e155 = u.camRight;
         float _e161 = u.aperture;
         metal::float3 _e165 = u.camUp;
-        metal::float3 lens = (((metal::cos(ang_4) * r2_2) * _e151) * _e155) + (((metal::sin(ang_4) * r2_2) * _e161) * _e165);
+        metal::float3 lens = (((metal::cos(ang_5) * r2_2) * _e151) * _e155) + (((metal::sin(ang_5) * r2_2) * _e161) * _e165);
         metal::float3 _e168 = ro;
         ro = _e168 + lens;
         metal::float3 _e170 = ro;
@@ -5801,13 +5972,13 @@ struct traceInput {
                 metal::float3 _e764 = ro;
                 metal::float3 _e765 = rd;
                 float _e766 = medHitT;
-                metal::float3 sp_3 = _e764 + (_e765 * _e766);
+                metal::float3 sp_4 = _e764 + (_e765 * _e766);
                 bool _e769 = medField;
                 if (_e769) {
-                    float _e770 = medFieldDensity(sp_3, sdfTex, volInfo);
+                    float _e770 = medFieldDensity(sp_4, sdfTex, volInfo);
                     float _e771 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
                     if (_e771 >= _e770) {
-                        ro = sp_3;
+                        ro = sp_4;
                         float _e773 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
                         float _e780 = medSigS;
                         medRemain = -(metal::log(metal::max(1.0 - _e773, 0.000000001))) / _e780;
@@ -5849,7 +6020,7 @@ struct traceInput {
                     if (_e819 > 0.0) {
                         metal::float3 _e823 = es.dir;
                         bool _e825 = medField;
-                        metal::float3 _e826 = transmittance(sp_3, _e823, true, medSig, _e825, u, nodes, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
+                        metal::float3 _e826 = transmittance(sp_4, _e823, true, medSig, _e825, u, nodes, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
                         if (metal::any(_e826 > metal::float3(0.0))) {
                             float _e831 = medG;
                             metal::float3 _e832 = rd;
@@ -5857,12 +6028,12 @@ struct traceInput {
                             float _e836 = hgPhase(_e831, metal::dot(_e832, _e834));
                             float _e838 = es.pdf;
                             float _e840 = es.pdf;
-                            float w_8 = _e838 / (_e840 + _e836);
+                            float w_9 = _e838 / (_e840 + _e836);
                             metal::float3 _e843 = L;
                             metal::float3 _e844 = T;
                             metal::float3 _e848 = es.rad;
                             float _e851 = es.pdf;
-                            L = _e843 + ((((_e844 * _e826) * _e836) * _e848) * (w_8 / _e851));
+                            L = _e843 + ((((_e844 * _e826) * _e836) * _e848) * (w_9 / _e851));
                         }
                     }
                     float _e857 = u.numLights;
@@ -5886,11 +6057,11 @@ struct traceInput {
                         {
                             uint _e865 = li;
                             Light _e866 = getLight(_e865, u);
-                            LS _e867 = sampleLight(_e866, sp_3, rng, ldOn, ldDim, ldSample, ldPix);
+                            LS _e867 = sampleLight(_e866, sp_4, rng, ldOn, ldDim, ldSample, ldPix);
                             if (_e867.pdf > 0.0) {
-                                float _e872 = lightShadowT(_e866, sp_3, _e867);
+                                float _e872 = lightShadowT(_e866, sp_4, _e867);
                                 bool _e874 = medField;
-                                metal::float3 _e875 = transmittanceFrom(sp_3, _e867.dir, _e872, true, medSig, _e874, u, nodes, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
+                                metal::float3 _e875 = transmittanceFrom(sp_4, _e867.dir, _e872, true, medSig, _e874, u, nodes, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
                                 if (metal::any(_e875 > metal::float3(0.0))) {
                                     float _e880 = medG;
                                     metal::float3 _e881 = rd;
@@ -5901,7 +6072,7 @@ struct traceInput {
                                     uint _e890 = li;
                                     metal::float3 _e892 = lightAcc.inner[_e890];
                                     metal::float3 _e893 = T;
-                                    float _e899 = breakupFactor(_e866, sp_3);
+                                    float _e899 = breakupFactor(_e866, sp_4);
                                     lightAcc.inner[_e890] = _e892 + (((((_e893 * _e875) * _e884) / metal::float3(_e867.pdf)) * _e899) * wmv);
                                 }
                             }
@@ -5917,7 +6088,7 @@ struct traceInput {
                 lastPdf = _e912;
                 lastDelta = false;
                 lastNee = true;
-                ro = sp_3;
+                ro = sp_4;
                 rd = _e908;
                 float _e915 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
                 float _e922 = medSigS;
@@ -6081,7 +6252,7 @@ struct traceInput {
                 L = _e1193 + (_e1194 * _e1196);
             }
             metal::float3 _e1199 = rd;
-            metal::float3 v_5 = -(_e1199);
+            metal::float3 v_7 = -(_e1199);
             float _e1202 = m.trans;
             if (!((_e1202 < 0.5))) {
                 float _e1209 = m.rough;
@@ -6095,10 +6266,10 @@ struct traceInput {
                 es_1 = _e1214;
                 metal::float3 _e1216 = n;
                 metal::float3 _e1218 = es_1.dir;
-                float nl_4 = metal::dot(_e1216, _e1218);
+                float nl_5 = metal::dot(_e1216, _e1218);
                 float _e1221 = es_1.pdf;
                 if (_e1221 > 0.0) {
-                    local_30 = nl_4 > 0.0;
+                    local_30 = nl_5 > 0.0;
                 } else {
                     local_30 = false;
                 }
@@ -6117,16 +6288,16 @@ struct traceInput {
                         Mat _e1247 = m;
                         metal::float3 _e1248 = n;
                         metal::float3 _e1250 = es_1.dir;
-                        FP _e1251 = evalBSDF(_e1247, _e1248, v_5, _e1250);
+                        FP _e1251 = evalBSDF(_e1247, _e1248, v_7, _e1250);
                         if (_e1251.pdf > 0.0) {
                             float _e1256 = es_1.pdf;
                             float _e1258 = es_1.pdf;
-                            float w_9 = _e1256 / (_e1258 + _e1251.pdf);
+                            float w_10 = _e1256 / (_e1258 + _e1251.pdf);
                             metal::float3 _e1262 = L;
                             metal::float3 _e1263 = T;
                             metal::float3 _e1269 = es_1.rad;
                             float _e1272 = es_1.pdf;
-                            L = _e1262 + (((((_e1263 * _e1242) * _e1251.f) * nl_4) * _e1269) * (w_9 / _e1272));
+                            L = _e1262 + (((((_e1263 * _e1242) * _e1251.f) * nl_5) * _e1269) * (w_10 / _e1272));
                         }
                     }
                 }
@@ -6174,7 +6345,7 @@ struct traceInput {
                             if (metal::any(_e1317 > metal::float3(0.0))) {
                                 Mat _e1322 = m;
                                 metal::float3 _e1323 = n;
-                                FP _e1325 = evalBSDF(_e1322, _e1323, v_5, _e1288.dir);
+                                FP _e1325 = evalBSDF(_e1322, _e1323, v_7, _e1288.dir);
                                 if (_e1325.pdf > 0.0) {
                                     float _e1329 = breakupFactor(_e1287, hp_7);
                                     float _e1332 = emitNeeWeight(_e1288.pdf, _e1325.pdf, u);
@@ -6193,7 +6364,7 @@ struct traceInput {
             Mat _e1353 = m;
             metal::float3 _e1354 = n;
             metal::float3 _e1355 = gn;
-            BS _e1356 = sampleBSDF(_e1353, _e1354, _e1355, v_5, rng, u, ldOn, ldDim, ldSample, ldPix);
+            BS _e1356 = sampleBSDF(_e1353, _e1354, _e1355, v_7, rng, u, ldOn, ldDim, ldSample, ldPix);
             if (!(_e1356.ok)) {
                 break;
             }
@@ -6248,13 +6419,13 @@ struct traceInput {
                 float _e1429 = T.x;
                 float _e1431 = T.y;
                 float _e1433 = T.z;
-                float q_5 = metal::clamp(metal::max(_e1429, metal::max(_e1431, _e1433)), 0.02, 0.95);
+                float q_7 = metal::clamp(metal::max(_e1429, metal::max(_e1431, _e1433)), 0.02, 0.95);
                 float _e1439 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
-                if (_e1439 > q_5) {
+                if (_e1439 > q_7) {
                     break;
                 }
                 metal::float3 _e1441 = T;
-                T = _e1441 / metal::float3(q_5);
+                T = _e1441 / metal::float3(q_7);
             }
         }
     }
@@ -6426,13 +6597,13 @@ struct aovMainInput {
                 float _e137 = rnd(rng_1, ldOn, ldDim, ldSample, ldPix);
                 float r2_3 = metal::sqrt(_e137);
                 float _e139 = rnd(rng_1, ldOn, ldDim, ldSample, ldPix);
-                float ang_5 = 6.2831855 * _e139;
+                float ang_6 = 6.2831855 * _e139;
                 metal::float3 _e142 = ro_1;
                 float _e147 = u.aperture;
                 metal::float3 _e151 = u.camRight;
                 float _e158 = u.aperture;
                 metal::float3 _e162 = u.camUp;
-                ro_1 = (_e142 + (((metal::cos(ang_5) * r2_3) * _e147) * _e151)) + (((metal::sin(ang_5) * r2_3) * _e158) * _e162);
+                ro_1 = (_e142 + (((metal::cos(ang_6) * r2_3) * _e147) * _e151)) + (((metal::sin(ang_6) * r2_3) * _e158) * _e162);
                 metal::float3 _e165 = ro_1;
                 rd_1 = metal::normalize(focal_1 - _e165);
             }
@@ -6477,9 +6648,9 @@ struct aovMainInput {
     metal::float3 _e255 = alb;
     aovAlb[idx_1] = metal::float4(_e255 * 0.125, 1.0);
     metal::float3 _e260 = nrm;
-    float nl_5 = metal::length(_e260);
+    float nl_6 = metal::length(_e260);
     metal::float3 _e266 = nrm;
-    aovNrm[idx_1] = metal::float4((((nl_5 > 0.000001) ? (_e266 / metal::float3(nl_5)) : metal::float3(0.0)) * 0.5) + metal::float3(0.5), 1.0);
+    aovNrm[idx_1] = metal::float4((((nl_6 > 0.000001) ? (_e266 / metal::float3(nl_6)) : metal::float3(0.0)) * 0.5) + metal::float3(0.5), 1.0);
     return;
 }
 

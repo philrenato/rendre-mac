@@ -642,14 +642,27 @@ extension Document {
     }
 
     /// kfLoad + _rtFilmApply on a scene load: always resets, so a scene without keys inherits none.
-    func adoptFilm(keys: [JSON], active: Bool, film f: JSONObject?, anim a: JSONObject? = nil) {
+    func adoptFilm(keys: [JSON], active: Bool, film f: JSONObject?, anim a: JSONObject? = nil, frame: JSONObject? = nil) {
         filmKeys = keys.compactMap { $0.object.flatMap(filmKey(fromRecord:)) }
         filmKeysActive = active && filmKeys.count >= 2
         filmCur = -1
         film = FilmSettings()
         if let f { film.apply(f) }
+        // the last file's own shape leaves with it, unless another was chosen since
+        if let k = fileFrame {
+            if stillSettings.aspect == k.asked.aspect { stillSettings.setAspect(k.own.aspect) }
+            if stillSettings.longEdge == k.asked.long { stillSettings.setLongEdge(k.own.long) }
+            fileFrame = nil
+        }
         // one aspect: a file written with it carries it under both keys; an older file's film aspect is dropped for the still's
         if let a = f?["stillAspect"]?.double, a > 0, abs(a - (f?["aspect"]?.double ?? a)) < 1e-9 { stillSettings.aspect = a }
+        // a file made by another of our apps names its own picture shape: this window's, never the one new windows start from
+        else if let a = frame?["aspect"]?.double, a > 0.05, a < 20 {
+            let v = frame?["long"]?.double ?? 0, long = v >= 1 ? Int(min(max(v, 64), 8192)) : 2000
+            fileFrame = ((a, long), (stillSettings.aspect, stillSettings.longEdge))
+            stillSettings.setAspect(a)
+            stillSettings.setLongEdge(long)
+        }
         if !Self.mutated("aspectKeepFilm") { film.aspect = stillSettings.aspect }
         viewport?.safeAspect = docAspect
         filmInfo = nil; filmNote = ""
@@ -664,6 +677,8 @@ extension Document {
         var rec = film.record
         rec["aspect"] = .num(stillSettings.aspect); rec["stillAspect"] = .num(stillSettings.aspect)
         doc.film = RendreFilm(raw: rec)
+        // the film record carries the shape from here on; a kept look.frame would undo a later choice when the file reopens
+        if doc.look?["frame"] != nil { doc.look?["frame"] = nil }
         doc.scene["anim"] = .object(animRecord)
     }
 }

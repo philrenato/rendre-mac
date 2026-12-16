@@ -2427,7 +2427,7 @@ final class TestScript {
             // the one document aspect as every view of it shows it
             let d = try doc()
             rec["safeAspect"] = d.viewport?.safeAspect ?? 0
-            rec["stillAspect"] = d.stillSettings.aspect; rec["filmAspect"] = d.film.aspect
+            rec["stillAspect"] = d.stillSettings.aspect; rec["stillLong"] = d.stillSettings.longEdge; rec["filmAspect"] = d.film.aspect
             rec["filmSize"] = [d.film.size.w, d.film.size.h]
             rec["shotAspect"] = d.shotSession.map { d.shotAspect($0) } ?? 0
             rec["batchFilmAspect"] = d.batchItems.filter { $0.kind == .film }.map(\.filmAspect)

@@ -73,7 +73,9 @@ public struct BVH: Sendable {
                 }
                 for i in start..<end {
                     let t = Int(idx[i])
-                    let b = min(BINS - 1, Int(((Double(c[t*3+ax]) - cmin) / cext * Double(BINS)).rounded(.down)))
+                    let f = ((Double(c[t*3+ax]) - cmin) / cext * Double(BINS)).rounded(.down)
+                    guard f.isFinite else { continue }   // a point that is not a number is in no bin, as on the web
+                    let b = min(BINS - 1, Int(f))
                     bn[b] += 1
                     let o = t * 9, q = b * 6
                     for v in 0..<3 {

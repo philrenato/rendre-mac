@@ -105,8 +105,7 @@ final class ControlsPanel: StagePanel {
     /// The rows above the foot, in a scroller that gives way before PARTS does.
     let scroll = NSScrollView()
     private let rowsDoc = FlippedView()
-    private var rowsHeight: NSLayoutConstraint!
-    private var rowsCap: NSLayoutConstraint!
+    private var rowsFill: NSLayoutConstraint!
     /// The rows' trailing inset: the scroller's width while the rows scroll, so it never covers a field.
     private var rowsTrail: NSLayoutConstraint!
     private var rowsStack: NSStackView!
@@ -262,10 +261,9 @@ final class ControlsPanel: StagePanel {
                look.bloom, look.bloomSpread, look.aberration, look.whiteBalance, look.contrast, look.saturation, look.vignette,
                look.sharpen, look.viewsRow!, look.image.aspect, look.image.sizeRow!, look.image.readout] as [NSView] { v.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true }
         for v in [sep2, stillRow, animRow, animSummary, exportButton, status] { v.widthAnchor.constraint(equalTo: foot.widthAnchor).isActive = true }
-        // the scroller asks for all its rows, and gives way (below PARTS's list) when the stage is short
-        rowsHeight = scroll.heightAnchor.constraint(equalTo: rows.heightAnchor)
-        rowsHeight.priority = .init(470)
-        rowsCap = scroll.heightAnchor.constraint(lessThanOrEqualToConstant: 100_000)
+        // the scroller fills the room down to PARTS (fit), and gives way below PARTS's list and the window's own size
+        rowsFill = scroll.heightAnchor.constraint(equalToConstant: 60)
+        rowsFill.priority = .init(470)
         rowsTrail = rows.trailingAnchor.constraint(equalTo: rowsDoc.trailingAnchor)
         rowsStack = rows; footStack = foot
         for st in [rows, foot] { st.setHuggingPriority(.required, for: .vertical) }
@@ -279,8 +277,7 @@ final class ControlsPanel: StagePanel {
             scroll.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10), scroll.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -3),   // its scroller stands in the margin
             scroll.topAnchor.constraint(equalTo: topAnchor, constant: 10),
             scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 60),
-            scroll.heightAnchor.constraint(lessThanOrEqualTo: rows.heightAnchor),
-            rowsHeight, rowsCap,
+            rowsFill,
             rowsDoc.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
             rows.leadingAnchor.constraint(equalTo: rowsDoc.leadingAnchor), rowsTrail,
             rows.topAnchor.constraint(equalTo: rowsDoc.topAnchor), rows.bottomAnchor.constraint(equalTo: rowsDoc.bottomAnchor),
@@ -311,25 +308,12 @@ final class ControlsPanel: StagePanel {
         if let r = room?() { fit(room: r) }
     }
 
-    /// rtBarFit: given the column's room on the stage, the scroller's height is cut at the deepest row edge that fits,
-    /// so its resting cut never halves a row; no cap when everything fits.
+    /// The column is one height whatever is open: it always reaches down to PARTS, its sections scroll and RENDER stays at its foot.
     func fit(room: CGFloat) {
         rowsStack.layoutSubtreeIfNeeded(); footStack.layoutSubtreeIfNeeded()
         let total = rowsStack.fittingSize.height
-        let avail = room - 10 - 10 - 10 - footStack.fittingSize.height
-        var cap: CGFloat = 100_000
-        if avail < total {
-            let H = rowsStack.bounds.height
-            // a tall row (the Moods or Looks strip, Explodre's rows) cuts between its own controls, never above the whole of it
-            func controls(_ v: NSView) -> [NSView] { v.isHidden ? [] : (v is NSControl || v is SliderRow || v is SceneSizeRow ? [v] : v.subviews.flatMap(controls)) }
-            var edges: [CGFloat] = []
-            for v in rowsStack.arrangedSubviews where !v.isHidden && !(v is NSBox) {   // a rule at the cut would double the foot's
-                edges.append(H - v.frame.minY)
-                if v.frame.height > 80 { edges += controls(v).map { H - $0.convert($0.bounds, to: rowsStack).minY } }
-            }
-            cap = max(60, edges.filter { $0 <= avail }.max() ?? avail)
-        }
-        if abs(rowsCap.constant - cap) > 0.5 { rowsCap.constant = cap }
+        let avail = room - 10 - 10 - 10 - footStack.fittingSize.height, h = max(60, avail)
+        if abs(rowsFill.constant - h) > 0.5 { rowsFill.constant = h }
         let trail: CGFloat = avail < total ? -4 : -7   // beside the scroller, or on the foot's edge
         if rowsTrail.constant != trail { rowsTrail.constant = trail }
     }

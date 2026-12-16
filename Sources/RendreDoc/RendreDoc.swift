@@ -89,6 +89,28 @@ public struct RendreMesh: Sendable {
         self.positions = positions; self.normals = normals; self.uv = uv
     }
 
+    /// A triangle with a coordinate that is not a finite number can't be drawn, and its bounds would reach every camera, light
+    /// and panel: it collapses onto a point of the part, keeping the count.
+    public mutating func dropNonFinite() {
+        let spoiled = positions.values.withUnsafeBufferPointer { p in
+            var s: Float = 0
+            for x in p { s += x * 0 }
+            return s != 0 || s.isNaN
+        }
+        guard spoiled else { return }
+        var p = positions.values, at: [Float] = [0, 0, 0], broken: [Int] = [], found = false
+        for t in stride(from: 0, to: p.count, by: 9) {
+            if !p[t ..< min(t + 9, p.count)].allSatisfy(\.isFinite) { broken.append(t) }
+            else if !found, t + 9 <= p.count { at = Array(p[t ..< t + 3]); found = true }
+        }
+        for t in broken { for k in t ..< min(t + 9, p.count) { p[k] = at[(k - t) % 3] } }
+        positions.values = p
+        if var n = normals?.values, n.contains(where: { !$0.isFinite }) {
+            for k in n.indices where !n[k].isFinite { n[k] = k % 3 == 1 ? 1 : 0 }
+            normals?.values = n
+        }
+    }
+
     /// Stored normals, or flat face normals when the file carries none.
     public var resolvedNormals: [Float] {
         if let n = normals?.values, n.count == positions.values.count { return n }
@@ -114,9 +136,18 @@ public struct RendrePart: Sendable {
     public var raw: JSONObject
     public var mesh: RendreMesh?
 
-    public init(raw: JSONObject) throws {
+    public init(raw: JSONObject) throws { try self.init(raw: raw, room: GenThreads.maxTriangles) }
+
+    /// `room`: the triangles threads may still add to the scene this part is read into, after the parts before it.
+    init(raw: JSONObject, room: Int) throws {
         self.raw = raw
         let label = raw["name"]?.string ?? "?"
+        if raw["pos"] == nil || raw["pos"]?.isNull == true, let m = try GenThreads.mesh(raw, label: label, room: room) {
+            mesh = m; mesh?.dropNonFinite()
+            for k in ["gen", "curves", "fibers", "idx"] { self.raw[k] = nil }
+            if (raw["src"]?.string ?? "").isEmpty { self.raw["src"] = .string("import") }
+            return
+        }
         if raw["pos"] == nil || raw["pos"]?.isNull == true, let ij = raw["idx"], !ij.isNull {
             throw RendreDocError.badIndex(part: label, reason: "it has shared-vertex triangles and no positions")
         }
@@ -135,7 +166,7 @@ public struct RendrePart: Sendable {
                 m = try RendrePart.unindexed(m, ij, label: label)
                 self.raw["idx"] = nil
             }
-            mesh = m
+            mesh = m; mesh?.dropNonFinite()
             // base64 geometry is held once, as floats: its string goes (it writes back byte for byte from them), its
             // key stays where it was, as null, so the file keeps its order
             if ProcessInfo.processInfo.environment["RENDRE_KEEP_GEOMETRY_TEXT"] == nil {
@@ -303,9 +334,12 @@ public final class RendreDocument: @unchecked Sendable {
         } else if root["parts"] != nil {
             wrapped = false; scene = root
         } else { throw RendreDocError.noScene }
+        var room = GenThreads.maxTriangles
         parts = try (scene["parts"]?.array ?? []).map { j in
             guard let o = j.object else { throw RendreDocError.notAnObject }
-            return try RendrePart(raw: o)
+            let p = try RendrePart(raw: o, room: room)
+            room -= p.mesh?.triangleCount ?? 0
+            return p
         }
         // a file's exact bodies, each once under its hash, back on the parts whose records name them
         if let store = scene["exactBodies"]?.object {

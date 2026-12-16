@@ -23,7 +23,7 @@ extension Document {
         s.unit = st.unit; s.dpi = st.dpi; s.lockAspect = st.lockAspect
         let aspectChanged = abs(s.aspect - stillSettings.aspect) > 1e-9
         stillSettings = s
-        Self.rememberStill(s)
+        rememberStill(s)
         if aspectChanged { setRenderAspect(s.aspect) }
     }
 

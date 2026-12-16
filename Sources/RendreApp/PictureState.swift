@@ -80,6 +80,7 @@ enum PictureStateTable {
              "lastSceneMessage", "linkTimer", "sceneLoadedOnce", "loadFailure", "sourceURL", "importedName", "importTriangles", "skeleton", "pendingOverlay", "pendingSave",
              "saveFolder", "saveThumb"),
         none("compare A / B shows two stills", "abPhase", "abA"),
+        none("what the open file asked `stillSettings` to be, so the window's own comes back with the next file", "fileFrame"),
         none("a render in progress and its bookkeeping", "stillJob", "pendingSplit", "superimputeRun", "lastSuperimpute", "stillCutting", "lastStillResult", "lastTurntable", "lastFilm",
              "lastContactSheet", "contactRunning", "movieRecording", "movieCancel", "movieProgress", "filmInfo", "filmNote", "filmPreviewing", "previewTimer", "shotPreviewTimer"),
         none("geometry bounds the parts' placements and the solve derive", "partBoxes", "partUids", "partExcluded", "recut", "recutPaintBlocked"),

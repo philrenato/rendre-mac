@@ -2134,6 +2134,9 @@ fn anisoFrame(m: Mat, n: vec3f) -> mat3x3f {
 }
 fn anisoAxes(m: Mat, a: f32) -> vec2f {
   let asp = sqrt(1.0 - 0.9 * m.aniso);
+  /* a FIBER (thread) is narrow ALONG its length and wide ACROSS it: its facets all lie in the plane across the fiber, so the highlight is a
+     broad soft band across the thread, brightest where light and eye sit symmetric about that plane. A brushed groove is the other way round. */
+  if (m.kind < 0.5 && m.structure > 0.5 && m.structure < 1.5) { return vec2f(max(a * asp, 1e-4), max(a / asp, 1e-4)); }
   return vec2f(max(a / asp, 1e-4), max(a * asp, 1e-4));
 }
 fn sampleGGXHAniso(m: Mat, n: vec3f, a: f32, s: ptr<function, u32>) -> vec3f {
@@ -2330,6 +2333,33 @@ fn sampleBSDF(m: Mat, n: vec3f, gn: vec3f, v: vec3f, s: ptr<function, u32>) -> B
   return bs;
 }
 
+/* ====== FIBER — a thread, hair or wire mesh carries its own direction. The tangent rides the part's UV slots as an
+   octahedral code (two numbers per vertex, half-float precision is enough for a direction), so an anisotropic highlight
+   can follow each stitch instead of one global grain axis. A material opts in with fiber:1 (structure slot 1 on a plain
+   kind-0 material); a triangle without UVs gives zero, and the frame falls back to the grain axis as before. ====== */
+fn octDecode(e: vec2f) -> vec3f {
+  var v = vec3f(e.x, e.y, 1.0 - abs(e.x) - abs(e.y));
+  if (v.z < 0.0) { let s = select(vec2f(-1.0), vec2f(1.0), v.xy >= vec2f(0.0)); let xy = (1.0 - abs(v.yx)) * s; v = vec3f(xy.x, xy.y, v.z); }
+  return normalize(v);
+}
+fn fibHash(x: f32) -> f32 { return fract(sin(x * 127.1 + 311.7) * 43758.5453); }
+fn fibH3(p: vec3f) -> f32 { var q = fract(p * vec3f(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+fn fibNoise3(p: vec3f) -> f32 {
+  let i = floor(p); let f = p - i; let w = f * f * (3.0 - 2.0 * f);
+  let a = mix(mix(fibH3(i), fibH3(i + vec3f(1.0, 0.0, 0.0)), w.x), mix(fibH3(i + vec3f(0.0, 1.0, 0.0)), fibH3(i + vec3f(1.0, 1.0, 0.0)), w.x), w.y);
+  let b = mix(mix(fibH3(i + vec3f(0.0, 0.0, 1.0)), fibH3(i + vec3f(1.0, 0.0, 1.0)), w.x), mix(fibH3(i + vec3f(0.0, 1.0, 1.0)), fibH3(i + vec3f(1.0)), w.x), w.y);
+  return mix(a, b, w.z);
+}
+fn fibNoise(x: f32) -> f32 { let i = floor(x); let f = x - i; let s = f * f * (3.0 - 2.0 * f); return mix(fibHash(i), fibHash(i + 1.0), s); }
+fn meshFiber(hh: Hit) -> vec3f {
+  if (hh.mp == u.groundPart || hh.triId == VOL_SHELL_TRI || norms[hh.triId*3u+1u].w < 0.5) { return vec3f(0.0); }
+  let t0 = unpack2x16float(bitcast<u32>(norms[hh.triId*3u].w));
+  let t1 = unpack2x16float(bitcast<u32>(tris[hh.triId*3u+1u].w));
+  let t2 = unpack2x16float(bitcast<u32>(tris[hh.triId*3u+2u].w));
+  let f = octDecode(t0) * (1.0 - hh.bu - hh.bv) + octDecode(t1) * hh.bu + octDecode(t2) * hh.bv;
+  let l = length(f);
+  return select(vec3f(0.0), f / l, l > 1e-4);
+}
 /* a hit's material after its pattern (marble, woven, grain, grid, mottle, print) and its picture — ONE
    definition for the tracer and for the denoiser's albedo pass (aovMain), so the guide the denoiser reads
    is the color the tracer shaded */
@@ -2353,6 +2383,23 @@ fn resolvePatterns(m0: Mat, hh: Hit, hp: vec3f, rd: vec3f, primary: bool) -> Mat
     let mo = mottleShade(m, hp, hh.n); m.base = mo.col; m.rough = mo.rough;
   } else if (m.kind > 6.5 && m.kind < 7.5) {   // PRINT — layer grooves darken and roughen the albedo; the relief itself is applyBump's
     let mo = printShade(m, hp, hh.n); m.base = mo.col; m.rough = mo.rough;
+  }
+  if (m.kind < 0.5 && m.structure > 0.5 && m.structure < 1.5) {   // FIBER — the highlight follows the thread (see meshFiber)
+    let T = meshFiber(hh); m.fiberT = T;
+    if (dot(T, T) > 0.5) {
+      /* A strand is a bundle of filaments. The pattern is read by the ANGLE around the strand (the normal's direction square to T) plus a slow drift
+         with position, never by position across it: T turns with the twist, and position times a turning direction draws contour swirls.
+         About 25 filaments go round a strand, each holds its value for a few strand widths, then another takes its place. */
+      let np = hh.n - T * dot(hh.n, T); let nl = length(np);
+      if (nl > 0.05) {
+        let c = np / nl; let sp = max(m.veinScale, 1e-5); let sd = vec3f(m.seed * 17.0, m.seed * 5.0, 3.0);
+        let q = hp / (sp * 45.0); let f1 = fibNoise3(c * 4.2 + q + sd); let f2 = fibNoise3(c * 9.5 + q * 1.7 + sd * 2.3 + vec3f(11.0)); let slow = fibNoise3(hp / (sp * 90.0) + sd);
+        let v = (f1 - 0.5) * 1.2 + (f2 - 0.5) * 1.6;
+        m.base = m.base * max(0.25, 1.0 + m.veinContrast * 2.0 * v) * (0.88 + 0.24 * slow);
+        m.rough = clamp(m.rough * (1.0 - 0.35 * v), 0.06, 1.0);
+        let ang = (f2 - 0.5) * 0.5; m.fiberT = normalize(T * cos(ang) + cross(c, T) * sin(ang));
+      }
+    }
   }
   if (m.texLayer > 0.5) {
     let foot = select(0.0, hh.t * 2.0 * u.tanFov / f32(u.h) / max(abs(dot(hh.n, rd)), 0.25), primary);

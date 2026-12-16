@@ -206,7 +206,13 @@ final class Document: NSDocument {
     }() { didSet { viewport?.controls.look.image.show(stillSettings) } }
     nonisolated(unsafe) private static var lastStill = StillSettings()
     /// A new window starts from these.
-    static func rememberStill(_ s: StillSettings) { lastStill = s }
+    func rememberStill(_ s: StillSettings) {
+        var s = s
+        if let f = fileFrame, s.longEdge == f.asked.long { s.longEdge = f.own.long }
+        Self.lastStill = s
+    }
+    /// The picture shape and long edge the open file asked for (look.frame), and this window's own from before it.
+    var fileFrame: (asked: (aspect: Double, long: Int), own: (aspect: Double, long: Int))?
     private var stillSheet: StillSheet?
     var stillJob: StillJob? { didSet { holdStageForStill() } }
     /// Superimpute: the split the next still started here takes (its main pass; a catcher's floor pass is traced whole).
@@ -1713,7 +1719,7 @@ final class Document: NSDocument {
         sh.estimate = { [weak self] st in self?.stillEstimate(st) }
         sh.onAspect = { [weak self] a in self?.setRenderAspect(a) }
         sh.onTransparent = { [weak self] on in self?.setTransparent(on) }
-        sh.onSettings = { [weak self] st in self?.stillSettings = st; Self.lastStill = st }
+        sh.onSettings = { [weak self] st in self?.stillSettings = st; self?.rememberStill(st) }
         sh.onCancel = { [weak self] in self?.endStillSheet() }
         sh.onRender = { [weak self] st in self?.stillSheetRender(st) }
         sh.onBatch = { [weak self] st in
@@ -1733,7 +1739,7 @@ final class Document: NSDocument {
     private func endStillSheet() {
         guard let sh = stillSheet else { return }
         stillSettings = sh.settings
-        Self.lastStill = sh.settings
+        rememberStill(sh.settings)
         windowControllers.first?.window?.endSheet(sh.window)
         stillSheet = nil
     }
@@ -1758,14 +1764,15 @@ final class Document: NSDocument {
 
     /// The one aspect of the document: the safe box, a still, Film, Shots, the Turntable and Batch all use it, and a
     /// change from any control is one undo step. Kept across launches.
-    func setRenderAspect(_ a: Double) {
-        let old = film.aspect
+    /// `kept`: what new windows start from, when that isn't `a` (an undo puts back what it was).
+    func setRenderAspect(_ a: Double, kept: Double? = nil) {
+        let old = film.aspect, oldKept = StillSettings.savedAspect
         stillSettings.aspect = a
         if !Self.mutated("aspectSplit") { film.aspect = a }
-        if TestScript.path == nil { UserDefaults.standard.set(a, forKey: StillSettings.aspectKey) }
+        if TestScript.path == nil { UserDefaults.standard.set(kept ?? a, forKey: StillSettings.aspectKey) }
         viewport?.safeAspect = a
         if abs(old - a) > 1e-9, let um = undoManager {
-            um.registerUndo(withTarget: self) { doc in MainActor.assumeIsolated { doc.setRenderAspect(old) } }
+            um.registerUndo(withTarget: self) { doc in MainActor.assumeIsolated { doc.setRenderAspect(old, kept: oldKept) } }
             um.setActionName("Aspect")
         }
         filmCard?.sync(); animRenderCard?.sync(); turntableCard?.sync(); shotsCard?.sync()
@@ -1839,7 +1846,7 @@ final class Document: NSDocument {
         // a still not remembered (a batch item, a contact cell) shows its transparency while it renders, then the
         // window's own comes back
         let ownTransparent = stillSettings.transparent
-        if remember { stillSettings = st; Self.lastStill = st } else { stillSettings.transparent = st.transparent }
+        if remember { stillSettings = st; rememberStill(st) } else { stillSettings.transparent = st.transparent }
         applyTransparency()
         let A = viewAspect ?? Double(vp.bounds.width) / Double(max(vp.bounds.height, 1))
         // rtOfflineRender's wantAi: AfterImage in renders on, and a rig to carry or the environment layer asked for

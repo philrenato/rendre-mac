@@ -77,7 +77,7 @@ extension TestScript {
         let (faint, read) = faintWords(d)
         rec["faint"] = faint; rec["read"] = read
         rec["openFolds"] = [!c.sceneBox.isHidden, !c.viewBox.isHidden, c.lookOpen, c.animOpen].filter { $0 }.count + c.look.open.filter { $0 }.count
-        rec["scrolls"] = c.rowsScroll
+        rec["scrolls"] = c.rowsScroll; rec["columnHeight"] = Double(c.frame.height)
         let g = vp.navGaps
         rec["navTop"] = g.top; rec["navBottom"] = g.bottom; rec["stage"] = [vp.bounds.width, vp.bounds.height]
         rec["leftWidth"] = c.frame.width; rec["partsWidth"] = vp.parts.frame.width
@@ -93,7 +93,7 @@ extension TestScript {
         var out: [[String: Any]] = []
         func note(_ what: String, _ head: NSView?) async throws {
             try await Task.sleep(nanoseconds: 250_000_000)
-            var r: [String: Any] = ["did": what, "top": top.filter { $0.2() }.map(\.0), "inner": inner.filter { $0.2() }.map(\.0), "scrolls": c.rowsScroll]
+            var r: [String: Any] = ["did": what, "top": top.filter { $0.2() }.map(\.0), "inner": inner.filter { $0.2() }.map(\.0), "scrolls": c.rowsScroll, "height": Double(c.frame.height)]
             if let h = head { r["headShows"] = !h.isHiddenOrHasHiddenAncestor && h.visibleRect.height > h.bounds.height - 1 }
             out.append(r)
         }

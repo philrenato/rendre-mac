@@ -24,7 +24,7 @@ struct QueueSeed: @unchecked Sendable {
     var mood: JSON?
     var exposure: Double?, bounces: Double?
     var dof: (aperture: Double, focusBias: Double, focusAbs: Double?)
-    var keys: JSON?, keysActive: Bool, film: JSONObject?, anim: JSONObject?
+    var keys: JSON?, keysActive: Bool, film: JSONObject?, anim: JSONObject?, frame: JSONObject?
     var explodre: JSONObject?
     var exAnswers: [(hinge: String?, hold: String?)]
     var partGroups: [String?], groupNames: [String: String]
@@ -35,7 +35,7 @@ struct QueueSeed: @unchecked Sendable {
         partPlacements = p.partPlacements; partRigs = p.partRigs; partLinks = p.partLinks; partPaint = p.partPaint; partFrom = p.partFrom; partExact = p.partExact; recutBase = p.recutBase; partPaintLog = p.partPaintLog
         batch = p.batch; customShots = p.customShots; looks = p.looks; mood = p.mood; exposure = p.lookExposure; bounces = p.bounces
         dof = (p.aperture, p.focusBias, p.focusAbs)
-        keys = p.keys; keysActive = p.keysActive; film = p.film; anim = p.anim
+        keys = p.keys; keysActive = p.keysActive; film = p.film; anim = p.anim; frame = p.frame
     }
 }
 
@@ -110,7 +110,7 @@ extension Document {
             }
             if let h = b["budgetHours"]?.double, h > 0 { applyBudget(hours: h) }
         }
-        adoptFilm(keys: q.keys?.array ?? [], active: q.keysActive, film: q.film, anim: q.anim)
+        adoptFilm(keys: q.keys?.array ?? [], active: q.keysActive, film: q.film, anim: q.anim, frame: q.frame)
         // a file whose batch stopped part way: the drawer opens on one sentence and Finish
         if batchStarted && batchLeft > 0 && !Self.mutated("batchV1") {
             batchResumeOffer = true

@@ -155,6 +155,14 @@ public enum MaterialPack {
         else if let wv { f[o+15] = Float(lookup(weaveStruct, wv.string("structure"))) }
         else if let gd { f[o+15] = Float(lookup(gridShape, gd.string("shape"))) }
         else if let pr { f[o+15] = pr.string("process") == "sla" ? 1 : 0 }
+        else if md == nil, gn == nil, mt == nil, MatRecord.truthy(m["fiber"]) {
+            // FIBER: the highlight follows the thread direction in the mesh's UVs; filament spacing (stage units), value
+            // spread and seed ride the vein slots a plain material never reads
+            f[o+15] = 1
+            let pitch = m.num("fiberPitch", 0)
+            f[o+19] = pitch > 0 ? Float(pitch) : 0.0006
+            f[o+23] = Float(m.num("fiberContrast", 0.12)); f[o+30] = Float(m.or("seed", 0))
+        }
         else { f[o+15] = 0 }
 
         func put3(_ at: Int, _ a: [JSONValue]) {

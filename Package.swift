@@ -22,7 +22,8 @@ let package = Package(
         .executable(name: "RendreCheck", targets: ["RendreCheck"]),
     ],
     targets: [
-        .target(name: "RendreDoc"),
+        // optimized in debug builds too: a thread scene is millions of triangles built at load
+        .target(name: "RendreDoc", swiftSettings: [.unsafeFlags(["-O"])]),
         .target(name: "RendreImport"),
         .target(name: "RendreShared"),
         .target(

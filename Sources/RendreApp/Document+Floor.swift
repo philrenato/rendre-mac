@@ -87,7 +87,7 @@ extension Document {
 
     func setBackplate(_ u: URL) {
         stillSettings.backplate = u
-        Self.rememberStill(stillSettings)
+        rememberStill(stillSettings)
         if !stillSettings.transparent { setTransparent(true) }
         showFloorRows()
         viewport?.flash("Background image set — Render to land the product on it. Pick a studio that matches its light.", seconds: 3.6)

@@ -393,6 +393,8 @@ struct PreparedScene: @unchecked Sendable {
     var keys: JSON?, keysActive = false, film: JSONObject?
     /// The ANIMATION drawer's switches (`anim`, ANIMATION.md); absent in a file written before it.
     var anim: JSONObject?
+    /// look.frame: the picture shape and long edge a file asks for (a square sewing field).
+    var frame: JSONObject?
     /// The file's explodre block (rendreSerializeFile): the inputs a re-solve on load takes.
     var explodre: JSONObject?
     /// The source scene with its geometry left out: what the autosave composes a look onto (Persistence).
@@ -496,6 +498,7 @@ struct PreparedScene: @unchecked Sendable {
         prep.keys = doc.keys
         prep.keysActive = doc.scene["keysActive"]?.bool ?? false
         prep.film = doc.film?.raw
+        prep.frame = doc.look?["frame"]?.object
         prep.anim = doc.scene["anim"]?.object
         prep.explodre = (doc.scene["explodre"] ?? doc.scene["explodr"])?.object
         prep.specks = Particles.derive(document: doc)
