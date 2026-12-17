@@ -199,12 +199,13 @@ final class ControlsPanel: StagePanel {
         collapseButton.translatesAutoresizingMaskIntoConstraints = false
         showButton.onClick = { [weak self] in self?.setCollapsed(false) }
         showButton.isHidden = true
-        for (box, views) in [(sceneBox, [importButton, addToSceneBox, sceneSize, clearButton] as [NSView]), (viewBox, [measureButton, markupButton, regionButton, guidesKey, guidesSeg, sectionButton, sectionRow!, filiRow])] {
+        for (box, views) in [(sceneBox, [importButton, addToSceneBox, sceneSize] + look.image.shapeRows + [clearButton] as [NSView]), (viewBox, [measureButton, markupButton, regionButton, guidesKey, guidesSeg, sectionButton, sectionRow!, filiRow])] {
             for v in views { box.addArrangedSubview(v) }
             box.orientation = .vertical; box.alignment = .leading; box.spacing = 6
         }
+        sceneBox.setCustomSpacing(10, after: sceneSize); sceneBox.setCustomSpacing(3, after: look.image.aspectKey); sceneBox.setCustomSpacing(10, after: look.image.ratioRow)
         viewBox.setCustomSpacing(10, after: regionButton); viewBox.setCustomSpacing(3, after: guidesKey)
-        for (i, (f, t)) in [(sceneFold, "Import, size, add to the scene, clear it"), (viewFold, "Measure, markup, region, guides, section")].enumerated() {
+        for (i, (f, t)) in [(sceneFold, "Import, size, picture shape, clear it"), (viewFold, "Measure, markup, region, guides, section")].enumerated() {
             f.tag = i; f.target = self; f.action = #selector(drawerPressed(_:)); tip(f, t)
             setDrawer(i, !Self.startsFolded)
         }

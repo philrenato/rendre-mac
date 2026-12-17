@@ -121,6 +121,7 @@ func runRenderRT(_ args: [String]) throws {
     }
     doc = nil
     let shade = _shade!
+    ts.numLights = shade.lights.count   // the kernel writes one layer per light
 
     let ctx = try GPUContext()
     let t2 = Date()
@@ -133,19 +134,29 @@ func runRenderRT(_ args: [String]) throws {
     nt.resetAccum()
     let r = try nt.render(frames: frames, snapshots: [frames], uniform: uni)
     peak.sample()
+    // each light's layer is added by its color × intensity, as the present pass does
+    var sum = r.accum[frames]!
+    if let layers = r.accumLights[frames] {
+        for (l, light) in shade.lights.enumerated() {
+            for c in 0 ..< 3 {
+                let k = Float(light.color[c] * light.intensity)
+                for i in 0 ..< w * h { sum[i * 4 + c] += layers[(l * w * h + i) * 4 + c] * k }
+            }
+        }
+    }
 
     if let out {
         let exposure = uni(0).withUnsafeBytes { $0.load(fromByteOffset: 116, as: Float.self) }
-        try writePNG(resolveAccum(r.accum[frames]!, frames: frames, exposure: exposure), width: w, height: h,
+        try writePNG(resolveAccum(sum, frames: frames, exposure: exposure), width: w, height: h,
                      depth: .eight, to: URL(fileURLWithPath: out))
     }
     if let raw {
-        let a = r.accum[frames]!
+        let a = sum
         var d = [Float](repeating: 0, count: w * h * 3)
         for i in 0 ..< w * h { let n = max(a[i * 4 + 3], 1); d[i * 3] = a[i * 4] / n; d[i * 3 + 1] = a[i * 4 + 1] / n; d[i * 3 + 2] = a[i * 4 + 2] / n }
         try d.withUnsafeBytes { Data($0) }.write(to: URL(fileURLWithPath: raw))
     }
-    let nan = r.accum[frames]!.reduce(0) { $0 + ($1.isFinite ? 0 : 1) }
+    let nan = sum.reduce(0) { $0 + ($1.isFinite ? 0 : 1) }
     let res = nt.residentBytes
     let geomKeys = ["tris", "norms", "leanPos", "leanNrm", "leanIdx", "leanUV", "leanParts", "paintBuf", "nodes", "accel", "partMats"]
     let geomBytes = geomKeys.reduce(0) { $0 + (res[$1] ?? 0) }

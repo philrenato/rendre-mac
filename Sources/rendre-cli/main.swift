@@ -73,6 +73,7 @@ func runRender(_ args: [String]) throws {
 }
 
 let argv = Array(CommandLine.arguments.dropFirst())
+if let k = ProcessInfo.processInfo.environment["RENDRE_KERNELS"] { KernelPaths.directory = URL(fileURLWithPath: k) }   // checks compare two kernel folders with one tool
 guard ["render", "replay", "render-rt"].contains(argv.first ?? "") else { usage() }
 do {
     switch argv.first {

@@ -1,7 +1,7 @@
 {
  "source": {
   "file": "rendre.html",
-  "bytes": 3461797
+  "bytes": 3463047
  },
  "count": 567,
  "groups": {
@@ -17546,7 +17546,7 @@
     0
    ],
    "emisStr": 0,
-   "dispersion": 0.9,
+   "dispersion": 0.15,
    "isolate": 1,
    "group": "RT_EXTRA_MATS"
   },
@@ -17571,7 +17571,7 @@
     0
    ],
    "emisStr": 0,
-   "dispersion": 0.9,
+   "dispersion": 0.15,
    "isolate": 1,
    "group": "RT_EXTRA_MATS"
   },
@@ -17596,7 +17596,7 @@
     0
    ],
    "emisStr": 0,
-   "dispersion": 0.9,
+   "dispersion": 0.15,
    "isolate": 1,
    "group": "RT_EXTRA_MATS"
   },

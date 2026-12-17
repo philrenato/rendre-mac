@@ -95,9 +95,9 @@ enum HelpTopics {
             .mac("The same views are tiles in Shots › Stills, and they save with the scene. The Views menu renames or deletes the current one."),
         ], aliases: ["save camera", "camera view", "camera views", "add camera", "cycle cameras", "camera list", "saved view", "views", "bookmark"]),
         HelpTopic(id: "imageSize", title: "Image size and print size", parts: [
-            .mac("IMAGE, under CAMERA, sets the picture’s shape and size: Aspect (16:9 · 9:16 · 1:1 · 4:5, or Custom W : H) and Size (a long edge), or an exact W × H."),
-            .mac("Units types it in px, in or cm at a dpi: 27 × 40 in at 150 dpi is 4050 × 6000 px. The lock keeps the aspect while one edge is typed."),
-            .mac("The safe box on the stage shows the shape; Render… shows the same settings, and saves PNG, JPEG, TIFF 16-bit or EXR."),
+            .mac("Aspect, in SCENE, shapes the frame you compose in: 16:9 · 9:16 · 1:1 · 4:5, or Custom W : H. Render… shares it: change it in either place."),
+            .mac("IMAGE, under CAMERA, sets the Size: a long edge, or an exact W × H in px, in or cm at a dpi (27 × 40 in at 150 dpi is 4050 × 6000 px). The lock keeps the aspect while one edge is typed."),
+            .mac("Render… saves PNG, JPEG, TIFF 16-bit or EXR."),
         ], aliases: ["image size", "print size", "resolution", "dpi", "ppi", "inches", "cm", "pixels", "width", "height", "lock aspect", "aspect", "aspect ratio", "custom", "poster", "dimensions"]),
         HelpTopic(id: "floor", title: "Floor shadow and reflection", parts: [
             .mac("In the environment drawer, Floor shadow sets the shadow on a white floor and in a shadow-catcher still (0 is off), and Floor reflection how much the floor mirrors the model (it is the Floor’s own gloss)."),

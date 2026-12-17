@@ -1,12 +1,13 @@
 import AppKit
 
-/// IMAGE, under CAMERA: the still's size and shape, the rows the Render sheet's Size and Aspect also set (one
+/// The still's shape, in SCENE, and its size, in IMAGE under CAMERA: the rows the Render sheet's Aspect and Size also set (one
 /// StillSettings per window). Aspect presets or Custom W : H; a long-edge preset or an exact W × H in px, in or cm at a
 /// dpi; the lock keeps the aspect while one edge is typed.
 @MainActor
 final class ImagePanel {
     let fold = LookPanel.fold("IMAGE", top: true)
     let aspect = NSSegmentedControl(labels: StillSettings.aspects.map(\.label) + ["Custom"], trackingMode: .selectOne, target: nil, action: nil)
+    let aspectKey = LookPanel.key("ASPECT")
     let ratioW = TypedField(), ratioH = TypedField()
     private(set) var ratioRow: NSStackView!
     let size = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -25,8 +26,10 @@ final class ImagePanel {
     private(set) var settings = StillSettings()
     private let target = Target()
 
+    /// The picture's shape, shown in SCENE.
+    var shapeRows: [NSView] { [aspectKey, aspect, ratioRow] }
     /// The rows the fold opens and closes.
-    var rows: [NSView] { [aspect, ratioRow, sizeRow, whRow, unitRow, readout] }
+    var rows: [NSView] { [sizeRow, whRow, unitRow, readout] }
 
     init() {
         target.panel = self
@@ -91,13 +94,17 @@ final class ImagePanel {
 
     /// The rows as `st` reads; a field being typed in keeps its text.
     func show(_ st: StillSettings) {
+        if abs(st.aspect - settings.aspect) > 1e-9 { ratioOpen = false }
         settings = st
-        let custom = st.aspectPreset == nil
-        aspect.selectedSegment = st.aspectPreset ?? StillSettings.aspects.count
+        let custom = st.aspectPreset == nil || ratioOpen
+        aspect.selectedSegment = ratioOpen ? StillSettings.aspects.count : st.aspectPreset ?? StillSettings.aspects.count
         let (rw, rh) = st.ratioText
-        if ratioW.currentEditor() == nil { ratioW.stringValue = rw }
-        if ratioH.currentEditor() == nil { ratioH.stringValue = rh }
-        ratioRow.isHidden = !custom || !isOpen
+        let typed = (Self.number(ratioW) ?? 0) / (Self.number(ratioH) ?? 1)
+        if !(ratioOpen && abs(typed - st.aspect) < 1e-3) {
+            if ratioW.currentEditor() == nil { ratioW.stringValue = rw }
+            if ratioH.currentEditor() == nil { ratioH.stringValue = rh }
+        }
+        ratioRow.isHidden = !custom
         size.selectItem(at: st.sizePreset ?? StillSettings.longEdges.count)
         let (pw, ph) = st.size
         if w.currentEditor() == nil { w.stringValue = st.unit.text(st.unit.value(pw, dpi: st.dpi)) }
@@ -114,16 +121,20 @@ final class ImagePanel {
     }
 
     private(set) var isOpen = true
-    /// Open or folded: the custom ratio and the readout show only when they apply.
+    /// Open or folded: the readout shows only when it applies.
     func setOpen(_ o: Bool) {
         isOpen = o
         for v in rows { v.isHidden = !o }
         show(settings)
     }
 
-    private func changed(_ f: (inout StillSettings) -> Void) {
+    /// Custom was picked: its W : H stay up while they are typed, even when one number alone makes a preset.
+    private var ratioOpen = false
+
+    private func changed(ratio: Bool = false, _ f: (inout StillSettings) -> Void) {
         var s = settings
         f(&s)
+        if ratio { settings.aspect = s.aspect; ratioOpen = true }
         show(s)
         onChange?(s)
     }
@@ -137,8 +148,8 @@ final class ImagePanel {
         @MainActor @objc func aspectPicked(_ s: NSSegmentedControl) {
             guard let p = panel else { return }
             let i = s.selectedSegment
-            if i >= 0 && i < StillSettings.aspects.count { p.changed { $0.setAspect(StillSettings.aspects[i].value) } }
-            else { p.show(p.settings); p.ratioRow.isHidden = false; p.ratioW.window?.makeFirstResponder(p.ratioW) }
+            if i >= 0 && i < StillSettings.aspects.count { p.ratioOpen = false; p.changed { $0.setAspect(StillSettings.aspects[i].value) } }
+            else { p.ratioOpen = true; p.show(p.settings); p.ratioW.window?.makeFirstResponder(p.ratioW) }
         }
         @MainActor @objc func sizePicked(_ b: NSPopUpButton) {
             guard let p = panel else { return }
@@ -151,7 +162,7 @@ final class ImagePanel {
             guard let v = ImagePanel.number(f), v > 0 else { p.show(p.settings); return }
             if f === p.ratioW || f === p.ratioH {
                 let a = (f === p.ratioW ? v : ImagePanel.number(p.ratioW) ?? 1) / (f === p.ratioH ? v : ImagePanel.number(p.ratioH) ?? 1)
-                p.changed { $0.setAspect(a) }
+                p.changed(ratio: true) { $0.setAspect(a) }
             } else if f === p.w || f === p.h {
                 let s = p.settings
                 p.changed { $0.typeEdge(f === p.w ? 0 : 1, s.unit.pixels(v, dpi: s.dpi)) }

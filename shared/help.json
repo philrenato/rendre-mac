@@ -1,7 +1,7 @@
 {
  "source": {
   "file": "rendre.html",
-  "bytes": 3461797
+  "bytes": 3463047
  },
  "sectionCount": 11,
  "itemCount": 79,
@@ -50,8 +50,8 @@
     },
     {
      "kind": "li",
-     "text": "Image size — the IMAGE fold under Camera sets the picture: Aspect (16:9, 9:16, 1:1, 4:5 or Custom), Size as the long edge, or both edges typed in px, in or cm at a dpi (27 × 40 in at 150 dpi is 4050 × 6000 px). With the lock on, one edge sets the other. The frame on the stage follows; Render… shows the same size.→ show me",
-     "html": "<b>Image size</b> — the <b>IMAGE</b> fold under Camera sets the picture: <b>Aspect</b> (16:9, 9:16, 1:1, 4:5 or Custom), <b>Size</b> as the long edge, or both edges typed in <b>px</b>, <b>in</b> or <b>cm</b> at a <b>dpi</b> (27 × 40 in at 150 dpi is 4050 × 6000 px). With the lock on, one edge sets the other. The frame on the stage follows; Render… shows the same size.<button class=\"helpPointLink\" data-points-to=\"rtImgAspSeg\" title=\"close Help and highlight this control\">&#8594; show me</button>",
+     "text": "Image size — Aspect (16:9, 9:16, 1:1, 4:5 or Custom) in the SCENE fold shapes the frame you compose in, and Render… opens with it; change it in either place. The IMAGE fold under Camera sets Size as the long edge, or both edges typed in px, in or cm at a dpi (27 × 40 in at 150 dpi is 4050 × 6000 px). With the lock on, one edge sets the other.→ show me",
+     "html": "<b>Image size</b> — <b>Aspect</b> (16:9, 9:16, 1:1, 4:5 or Custom) in the <b>SCENE</b> fold shapes the frame you compose in, and Render… opens with it; change it in either place. The <b>IMAGE</b> fold under Camera sets <b>Size</b> as the long edge, or both edges typed in <b>px</b>, <b>in</b> or <b>cm</b> at a <b>dpi</b> (27 × 40 in at 150 dpi is 4050 × 6000 px). With the lock on, one edge sets the other.<button class=\"helpPointLink\" data-points-to=\"rtImgAspSeg\" title=\"close Help and highlight this control\">&#8594; show me</button>",
      "pointsTo": "rtImgAspSeg"
     },
     {

@@ -2253,9 +2253,12 @@ fn evalBSDF(m: Mat, n: vec3f, v: vec3f, l: vec3f) -> FP {
   }
   return r;
 }
-struct BS { dir: vec3f, tput: vec3f, pdf: f32, delta: bool, ok: bool, crossed: bool }
-fn sampleBSDF(m: Mat, n: vec3f, gn: vec3f, v: vec3f, s: ptr<function, u32>) -> BS {
-  var bs: BS; bs.ok = false; bs.delta = false; bs.tput = vec3f(1.0); bs.crossed = false;   // crossed = refracted THROUGH a dielectric boundary (drives Beer-Lambert in the path loop)
+struct BS { dir: vec3f, tput: vec3f, pdf: f32, delta: bool, ok: bool, glass: bool }
+/* leaving: the ray is inside this part and meets its surface from within. other: the index on the far side of that
+   surface (1 = air), or 0 when there is no optical interface here (the part is overlapped by the one the ray is in).
+   n faces the ray, so its direction says nothing about the side; the path loop's interior state does. */
+fn sampleBSDF(m: Mat, n: vec3f, leaving: bool, other: f32, v: vec3f, s: ptr<function, u32>) -> BS {
+  var bs: BS; bs.ok = false; bs.delta = false; bs.tput = vec3f(1.0); bs.glass = false;
   let nv = dot(n, v);
   if (nv <= 0.0) { return bs; }
   let lo = lobes(m, nv);
@@ -2263,9 +2266,10 @@ fn sampleBSDF(m: Mat, n: vec3f, gn: vec3f, v: vec3f, s: ptr<function, u32>) -> B
   let a = max(m.rough * m.rough, 1e-3); let a2 = a * a;
   if (pick < lo.wTrans) {
     /* transmission — Fresnel split, Snell refraction, GGX-roughened microfacet normal */
+    bs.glass = true;
+    if (other <= 0.0) { bs.dir = -v; bs.delta = true; bs.pdf = 0.0; bs.ok = true; bs.tput *= lo.tot; return bs; }
     var mfn = n;
     if (m.rough > 0.02) { mfn = sampleGGXH(n, a, s); if (dot(mfn, v) <= 0.0) { mfn = n; } }
-    let entering = dot(gn, v) > 0.0;
     /* P0-2 spectral dispersion — hero-wavelength trick: pick one of R/G/B per sample, jitter IOR by wavelength
        (blue bends more → higher IOR), and carry only that channel (×3 mask) so the 3-sample mean reconstructs
  white. dispersion=0 → the rnd is NOT consumed and disp stays (1,1,1) → BYTE-IDENTICAL to the achromatic path.
@@ -2287,16 +2291,15 @@ fn sampleBSDF(m: Mat, n: vec3f, gn: vec3f, v: vec3f, s: ptr<function, u32>) -> B
         disp = select(select(vec3f(0.0,0.0,3.0), vec3f(0.0,3.0,0.0), bin==1), vec3f(3.0,0.0,0.0), bin==0);
       }
     }
-    let etaI = select(ior, 1.0, entering); let etaT = select(1.0, ior, entering);
-    var nn = select(-mfn, mfn, entering);
+    let etaI = select(other, ior, leaving); let etaT = select(ior, other, leaving);
     let ci = abs(dot(v, mfn));
     let F = fresnelDiel(ci, etaI, etaT);
-    if (rnd(s) < F) { bs.dir = reflect(-v, nn); }
+    if (rnd(s) < F) { bs.dir = reflect(-v, mfn); }
     else {
       let eta = etaI / etaT;
-      let r = refract(-v, nn, eta);
-      if (dot(r, r) < 1e-9) { bs.dir = reflect(-v, nn); }   // TIR
-      else { bs.dir = normalize(r); bs.crossed = true; }     // P0-1: refracted THROUGH — the tint is now Beer-Lambert by DISTANCE in the path loop, not a flat per-interface multiply
+      let r = refract(-v, mfn, eta);
+      if (dot(r, r) < 1e-9) { bs.dir = reflect(-v, mfn); }   // TIR
+      else { bs.dir = normalize(r); }
     }
     bs.delta = true; bs.pdf = 0.0; bs.ok = true;
     bs.tput *= lo.tot;                                      // S_trans / p_trans (see lobes())
@@ -2486,16 +2489,15 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
   var L = vec3f(0.0); var T = vec3f(1.0);
   var firstId = 0u;
   var lastPdf = 1.0; var lastDelta = true; var lastNee = false;   // lastNee: the previous vertex took a rig-light sample covering the direction it then sampled (the emitter MIS weight applies only then)
-  /* ⚠ THIS IS THE ENGINE'S EXISTING MEDIUM TRACKER, AND THE MEDIUM PRIMITIVE (kind=6) EXTENDS IT
-     RATHER THAN RUNNING BESIDE IT. inMed/medAbsorb is a one-at-a-time, explicitly no-nesting span
-     tracker for a dielectric interior: enter a transmissive surface, accumulate Beer-Lambert over the
-     segment, leave. The medium record's priority field exists to answer the same question this toggle
-     answers by fiat — which medium owns an overlapping span — for the case this cannot express
-     (ice in whiskey, smoke inside a glass vessel). When V2 gives a homogeneous medium real absorption
-     it must widen THIS span logic; a second tracker that disagrees with this one about whether a ray
-     is inside something is the failure mode to design against, not a refactor to do later. */
+  /* WHICH TRANSPARENT PART THE PATH IS INSIDE. inMed/medAbsorb is the current span: entered at a transmissive surface,
+     Beer-Lambert accumulated over each segment, left at the far side. The medium primitive (kind=6) uses the same span,
+     so the two can't disagree about whether a ray is inside something. */
   var inMed = false; var medAbsorb = vec3f(0.0);   // P0-1: are we inside a dielectric, and its per-unit absorption
-  var medPartId = 0xffffffffu;   // [13] ISOLATED GEM REFRACTION — which part id we're currently transmitting inside, when inMed is true (irrelevant otherwise); no nesting, matches inMed's own no-nesting toggle
+  var medPartId = 0xffffffffu;   // the part the path is inside while inMed is true: the one entered last
+  /* THE SPAN AROUND THE CURRENT ONE: a part entered while inside another remembers the outer one, and leaving it
+     restores that (liquid in glass). Leaving the outer part first drops it here, so overlapping parts end in step. */
+  var medIor = 1.0; var outPartId = 0xffffffffu; var outAbsorb = vec3f(0.0); var outIor = 1.0; var outScatter = false; var outField = false;
+  var glassHits = 0u;
   var wbFloor = false; var wbL = vec3f(0.0);   // white floor: the lit share, environment + every light
   var lightAcc: array<vec3f, 16>;   // LIGHT RIG — zero-initialized per WGSL's var-default rule; one running sum per light across every bounce this sample, written to accumLights ONCE at the end (avoids N storage read-modify-writes per bounce, which would be N× the memory traffic for no benefit)
   /* V4: a VOLUME SCATTER must not spend a surface bounce. rt.bounces ships at 2 and a scattering medium
@@ -2662,9 +2664,11 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
            The correct fix is a per-frame CPU point-in-mesh test for transmissive and medium parts,
            uploaded as state, so the shader is told rather than guessing. That is a real feature, not a
            line here. Until then this is a stated limitation. */
-        inMed = !inMed;
-        medPartId = select(0xffffffffu, hh.mp, inMed);          // [13] isolate reads this; a medium owns the span the same way a gem interior does
-        if (inMed) {
+        let isOuter = outPartId == hh.mp;
+        if (isOuter) { outPartId = 0xffffffffu; }
+        else if (!(inMed && medPartId == hh.mp)) {
+          if (inMed) { outPartId = medPartId; outAbsorb = medAbsorb; outIor = medIor; outScatter = medScatterOn; outField = medField; }
+          inMed = true; medPartId = hh.mp; medIor = 1.0;
           /* Entering. A scattering medium and an absorbing one are deliberately NOT the same path: with
              albedo 0 the analytic per-channel Beer-Lambert that V2 proved against a closed form is left
              exactly as it was, and only albedo > 0 engages tracking. See medAlbedo's own header. */
@@ -2677,7 +2681,9 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
             medRemain = -log(max(1.0 - rnd(&rng), 1e-9)) / medSigS;   // homogeneous: sigma_max == sigma_t, so every collision is real
           }
         } else {
-          medScatterOn = false; medAbsorb = vec3f(0.0);
+          inMed = outPartId != 0xffffffffu; medPartId = outPartId; outPartId = 0xffffffffu;
+          medScatterOn = inMed && outScatter; medField = inMed && outField;
+          medAbsorb = select(vec3f(0.0), outAbsorb, inMed); medIor = select(1.0, outIor, inMed);
         }
         }
         ro = ro + rd * (hh.t + 2e-4);
@@ -2924,14 +2930,29 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
       }
     }
     /* continue the path */
-    let bs = sampleBSDF(m, n, gn, v, &rng);
+    let atInner = inMed && medPartId == hh.mp; let atOuter = !atInner && outPartId == hh.mp;
+    var other = select(1.0, medIor, inMed);
+    if (atInner) { other = select(1.0, outIor, outPartId != 0xffffffffu); }
+    else if (atOuter) { other = select(1.0, 0.0, medIor > 1.0); }
+    let bs = sampleBSDF(m, n, atInner || atOuter, other, v, &rng);
     if (!bs.ok) { break; }
     T *= bs.tput;
     lastPdf = bs.pdf; lastDelta = bs.delta;
     lastNee = !bs.delta && (m.trans < 0.5 || m.rough >= RT_DELTA_ROUGH) && dot(bs.dir, n) > 0.0;
-    if (bs.crossed) {   // P0-1: a refraction crossed the boundary → toggle medium state (no nesting); set absorption on entry
-      if (!inMed) { inMed = true; medAbsorb = -log(clamp(m.base, vec3f(1e-3), vec3f(1.0))) * m.absorb; medPartId = hh.mp; }   // [13] remember which part we just entered, for the isolate-skip check below
-      else { inMed = false; medPartId = 0xffffffffu; }
+    if (bs.glass && glassHits < 12u) { bStep = 0u; glassHits++; }   // clear glass spends its own budget first: a path through a wall and back out is 4 events, and one cut off inside is black
+    /* Which side the path is on follows the ray it leaves with, not the event: a shading normal can bend a reflection
+       below the true surface or a refraction back above it, and the next hit has to agree with where the ray is. */
+    if (dot(bs.dir, gn) < 0.0 && m.trans * (1.0 - m.metallic) > 0.0) {
+      if (atOuter) { outPartId = 0xffffffffu; }
+      else if (atInner) {
+        inMed = outPartId != 0xffffffffu; medPartId = outPartId; outPartId = 0xffffffffu;
+        medScatterOn = inMed && outScatter; medField = inMed && outField;
+        medAbsorb = select(vec3f(0.0), outAbsorb, inMed); medIor = select(1.0, outIor, inMed);
+      } else {
+        if (inMed) { outPartId = medPartId; outAbsorb = medAbsorb; outIor = medIor; outScatter = medScatterOn; outField = medField; }
+        inMed = true; medPartId = hh.mp; medIor = max(m.ior, 1.0); medScatterOn = false; medField = false;
+        medAbsorb = -log(clamp(m.base, vec3f(1e-3), vec3f(1.0))) * m.absorb;
+      }
     }
     let off = select(gn, -gn, dot(bs.dir, gn) < 0.0);
     ro = hp + off * 2e-4;

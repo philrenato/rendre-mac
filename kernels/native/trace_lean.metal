@@ -372,7 +372,7 @@ struct BS {
     float pdf;
     bool delta;
     bool ok;
-    bool crossed;
+    bool glass;
     char _pad6[13];
 };
 struct type_26 {
@@ -862,15 +862,15 @@ float rnd(
     thread uint& ldSample,
     thread uint& ldPix
 ) {
-    bool local_37 = {};
+    bool local_47 = {};
     bool _e2 = ldOn;
     if (_e2) {
         uint _e6 = ldDim;
-        local_37 = _e6 < 16u;
+        local_47 = _e6 < 16u;
     } else {
-        local_37 = false;
+        local_47 = false;
     }
-    bool _e10 = local_37;
+    bool _e10 = local_47;
     if (_e10) {
         uint _e12 = ldDim;
         uint pr = _e12 >> 1u;
@@ -905,9 +905,9 @@ void triHit(
     device type_10 const& partMats,
     constant _mslBufferSizes& _buffer_sizes
 ) {
-    bool local_38 = {};
-    bool local_39 = {};
-    bool local_40 = {};
+    bool local_48 = {};
+    bool local_49 = {};
+    bool local_50 = {};
     metal::float3 sn = {};
     metal::float3 gn_1 = {};
     metal::float4 a_11 = tris[ti * 3u];
@@ -928,33 +928,33 @@ void triHit(
     metal::float3 tv = ro_2 - a_11.xyz;
     float uu_1 = metal::dot(tv, pv_1) * inv_1;
     if (!((uu_1 < 0.0))) {
-        local_38 = uu_1 > 1.0;
+        local_48 = uu_1 > 1.0;
     } else {
-        local_38 = true;
+        local_48 = true;
     }
-    bool _e58 = local_38;
+    bool _e58 = local_48;
     if (_e58) {
         return;
     }
     metal::float3 qv = metal::cross(tv, e1_);
     float vv_1 = metal::dot(rd_2, qv) * inv_1;
     if (!((vv_1 < 0.0))) {
-        local_39 = (uu_1 + vv_1) > 1.0;
+        local_49 = (uu_1 + vv_1) > 1.0;
     } else {
-        local_39 = true;
+        local_49 = true;
     }
-    bool _e71 = local_39;
+    bool _e71 = local_49;
     if (_e71) {
         return;
     }
     float t_7 = metal::dot(e2_, qv) * inv_1;
     if (!((t_7 < 0.0001))) {
         float _e79 = tBest;
-        local_40 = t_7 >= _e79;
+        local_50 = t_7 >= _e79;
     } else {
-        local_40 = true;
+        local_50 = true;
     }
-    bool _e82 = local_40;
+    bool _e82 = local_50;
     if (_e82) {
         return;
     }
@@ -1108,24 +1108,24 @@ Weave wovenCell(
 ) {
     metal::float2 aspect = metal::float2(1.0, 1.0);
     float dip = 0.45;
-    bool local_41 = {};
-    bool local_42 = {};
+    bool local_51 = {};
+    bool local_52 = {};
     Weave w = {};
     if (st_1 > 1.5) {
-        local_41 = st_1 < 2.5;
+        local_51 = st_1 < 2.5;
     } else {
-        local_41 = false;
+        local_51 = false;
     }
-    bool _e18 = local_41;
+    bool _e18 = local_51;
     if (_e18) {
         dip = 0.16;
     } else {
         if (st_1 > 2.5) {
-            local_42 = st_1 < 3.5;
+            local_52 = st_1 < 3.5;
         } else {
-            local_42 = false;
+            local_52 = false;
         }
-        bool _e27 = local_42;
+        bool _e27 = local_52;
         if (_e27) {
             aspect = metal::float2(0.55, 0.55);
             dip = 0.5;
@@ -1220,14 +1220,14 @@ PrintOut printField(
     metal::float3 n_4
 ) {
     float hz = {};
-    bool local_43 = {};
+    bool local_53 = {};
     float li_3 = {};
     float t_1 = {};
-    bool local_44 = {};
-    bool local_45 = {};
-    bool local_46 = {};
-    bool local_47 = {};
-    bool local_48 = {};
+    bool local_54 = {};
+    bool local_55 = {};
+    bool local_56 = {};
+    bool local_57 = {};
+    bool local_58 = {};
     PrintOut o_2 = {};
     metal::float3x3 _e3 = grainRot(m_6);
     metal::float3 lp = metal::transpose(_e3) * wp_1;
@@ -1239,11 +1239,11 @@ PrintOut printField(
     float O = m_6.redox;
     hz = hb - O;
     if (metal::abs(m_6.hue) > 0.5) {
-        local_43 = hb >= m_6.clastCol[1];
+        local_53 = hb >= m_6.clastCol[1];
     } else {
-        local_43 = false;
+        local_53 = false;
     }
-    bool _e34 = local_43;
+    bool _e34 = local_53;
     if (_e34) {
         float _e35 = hz;
         hz = _e35 - (metal::sign(m_6.hue) * metal::fract((metal::atan2(q_2.y, q_2.x) - m_6.clastCol[0]) * 0.15915494));
@@ -1254,17 +1254,17 @@ PrintOut printField(
     float _e53 = li_3;
     t_1 = _e52 - _e53;
     if (O > 0.0) {
-        local_44 = hb >= 0.0;
+        local_54 = hb >= 0.0;
     } else {
-        local_44 = false;
+        local_54 = false;
     }
-    bool _e63 = local_44;
+    bool _e63 = local_54;
     if (_e63) {
-        local_45 = hb < O;
+        local_55 = hb < O;
     } else {
-        local_45 = false;
+        local_55 = false;
     }
-    bool _e68 = local_45;
+    bool _e68 = local_55;
     if (_e68) {
         li_3 = -1.0;
         t_1 = hb / O;
@@ -1281,23 +1281,23 @@ PrintOut printField(
     float Lw = metal::max(m_6.clastScale, 1.0);
     float bot = m_6.clastRand;
     if (ln.z < 0.0) {
-        local_46 = bot > 0.5;
+        local_56 = bot > 0.5;
     } else {
-        local_46 = false;
+        local_56 = false;
     }
-    bool down = local_46;
+    bool down = local_56;
     if (down) {
-        local_47 = bot > 2.5;
+        local_57 = bot > 2.5;
     } else {
-        local_47 = false;
+        local_57 = false;
     }
-    bool _e125 = local_47;
+    bool _e125 = local_57;
     if (_e125) {
-        local_48 = hb <= (metal::max(O, 1.0) + 0.25);
+        local_58 = hb <= (metal::max(O, 1.0) + 0.25);
     } else {
-        local_48 = false;
+        local_58 = false;
     }
-    bool glass = local_48;
+    bool glass = local_58;
     float fm = down ? ((bot > 2.5) ? 1.0 : (bot - 1.0)) : m_6.speckle;
     float tq = (fm > 0.5) ? metal::fract(metal::length(q_2) * Lw) : metal::fract(((q_2.x + q_2.y) * 0.70710677) * Lw);
     float _e156 = printBead(tq);
@@ -1352,20 +1352,20 @@ float bumpHeight(
     metal::float3 wp_2,
     metal::float3 n_5
 ) {
-    bool local_49 = {};
-    bool local_50 = {};
-    bool local_51 = {};
-    bool local_52 = {};
-    bool local_53 = {};
+    bool local_59 = {};
+    bool local_60 = {};
+    bool local_61 = {};
+    bool local_62 = {};
+    bool local_63 = {};
     metal::float3 an = metal::pow(metal::abs(n_5), metal::float3(4.0));
     float wsum = ((an.x + an.y) + an.z) + 0.00001;
     float scaleDiv = metal::clamp((m_7.bumpScale <= 0.0) ? 1.0 : m_7.bumpScale, 0.1, 30.0);
     if (m_7.kind > 1.5) {
-        local_49 = m_7.kind < 2.5;
+        local_59 = m_7.kind < 2.5;
     } else {
-        local_49 = false;
+        local_59 = false;
     }
-    bool _e32 = local_49;
+    bool _e32 = local_59;
     if (_e32) {
         metal::float3x3 _e33 = grainRot(m_7);
         metal::float3 _e34 = grainWP(m_7, _e33, wp_2);
@@ -1380,11 +1380,11 @@ float bumpHeight(
         return (((_e53.h * ang.x) + (_e58.h * ang.y)) + (_e63.h * ang.z)) / wsumg;
     }
     if (m_7.kind > 2.5) {
-        local_50 = m_7.kind < 3.5;
+        local_60 = m_7.kind < 3.5;
     } else {
-        local_50 = false;
+        local_60 = false;
     }
-    bool _e85 = local_50;
+    bool _e85 = local_60;
     if (_e85) {
         metal::float3x3 _e86 = grainRot(m_7);
         metal::float3 _e87 = grainWP(m_7, _e86, wp_2);
@@ -1401,11 +1401,11 @@ float bumpHeight(
         return (((_e131 * ang_1.x) + (_e140 * ang_1.y)) + (_e147 * ang_1.z)) / wsumg_1;
     }
     if (m_7.kind > 3.5) {
-        local_51 = m_7.kind < 4.5;
+        local_61 = m_7.kind < 4.5;
     } else {
-        local_51 = false;
+        local_61 = false;
     }
-    bool _e166 = local_51;
+    bool _e166 = local_61;
     if (_e166) {
         metal::float3x3 _e167 = grainRot(m_7);
         metal::float3 _e168 = grainWP(m_7, _e167, wp_2);
@@ -1420,22 +1420,22 @@ float bumpHeight(
         return (((_e198 * ang_2.x) + (_e201 * ang_2.y)) + (_e204 * ang_2.z)) / wsumg_2;
     }
     if (m_7.kind > 6.5) {
-        local_52 = m_7.kind < 7.5;
+        local_62 = m_7.kind < 7.5;
     } else {
-        local_52 = false;
+        local_62 = false;
     }
-    bool _e223 = local_52;
+    bool _e223 = local_62;
     if (_e223) {
         PrintOut _e224 = printField(m_7, wp_2, n_5);
         return _e224.h;
     }
     float _e238 = perFloor(m_7.veinScale, 2.0, 0.5);
     if (m_7.kind > 0.5) {
-        local_53 = m_7.kind < 5.5;
+        local_63 = m_7.kind < 5.5;
     } else {
-        local_53 = false;
+        local_63 = false;
     }
-    bool _e251 = local_53;
+    bool _e251 = local_63;
     float vper = _e251 ? metal::min(metal::max(m_7.veinScale * 2.0, _e238), 20.0) : metal::clamp(m_7.veinScale * 2.0, 2.0, 20.0);
     float per_4 = vper / scaleDiv;
     float _e257 = bumpField(wp_2.yz, per_4, m_7.warp, m_7.seed);
@@ -1480,8 +1480,8 @@ float reliefCoveF(
 ) {
     metal::float3 p_14 = ro_5 + (rd_4 * t_3);
     float d_6 = metal::length(p_14 - cen);
-    metal::float3 nn_1 = (cen - p_14) / metal::float3(metal::max(d_6, 0.000001));
-    float _e16 = bumpHeight(m_10, p_14, nn_1);
+    metal::float3 nn = (cen - p_14) / metal::float3(metal::max(d_6, 0.000001));
+    float _e16 = bumpHeight(m_10, p_14, nn);
     float hb_2 = metal::clamp(_e16, 0.0, 1.0);
     return (coveR + (depth_3 * (1.0 - hb_2))) - d_6;
 }
@@ -1575,18 +1575,18 @@ void groundHit(
     device type_10 const& partMats,
     constant _mslBufferSizes& _buffer_sizes
 ) {
-    bool local_54 = {};
-    bool local_55 = {};
-    bool local_56 = {};
-    bool local_57 = {};
+    bool local_64 = {};
+    bool local_65 = {};
+    bool local_66 = {};
+    bool local_67 = {};
     float tPrevC = {};
     float hitC = -1.0;
     uint i_4 = 1u;
     float lo_1 = {};
     float hi = {};
     uint k_1 = {};
-    bool local_58 = {};
-    bool local_59 = {};
+    bool local_68 = {};
+    bool local_69 = {};
     float tA = {};
     float tPrev = {};
     float hitT = -1.0;
@@ -1594,7 +1594,7 @@ void groundHit(
     float lo_2 = {};
     float hi_1 = {};
     uint k_2 = {};
-    bool local_60 = {};
+    bool local_70 = {};
     uint _e7 = u.groundPart;
     if (_e7 == 4294967295u) {
         return;
@@ -1606,18 +1606,18 @@ void groundHit(
     }
     if (primary) {
         uint _e24 = u.envVis;
-        local_54 = _e24 == 0u;
+        local_64 = _e24 == 0u;
     } else {
-        local_54 = false;
+        local_64 = false;
     }
-    bool _e28 = local_54;
+    bool _e28 = local_64;
     if (_e28) {
         float _e34 = u.backdrop.x;
-        local_55 = _e34 < 0.5;
+        local_65 = _e34 < 0.5;
     } else {
-        local_55 = false;
+        local_65 = false;
     }
-    bool _e38 = local_55;
+    bool _e38 = local_65;
     if (_e38) {
         float _e42 = u.camPos[0];
         float _e46 = u.camPos[1];
@@ -1640,18 +1640,18 @@ void groundHit(
             float _e100 = mats[(gmiC * 13u) + 12u].x;
             float depthC = metal::max(_e100, 0.0);
             if (t_8 > 0.0001) {
-                local_56 = depthC > 0.0;
+                local_66 = depthC > 0.0;
             } else {
-                local_56 = false;
+                local_66 = false;
             }
-            bool _e110 = local_56;
+            bool _e110 = local_66;
             if (_e110) {
                 float _e113 = tBest_2;
-                local_57 = t_8 < _e113;
+                local_67 = t_8 < _e113;
             } else {
-                local_57 = false;
+                local_67 = false;
             }
-            bool _e116 = local_57;
+            bool _e116 = local_67;
             if (_e116) {
                 float rOut = coveR_1 + depthC;
                 float disc2_ = (bq * bq) - (c2_ - (rOut * rOut));
@@ -1757,11 +1757,11 @@ void groundHit(
             }
             if (t_8 > 0.0001) {
                 float _e250 = tBest_2;
-                local_58 = t_8 < _e250;
+                local_68 = t_8 < _e250;
             } else {
-                local_58 = false;
+                local_68 = false;
             }
-            bool _e253 = local_58;
+            bool _e253 = local_68;
             if (_e253) {
                 tBest_2 = t_8;
                 metal::float3 n_20 = metal::normalize(cen_1 - (ro_6 + (rd_5 * t_8)));
@@ -1788,11 +1788,11 @@ void groundHit(
     if (depth_4 <= 0.0) {
         if (!((tPlane < 0.0001))) {
             float _e303 = tBest_2;
-            local_59 = tPlane >= _e303;
+            local_69 = tPlane >= _e303;
         } else {
-            local_59 = true;
+            local_69 = true;
         }
-        bool _e306 = local_59;
+        bool _e306 = local_69;
         if (_e306) {
             return;
         }
@@ -1898,11 +1898,11 @@ void groundHit(
         if (!((_e403 < 0.0001))) {
             float _e409 = hitT;
             float _e410 = tBest_2;
-            local_60 = _e409 >= _e410;
+            local_70 = _e409 >= _e410;
         } else {
-            local_60 = true;
+            local_70 = true;
         }
-        bool _e413 = local_60;
+        bool _e413 = local_70;
         if (_e413) {
             return;
         }
@@ -1937,8 +1937,8 @@ void volShellHit(
     constant VolInfo& volInfo,
     constant _mslBufferSizes& _buffer_sizes
 ) {
-    bool local_61 = {};
-    bool local_62 = {};
+    bool local_71 = {};
+    bool local_72 = {};
     float _e7 = volInfo.dims.w;
     if (_e7 < 0.0) {
         return;
@@ -1961,22 +1961,22 @@ void volShellHit(
     float t0_1 = metal::max(metal::max(tn.x, tn.y), tn.z);
     float t1_3 = metal::min(metal::min(tf.x, tf.y), tf.z);
     if (!((t1_3 <= t0_1))) {
-        local_61 = t1_3 <= 0.0001;
+        local_71 = t1_3 <= 0.0001;
     } else {
-        local_61 = true;
+        local_71 = true;
     }
-    bool _e62 = local_61;
+    bool _e62 = local_71;
     if (_e62) {
         return;
     }
     float t_9 = (t0_1 > 0.0001) ? t0_1 : t1_3;
     float _e66 = tBest_3;
     if (!((t_9 >= _e66))) {
-        local_62 = t_9 <= 0.0001;
+        local_72 = t_9 <= 0.0001;
     } else {
-        local_62 = true;
+        local_72 = true;
     }
-    bool _e74 = local_62;
+    bool _e74 = local_72;
     if (_e74) {
         return;
     }
@@ -2224,8 +2224,8 @@ Hit intersect(
     uint n2_ = {};
     float t1_ = {};
     float t2_ = {};
-    bool local_63 = {};
-    bool local_64 = {};
+    bool local_73 = {};
+    bool local_74 = {};
     h_3.t = -1.0;
     h_3.triId = 4294967295u;
     metal::float3 inv_3 = metal::float3(1.0) / rd_7;
@@ -2236,11 +2236,11 @@ Hit intersect(
     float _e116 = h_3.t;
     if (_e116 > 0.0) {
         float _e121 = tBest_4;
-        local_64 = _e121 < 1000000000000000000000000000000.0;
+        local_74 = _e121 < 1000000000000000000000000000000.0;
     } else {
-        local_64 = false;
+        local_74 = false;
     }
-    bool _e125 = local_64;
+    bool _e125 = local_74;
     if (_e125) {
         float _e127 = tBest_4;
         h_3.t = _e127;
@@ -2264,13 +2264,13 @@ metal::float3 medSigmaT(
 bool isMedium(
     Mat m_13
 ) {
-    bool local_65 = {};
+    bool local_75 = {};
     if (m_13.kind > 5.5) {
-        local_65 = m_13.kind < 6.5;
+        local_75 = m_13.kind < 6.5;
     } else {
-        local_65 = false;
+        local_75 = false;
     }
-    bool _e10 = local_65;
+    bool _e10 = local_75;
     return _e10;
 }
 
@@ -2304,22 +2304,22 @@ bool medHasField(
     uint mp,
     constant VolInfo& volInfo
 ) {
-    bool local_66 = {};
-    bool local_67 = {};
+    bool local_76 = {};
+    bool local_77 = {};
     if (m_18.structure > 0.5) {
         float _e10 = volInfo.dims.w;
-        local_66 = _e10 >= 0.0;
+        local_76 = _e10 >= 0.0;
     } else {
-        local_66 = false;
+        local_76 = false;
     }
-    bool _e14 = local_66;
+    bool _e14 = local_76;
     if (_e14) {
         float _e20 = volInfo.dims.w;
-        local_67 = naga_f2u32(_e20) == mp;
+        local_77 = naga_f2u32(_e20) == mp;
     } else {
-        local_67 = false;
+        local_77 = false;
     }
-    bool _e24 = local_67;
+    bool _e24 = local_77;
     return _e24;
 }
 
@@ -2328,15 +2328,15 @@ bool medUsesTracking(
     uint mp_1,
     constant VolInfo& volInfo
 ) {
-    bool local_68 = {};
+    bool local_78 = {};
     bool _e2 = medScatters(m_19);
     if (!(_e2)) {
         bool _e6 = medHasField(m_19, mp_1, volInfo);
-        local_68 = _e6;
+        local_78 = _e6;
     } else {
-        local_68 = true;
+        local_78 = true;
     }
-    bool _e8 = local_68;
+    bool _e8 = local_78;
     return _e8;
 }
 
@@ -2514,15 +2514,15 @@ float volLayer(
     uint li_5,
     constant VolInfo& volInfo
 ) {
-    bool local_69 = {};
+    bool local_79 = {};
     VolLayer L_4 = volInfo.layers.inner[li_5];
     float kind_1 = L_4.fao.w;
     if (!((kind_1 < 0.5))) {
-        local_69 = kind_1 > 2.5;
+        local_79 = kind_1 > 2.5;
     } else {
-        local_69 = true;
+        local_79 = true;
     }
-    bool _e16 = local_69;
+    bool _e16 = local_79;
     if (_e16) {
         return 0.0;
     }
@@ -2771,17 +2771,17 @@ ShadowHit nearestShadowHit(
     uint phantomSkips = 0u;
     uint fieldSkips = 0u;
     bool bail = false;
-    bool local_70 = {};
+    bool local_80 = {};
     uint i_9 = {};
-    bool local_71 = {};
-    bool local_72 = {};
+    bool local_81 = {};
+    bool local_82 = {};
     uint n1_1 = {};
     uint n2_1 = {};
     float t1_1 = {};
     float t2_1 = {};
-    bool local_73 = {};
-    bool local_74 = {};
-    bool local_75 = {};
+    bool local_83 = {};
+    bool local_84 = {};
+    bool local_85 = {};
     out.hit = false;
     out.t = maxT;
     out.mp = 0u;
@@ -2816,16 +2816,16 @@ ShadowHit nearestShadowHit(
         if (!(!(_e214))) {
             float _e219 = shellT;
             float _e221 = out.t;
-            local_75 = _e219 < _e221;
+            local_85 = _e219 < _e221;
         } else {
-            local_75 = true;
+            local_85 = true;
         }
-        bool _e224 = local_75;
-        local_74 = _e224;
+        bool _e224 = local_85;
+        local_84 = _e224;
     } else {
-        local_74 = false;
+        local_84 = false;
     }
-    bool _e226 = local_74;
+    bool _e226 = local_84;
     if (_e226) {
         out.hit = true;
         float _e230 = shellT;
@@ -2904,22 +2904,22 @@ metal::float3 transmittanceFrom(
     float maxT_1 = {};
     bool inMed_1 = {};
     metal::float3 sigma_1 = {};
-    bool local_76 = {};
+    bool local_86 = {};
     bool spanField = {};
     uint i_10 = 0u;
-    bool local_77 = {};
-    bool local_78 = {};
-    bool local_79 = {};
+    bool local_87 = {};
+    bool local_88 = {};
+    bool local_89 = {};
     ro_11 = ro0_;
     maxT_1 = maxT0_;
     inMed_1 = startIn;
     sigma_1 = startSigma;
     if (startIn) {
-        local_76 = startField;
+        local_86 = startField;
     } else {
-        local_76 = false;
+        local_86 = false;
     }
-    bool _e16 = local_76;
+    bool _e16 = local_86;
     spanField = _e16;
     uint2 loop_bound_17 = uint2(4294967295u);
     bool loop_init_15 = true;
@@ -2944,18 +2944,18 @@ metal::float3 transmittanceFrom(
                 bool _e28 = inMed_1;
                 if (_e28) {
                     bool _e31 = spanField;
-                    local_77 = _e31;
+                    local_87 = _e31;
                 } else {
-                    local_77 = false;
+                    local_87 = false;
                 }
-                bool _e33 = local_77;
+                bool _e33 = local_87;
                 if (_e33) {
                     float _e36 = maxT_1;
-                    local_78 = _e36 < 100000000000000000000000000000.0;
+                    local_88 = _e36 < 100000000000000000000000000000.0;
                 } else {
-                    local_78 = false;
+                    local_88 = false;
                 }
-                bool _e40 = local_78;
+                bool _e40 = local_88;
                 if (_e40) {
                     metal::float3 _e41 = Tr;
                     metal::float3 _e42 = ro_11;
@@ -2977,11 +2977,11 @@ metal::float3 transmittanceFrom(
             }
             if (!(_e25.shell)) {
                 bool _e70 = medHasField(_e59, _e25.mp, volInfo);
-                local_79 = _e70;
+                local_89 = _e70;
             } else {
-                local_79 = false;
+                local_89 = false;
             }
-            bool passThrough = local_79;
+            bool passThrough = local_89;
             bool _e73 = inMed_1;
             bool entering = !(_e73);
             bool _e75 = inMed_1;
@@ -3227,13 +3227,13 @@ bool lightIsEmitter(
 bool lightIsRect(
     Light l_2
 ) {
-    bool local_80 = {};
+    bool local_90 = {};
     if (l_2.kind < -0.5) {
-        local_80 = l_2.phaseV > 0.5;
+        local_90 = l_2.phaseV > 0.5;
     } else {
-        local_80 = false;
+        local_90 = false;
     }
-    bool _e10 = local_80;
+    bool _e10 = local_90;
     return _e10;
 }
 
@@ -3327,13 +3327,13 @@ float emitMisWeight(
     constant U& u
 ) {
     uint li_9 = 0u;
-    bool local_81 = {};
+    bool local_91 = {};
     bool inside = {};
     float area_1 = {};
     float tol = {};
-    bool local_82 = {};
-    bool local_83 = {};
-    bool local_84 = {};
+    bool local_92 = {};
+    bool local_93 = {};
+    bool local_94 = {};
     float _e7 = u.numLights;
     uint nL = metal::min(naga_f2u32(_e7), 16u);
     uint2 loop_bound_20 = uint2(4294967295u);
@@ -3356,11 +3356,11 @@ float emitMisWeight(
             Light _e16 = getLight(_e15, u);
             bool _e17 = lightIsEmitter(_e16);
             if (!(!(_e17))) {
-                local_81 = naga_f2u32(_e16.phaseU) != mp_2;
+                local_91 = naga_f2u32(_e16.phaseU) != mp_2;
             } else {
-                local_81 = true;
+                local_91 = true;
             }
-            bool _e26 = local_81;
+            bool _e26 = local_91;
             if (_e26) {
                 continue;
             }
@@ -3380,11 +3380,11 @@ float emitMisWeight(
                 float _e57 = tol;
                 if (metal::abs(metal::dot(rel, tt_3)) <= (_e16.contrast + _e57)) {
                     float _e67 = tol;
-                    local_82 = metal::abs(metal::dot(rel, metal::cross(_e16.nrm, tt_3))) <= (_e16.softness + _e67);
+                    local_92 = metal::abs(metal::dot(rel, metal::cross(_e16.nrm, tt_3))) <= (_e16.softness + _e67);
                 } else {
-                    local_82 = false;
+                    local_92 = false;
                 }
-                bool _e71 = local_82;
+                bool _e71 = local_92;
                 inside = _e71;
                 area_1 = (4.0 * _e16.contrast) * _e16.softness;
             } else {
@@ -3396,22 +3396,22 @@ float emitMisWeight(
             float _e96 = tol;
             if (metal::abs(pd) <= _e96) {
                 bool _e100 = inside;
-                local_83 = _e100;
+                local_93 = _e100;
             } else {
-                local_83 = false;
+                local_93 = false;
             }
-            bool _e102 = local_83;
+            bool _e102 = local_93;
             if (_e102) {
                 float _e104 = area_1;
                 float pdfL = (t_4 * t_4) / (cosL_1 * metal::max(_e104, 0.000000000001));
                 float _e112 = u.stage.w;
                 uint mode_1 = naga_f2u32(_e112);
                 if (!((mode_1 == 1u))) {
-                    local_84 = mode_1 == 3u;
+                    local_94 = mode_1 == 3u;
                 } else {
-                    local_84 = true;
+                    local_94 = true;
                 }
-                bool _e122 = local_84;
+                bool _e122 = local_94;
                 if (_e122) {
                     return 1.0;
                 }
@@ -3441,10 +3441,10 @@ metal::float3 imageShade(
     metal::sampler matSamp,
     constant _mslBufferSizes& _buffer_sizes
 ) {
-    bool local_85 = {};
-    bool local_86 = {};
-    bool local_87 = {};
-    bool local_88 = {};
+    bool local_95 = {};
+    bool local_96 = {};
+    bool local_97 = {};
+    bool local_98 = {};
     metal::float2 uv0_ = {};
     float lod = 0.0;
     metal::float3 w_1 = {};
@@ -3452,31 +3452,31 @@ metal::float3 imageShade(
     float sc = metal::max(m_21.texScale, 0.0001);
     float tsz = static_cast<float>(metal::uint2(matTex.get_width(), matTex.get_height()).x);
     if (!((m_21.texMode < 0.5))) {
-        local_85 = m_21.texMode > 1.5;
+        local_95 = m_21.texMode > 1.5;
     } else {
-        local_85 = true;
+        local_95 = true;
     }
-    bool _e25 = local_85;
+    bool _e25 = local_95;
     if (_e25) {
         uint _e31 = u.groundPart;
-        local_86 = hh_1.mp != _e31;
+        local_96 = hh_1.mp != _e31;
     } else {
-        local_86 = false;
+        local_96 = false;
     }
-    bool _e34 = local_86;
+    bool _e34 = local_96;
     if (_e34) {
-        local_87 = hh_1.triId != VOL_SHELL_TRI;
+        local_97 = hh_1.triId != VOL_SHELL_TRI;
     } else {
-        local_87 = false;
+        local_97 = false;
     }
-    bool _e41 = local_87;
+    bool _e41 = local_97;
     if (_e41) {
         float _e52 = norms[(hh_1.triId * 3u) + 1u].w;
-        local_88 = _e52 > 0.5;
+        local_98 = _e52 > 0.5;
     } else {
-        local_88 = false;
+        local_98 = false;
     }
-    bool _e56 = local_88;
+    bool _e56 = local_98;
     if (_e56) {
         float _e63 = norms[hh_1.triId * 3u].w;
         metal::float2 t0_2 = float2(as_type<half2>(as_type<uint>(_e63)));
@@ -3598,10 +3598,10 @@ metal::float3 rtMapSample(
     metal::sampler matSamp,
     constant _mslBufferSizes& _buffer_sizes
 ) {
-    bool local_85 = {};
-    bool local_86 = {};
-    bool local_87 = {};
-    bool local_88 = {};
+    bool local_95 = {};
+    bool local_96 = {};
+    bool local_97 = {};
+    bool local_98 = {};
     metal::float2 uv0_ = {};
     float lod = 0.0;
     metal::float3 w_1 = {};
@@ -3609,31 +3609,31 @@ metal::float3 rtMapSample(
     float sc = metal::max(m_21.texScale, 0.0001);
     float tsz = static_cast<float>(metal::uint2(matTex.get_width(), matTex.get_height()).x);
     if (!((m_21.texMode < 0.5))) {
-        local_85 = m_21.texMode > 1.5;
+        local_95 = m_21.texMode > 1.5;
     } else {
-        local_85 = true;
+        local_95 = true;
     }
-    bool _e25 = local_85;
+    bool _e25 = local_95;
     if (_e25) {
         uint _e31 = u.groundPart;
-        local_86 = hh_1.mp != _e31;
+        local_96 = hh_1.mp != _e31;
     } else {
-        local_86 = false;
+        local_96 = false;
     }
-    bool _e34 = local_86;
+    bool _e34 = local_96;
     if (_e34) {
-        local_87 = hh_1.triId != VOL_SHELL_TRI;
+        local_97 = hh_1.triId != VOL_SHELL_TRI;
     } else {
-        local_87 = false;
+        local_97 = false;
     }
-    bool _e41 = local_87;
+    bool _e41 = local_97;
     if (_e41) {
         float _e52 = norms[(hh_1.triId * 3u) + 1u].w;
-        local_88 = _e52 > 0.5;
+        local_98 = _e52 > 0.5;
     } else {
-        local_88 = false;
+        local_98 = false;
     }
-    bool _e56 = local_88;
+    bool _e56 = local_98;
     if (_e56) {
         float _e63 = norms[hh_1.triId * 3u].w;
         metal::float2 t0_2 = float2(as_type<half2>(as_type<uint>(_e63)));
@@ -3852,20 +3852,20 @@ metal::float3 wovenFiber(
     metal::float2 uv_8 = {};
     metal::float3 du = metal::float3(1.0, 0.0, 0.0);
     metal::float3 dv = metal::float3(0.0, 1.0, 0.0);
-    bool local_89 = {};
+    bool local_99 = {};
     metal::float3 d_3 = {};
-    bool local_90 = {};
+    bool local_100 = {};
     metal::float3x3 _e4 = grainRot(m_24);
     metal::float3 _e5 = grainWP(m_24, _e4, hp_3);
     metal::float3 _e6 = grainN(m_24, _e4, n_7);
     metal::float3 a_18 = metal::abs(_e6);
     uv_8 = _e5.xy;
     if (a_18.x >= a_18.y) {
-        local_89 = a_18.x >= a_18.z;
+        local_99 = a_18.x >= a_18.z;
     } else {
-        local_89 = false;
+        local_99 = false;
     }
-    bool _e29 = local_89;
+    bool _e29 = local_99;
     if (_e29) {
         uv_8 = _e5.yz;
         du = metal::float3(0.0, 1.0, 0.0);
@@ -3884,11 +3884,11 @@ metal::float3 wovenFiber(
     metal::float3 _e58 = dv;
     d_3 = (_e56.overU > 0.5) ? _e58 : _e57;
     if (m_24.structure > 1.5) {
-        local_90 = m_24.structure < 2.5;
+        local_100 = m_24.structure < 2.5;
     } else {
-        local_90 = false;
+        local_100 = false;
     }
-    bool _e73 = local_90;
+    bool _e73 = local_100;
     if (_e73) {
         metal::float3 _e74 = d_3;
         metal::float3 _e75 = du;
@@ -3906,10 +3906,10 @@ MarbleOut woven2D(
 ) {
     metal::float3 col_1 = {};
     MarbleOut o_5 = {};
-    bool local_91 = {};
-    bool local_92 = {};
+    bool local_101 = {};
+    bool local_102 = {};
     float dip_1 = 0.45;
-    bool local_93 = {};
+    bool local_103 = {};
     float _e2 = wovenPitch(m_25);
     Weave _e6 = wovenCell(uv_9, _e2, m_25.warp, m_25.seed, m_25.structure);
     col_1 = metal::mix(m_25.veinCol, m_25.base, _e6.overU) * (1.0 + ((_e6.tint * 0.1) * metal::clamp(m_25.warp + 0.3, 0.0, 1.0)));
@@ -3922,31 +3922,31 @@ MarbleOut woven2D(
     o_5.col = metal::max(_e44, metal::float3(0.0));
     o_5.rough = metal::clamp(m_25.rough + (((1.0 - _e6.h) * 0.18) * m_25.veinContrast), 0.02, 1.0);
     if (m_25.structure > 1.5) {
-        local_91 = m_25.structure < 2.5;
+        local_101 = m_25.structure < 2.5;
     } else {
-        local_91 = false;
+        local_101 = false;
     }
-    bool _e70 = local_91;
+    bool _e70 = local_101;
     if (_e70) {
         float _e73 = o_5.rough;
         o_5.rough = metal::clamp(_e73 - (0.22 * m_25.rough), 0.02, 1.0);
     }
     if (m_25.weaveFade > 0.0) {
         if (m_25.structure > 1.5) {
-            local_92 = m_25.structure < 2.5;
+            local_102 = m_25.structure < 2.5;
         } else {
-            local_92 = false;
+            local_102 = false;
         }
-        bool satin = local_92;
+        bool satin = local_102;
         if (satin) {
             dip_1 = 0.16;
         } else {
             if (m_25.structure > 2.5) {
-                local_93 = m_25.structure < 3.5;
+                local_103 = m_25.structure < 3.5;
             } else {
-                local_93 = false;
+                local_103 = false;
             }
-            bool _e106 = local_93;
+            bool _e106 = local_103;
             if (_e106) {
                 dip_1 = 0.5;
             } else {
@@ -4266,27 +4266,27 @@ LabelUV labelMeshUV(
     constant _mslBufferSizes& _buffer_sizes
 ) {
     LabelUV r_1 = {};
-    bool local_94 = {};
-    bool local_95 = {};
-    bool local_96 = {};
+    bool local_104 = {};
+    bool local_105 = {};
+    bool local_106 = {};
     r_1.ok = false;
     r_1.uv = metal::float2(0.0);
     r_1.tU = metal::float3(1.0, 0.0, 0.0);
     r_1.tV = metal::float3(0.0, 1.0, 0.0);
     uint _e20 = u.groundPart;
     if (!((hh_2.mp == _e20))) {
-        local_94 = hh_2.triId >= VOL_SHELL_TRI;
+        local_104 = hh_2.triId >= VOL_SHELL_TRI;
     } else {
-        local_94 = true;
+        local_104 = true;
     }
-    bool _e29 = local_94;
+    bool _e29 = local_104;
     if (!(_e29)) {
         float _e41 = norms[(hh_2.triId * 3u) + 1u].w;
-        local_95 = _e41 <= 0.5;
+        local_105 = _e41 <= 0.5;
     } else {
-        local_95 = true;
+        local_105 = true;
     }
-    bool _e45 = local_95;
+    bool _e45 = local_105;
     if (_e45) {
         LabelUV _e46 = r_1;
         return _e46;
@@ -4311,11 +4311,11 @@ LabelUV labelMeshUV(
         metal::float3 pu_1 = ((e1_2 * d2_2.y) - (e2_2 * d1_2.y)) / metal::float3(det_2);
         metal::float3 pv_2 = ((e2_2 * d1_2.x) - (e1_2 * d2_2.x)) / metal::float3(det_2);
         if (metal::dot(pu_1, pu_1) > 0.00000000000000000001) {
-            local_96 = metal::dot(pv_2, pv_2) > 0.00000000000000000001;
+            local_106 = metal::dot(pv_2, pv_2) > 0.00000000000000000001;
         } else {
-            local_96 = false;
+            local_106 = false;
         }
-        bool _e153 = local_96;
+        bool _e153 = local_106;
         if (_e153) {
             r_1.tU = metal::normalize(pu_1);
             r_1.tV = metal::normalize(pv_2);
@@ -4340,26 +4340,26 @@ metal::float3 applyLabels(
 ) {
     metal::float3 dn = metal::float3(0.0);
     uint i_12 = 0u;
-    bool local_97 = {};
-    bool local_98 = {};
+    bool local_107 = {};
+    bool local_108 = {};
     float un = {};
     float vn = {};
     bool ok = {};
     bool fullWrap = {};
     metal::float3 tU = {};
     metal::float3 tV = {};
-    bool local_99 = {};
-    bool local_100 = {};
+    bool local_109 = {};
+    bool local_110 = {};
     metal::float3 pu = {};
     metal::float3 pv = {};
     metal::float3 pn = {};
-    bool local_101 = {};
-    bool local_102 = {};
-    bool local_103 = {};
-    bool local_104 = {};
-    bool local_105 = {};
-    bool local_106 = {};
-    bool local_107 = {};
+    bool local_111 = {};
+    bool local_112 = {};
+    bool local_113 = {};
+    bool local_114 = {};
+    bool local_115 = {};
+    bool local_116 = {};
+    bool local_117 = {};
     float _e9 = decal.hdr.x;
     uint cnt = metal::min(naga_f2u32(_e9), RT_LABELS);
     float pid = static_cast<float>(hh_3.mp + 1u);
@@ -4388,16 +4388,16 @@ metal::float3 applyLabels(
             if (r0_.y != pid) {
                 if (r0_.y == 0.0) {
                     uint _e40 = u.groundPart;
-                    local_98 = hh_3.mp != _e40;
+                    local_108 = hh_3.mp != _e40;
                 } else {
-                    local_98 = false;
+                    local_108 = false;
                 }
-                bool _e43 = local_98;
-                local_97 = !(_e43);
+                bool _e43 = local_108;
+                local_107 = !(_e43);
             } else {
-                local_97 = false;
+                local_107 = false;
             }
-            bool _e46 = local_97;
+            bool _e46 = local_107;
             if (_e46) {
                 continue;
             }
@@ -4424,16 +4424,16 @@ metal::float3 applyLabels(
                 metal::float3 projDir = metal::normalize(metal::cross(r2_.xyz, r3_.xyz));
                 if (metal::dot(hh_3.gn, projDir) > 0.0) {
                     if (!((r5_.z <= 0.0))) {
-                        local_100 = metal::abs(metal::dot(rel_1, projDir)) <= r5_.z;
+                        local_110 = metal::abs(metal::dot(rel_1, projDir)) <= r5_.z;
                     } else {
-                        local_100 = true;
+                        local_110 = true;
                     }
-                    bool _e138 = local_100;
-                    local_99 = _e138;
+                    bool _e138 = local_110;
+                    local_109 = _e138;
                 } else {
-                    local_99 = false;
+                    local_109 = false;
                 }
-                bool _e140 = local_99;
+                bool _e140 = local_109;
                 ok = _e140;
             } else {
                 if (r0_.x < 1.5) {
@@ -4470,11 +4470,11 @@ metal::float3 applyLabels(
                         pv = r3_.xyz;
                         pn = nz;
                         if (metal::abs(au) >= metal::abs(av)) {
-                            local_101 = metal::abs(au) >= metal::abs(an_6);
+                            local_111 = metal::abs(au) >= metal::abs(an_6);
                         } else {
-                            local_101 = false;
+                            local_111 = false;
                         }
-                        bool _e223 = local_101;
+                        bool _e223 = local_111;
                         if (_e223) {
                             pu = -(nz) * metal::sign(au);
                             pn = r2_.xyz;
@@ -4492,11 +4492,11 @@ metal::float3 applyLabels(
                         vn = metal::dot(rel_3, _e242) / r2_.w;
                         if (!((r5_.z <= 0.0))) {
                             metal::float3 _e252 = pn;
-                            local_102 = metal::abs(metal::dot(rel_3, _e252)) <= r5_.z;
+                            local_112 = metal::abs(metal::dot(rel_3, _e252)) <= r5_.z;
                         } else {
-                            local_102 = true;
+                            local_112 = true;
                         }
-                        bool _e258 = local_102;
+                        bool _e258 = local_112;
                         ok = _e258;
                         metal::float3 _e259 = pu;
                         tU = _e259;
@@ -4510,11 +4510,11 @@ metal::float3 applyLabels(
                 continue;
             }
             if (!((r5_.y != 0.0))) {
-                local_103 = r5_.x != 1.0;
+                local_113 = r5_.x != 1.0;
             } else {
-                local_103 = true;
+                local_113 = true;
             }
-            bool _e273 = local_103;
+            bool _e273 = local_113;
             if (_e273) {
                 float _e274 = un;
                 float x_11 = _e274 * r1_.w;
@@ -4528,30 +4528,30 @@ metal::float3 applyLabels(
             float _e297 = vn;
             float vv_2 = _e297 + 0.5;
             if (!((vv_2 < 0.0))) {
-                local_104 = vv_2 > 1.0;
+                local_114 = vv_2 > 1.0;
             } else {
-                local_104 = true;
+                local_114 = true;
             }
-            bool _e308 = local_104;
+            bool _e308 = local_114;
             if (!(_e308)) {
                 bool _e312 = fullWrap;
                 if (!(_e312)) {
                     if (!((uu_3 < 0.0))) {
-                        local_107 = uu_3 > 1.0;
+                        local_117 = uu_3 > 1.0;
                     } else {
-                        local_107 = true;
+                        local_117 = true;
                     }
-                    bool _e324 = local_107;
-                    local_106 = _e324;
+                    bool _e324 = local_117;
+                    local_116 = _e324;
                 } else {
-                    local_106 = false;
+                    local_116 = false;
                 }
-                bool _e326 = local_106;
-                local_105 = _e326;
+                bool _e326 = local_116;
+                local_115 = _e326;
             } else {
-                local_105 = true;
+                local_115 = true;
             }
-            bool _e328 = local_105;
+            bool _e328 = local_115;
             if (_e328) {
                 continue;
             }
@@ -4628,8 +4628,8 @@ metal::float3 applyBump(
     metal::float3 wp_10,
     metal::float3 n_12
 ) {
-    bool local_108 = {};
-    bool local_109 = {};
+    bool local_118 = {};
+    bool local_119 = {};
     float eps = {};
     metal::float2 grad = {};
     metal::float2 sl = {};
@@ -4637,18 +4637,18 @@ metal::float3 applyBump(
         return n_12;
     }
     if (m_37.kind > 6.5) {
-        local_108 = m_37.kind < 7.5;
+        local_118 = m_37.kind < 7.5;
     } else {
-        local_108 = false;
+        local_118 = false;
     }
-    bool isPrint = local_108;
+    bool isPrint = local_118;
     float L_6 = metal::max(m_37.veinScale, 1.0);
     if (m_37.kind > 1.5) {
-        local_109 = m_37.kind < 2.5;
+        local_119 = m_37.kind < 2.5;
     } else {
-        local_109 = false;
+        local_119 = false;
     }
-    bool isWoven = local_109;
+    bool isWoven = local_119;
     float _e29 = wovenPitch(m_37);
     float wPitch = _e29 / metal::clamp((m_37.bumpScale <= 0.0) ? 1.0 : m_37.bumpScale, 0.1, 30.0);
     eps = isPrint ? (0.04 / L_6) : 0.015;
@@ -4823,21 +4823,21 @@ metal::float2 anisoAxes(
     Mat m_40,
     float a_8
 ) {
-    bool local_110 = {};
-    bool local_111 = {};
+    bool local_120 = {};
+    bool local_121 = {};
     float asp = metal::sqrt(1.0 - (0.9 * m_40.aniso));
     if (m_40.kind < 0.5) {
-        local_110 = m_40.structure > 0.5;
+        local_120 = m_40.structure > 0.5;
     } else {
-        local_110 = false;
+        local_120 = false;
     }
-    bool _e17 = local_110;
+    bool _e17 = local_120;
     if (_e17) {
-        local_111 = m_40.structure < 1.5;
+        local_121 = m_40.structure < 1.5;
     } else {
-        local_111 = false;
+        local_121 = false;
     }
-    bool _e24 = local_111;
+    bool _e24 = local_121;
     if (_e24) {
         return metal::float2(metal::max(a_8 * asp, 0.0001), metal::max(a_8 / asp, 0.0001));
     }
@@ -4946,7 +4946,7 @@ FP evalBSDF(
     metal::float3 l_5
 ) {
     FP r_2 = {};
-    bool local_112 = {};
+    bool local_122 = {};
     metal::float3 F = {};
     metal::float3 fd = {};
     r_2.f = metal::float3(0.0);
@@ -4954,11 +4954,11 @@ FP evalBSDF(
     float nv_2 = metal::dot(n_17, v_2);
     float nl_1 = metal::dot(n_17, l_5);
     if (!((nv_2 <= 0.0))) {
-        local_112 = nl_1 <= 0.0;
+        local_122 = nl_1 <= 0.0;
     } else {
-        local_112 = true;
+        local_122 = true;
     }
-    bool _e20 = local_112;
+    bool _e20 = local_122;
     if (_e20) {
         FP _e21 = r_2;
         return _e21;
@@ -5042,7 +5042,8 @@ FP evalBSDF(
 BS sampleBSDF(
     Mat m_44,
     metal::float3 n_18,
-    metal::float3 gn_2,
+    bool leaving,
+    float other_1,
     metal::float3 v_3,
     thread uint& s_8,
     constant U& u,
@@ -5055,151 +5056,156 @@ BS sampleBSDF(
     metal::float3 mfn = {};
     float ior = {};
     metal::float3 disp = metal::float3(1.0);
-    metal::float3 nn = {};
-    bool local_113 = {};
+    bool local_123 = {};
     float ar = {};
-    bool local_114 = {};
+    bool local_124 = {};
     metal::float3 h_5 = {};
     bs.ok = false;
     bs.delta = false;
     bs.tput = metal::float3(1.0);
-    bs.crossed = false;
+    bs.glass = false;
     float nv_3 = metal::dot(n_18, v_3);
     if (nv_3 <= 0.0) {
-        BS _e18 = bs;
-        return _e18;
+        BS _e19 = bs;
+        return _e19;
     }
-    Lobes _e19 = lobes(m_44, nv_3);
-    float _e20 = rnd(s_8, ldOn, ldDim, ldSample, ldPix);
+    Lobes _e20 = lobes(m_44, nv_3);
+    float _e21 = rnd(s_8, ldOn, ldDim, ldSample, ldPix);
     float a_22 = metal::max(m_44.rough * m_44.rough, 0.001);
     float a2_3 = a_22 * a_22;
-    if (_e20 < _e19.wTrans) {
+    if (_e21 < _e20.wTrans) {
+        bs.glass = true;
+        if (other_1 <= 0.0) {
+            bs.dir = -(v_3);
+            bs.delta = true;
+            bs.pdf = 0.0;
+            bs.ok = true;
+            metal::float3 _e43 = bs.tput;
+            bs.tput = _e43 * _e20.tot;
+            BS _e46 = bs;
+            return _e46;
+        }
         mfn = n_18;
         if (m_44.rough > 0.02) {
-            metal::float3 _e33 = sampleGGXH(n_18, a_22, s_8, ldOn, ldDim, ldSample, ldPix);
-            mfn = _e33;
-            metal::float3 _e34 = mfn;
-            if (metal::dot(_e34, v_3) <= 0.0) {
+            metal::float3 _e51 = sampleGGXH(n_18, a_22, s_8, ldOn, ldDim, ldSample, ldPix);
+            mfn = _e51;
+            metal::float3 _e52 = mfn;
+            if (metal::dot(_e52, v_3) <= 0.0) {
                 mfn = n_18;
             }
         }
-        bool entering_1 = metal::dot(gn_2, v_3) > 0.0;
         ior = m_44.ior;
         if (m_44.dispersion > 0.0) {
-            float _e51 = u.dispMode;
-            if (_e51 > 0.5) {
-                float _e54 = rnd(s_8, ldOn, ldDim, ldSample, ldPix);
-                float lambda_3 = 380.0 + (_e54 * 400.0);
-                float _e61 = cauchyIorAtLambda(m_44.ior, m_44.dispersion, lambda_3);
-                ior = _e61;
-                metal::float3 _e62 = wavelengthToRGBMask(lambda_3);
-                disp = _e62;
+            float _e66 = u.dispMode;
+            if (_e66 > 0.5) {
+                float _e69 = rnd(s_8, ldOn, ldDim, ldSample, ldPix);
+                float lambda_3 = 380.0 + (_e69 * 400.0);
+                float _e76 = cauchyIorAtLambda(m_44.ior, m_44.dispersion, lambda_3);
+                ior = _e76;
+                metal::float3 _e77 = wavelengthToRGBMask(lambda_3);
+                disp = _e77;
             } else {
-                float _e63 = rnd(s_8, ldOn, ldDim, ldSample, ldPix);
-                int bin = metal::min(2, naga_f2i32(metal::floor(_e63 * 3.0)));
+                float _e78 = rnd(s_8, ldOn, ldDim, ldSample, ldPix);
+                int bin = metal::min(2, naga_f2i32(metal::floor(_e78 * 3.0)));
                 ior = m_44.ior + (((static_cast<float>(bin) - 1.0) * m_44.dispersion) * 0.1);
                 disp = (bin == 0) ? metal::float3(3.0, 0.0, 0.0) : ((bin == 1) ? metal::float3(0.0, 3.0, 0.0) : metal::float3(0.0, 0.0, 3.0));
             }
         }
-        float _e97 = ior;
-        float etaI_1 = entering_1 ? 1.0 : _e97;
-        float _e100 = ior;
-        float etaT_1 = entering_1 ? _e100 : 1.0;
-        metal::float3 _e103 = mfn;
-        metal::float3 _e105 = mfn;
-        nn = entering_1 ? _e105 : -(_e103);
-        metal::float3 _e108 = mfn;
-        float ci_1 = metal::abs(metal::dot(v_3, _e108));
-        float _e111 = fresnelDiel(ci_1, etaI_1, etaT_1);
-        float _e112 = rnd(s_8, ldOn, ldDim, ldSample, ldPix);
-        if (_e112 < _e111) {
-            metal::float3 _e116 = nn;
-            bs.dir = metal::reflect(-(v_3), _e116);
+        float _e112 = ior;
+        float etaI_1 = leaving ? _e112 : other_1;
+        float _e114 = ior;
+        float etaT_1 = leaving ? other_1 : _e114;
+        metal::float3 _e116 = mfn;
+        float ci_1 = metal::abs(metal::dot(v_3, _e116));
+        float _e119 = fresnelDiel(ci_1, etaI_1, etaT_1);
+        float _e120 = rnd(s_8, ldOn, ldDim, ldSample, ldPix);
+        if (_e120 < _e119) {
+            metal::float3 _e124 = mfn;
+            bs.dir = metal::reflect(-(v_3), _e124);
         } else {
             float eta = etaI_1 / etaT_1;
-            metal::float3 _e120 = nn;
-            metal::float3 r_9 = metal::refract(-(v_3), _e120, eta);
+            metal::float3 _e128 = mfn;
+            metal::float3 r_9 = metal::refract(-(v_3), _e128, eta);
             if (metal::dot(r_9, r_9) < 0.000000001) {
-                metal::float3 _e127 = nn;
-                bs.dir = metal::reflect(-(v_3), _e127);
+                metal::float3 _e135 = mfn;
+                bs.dir = metal::reflect(-(v_3), _e135);
             } else {
                 bs.dir = metal::normalize(r_9);
-                bs.crossed = true;
             }
         }
         bs.delta = true;
         bs.pdf = 0.0;
         bs.ok = true;
-        metal::float3 _e140 = bs.tput;
-        bs.tput = _e140 * _e19.tot;
-        metal::float3 _e144 = bs.tput;
-        metal::float3 _e145 = disp;
-        bs.tput = _e144 * _e145;
-        BS _e147 = bs;
-        return _e147;
+        metal::float3 _e146 = bs.tput;
+        bs.tput = _e146 * _e20.tot;
+        metal::float3 _e150 = bs.tput;
+        metal::float3 _e151 = disp;
+        bs.tput = _e150 * _e151;
+        BS _e153 = bs;
+        return _e153;
     }
-    if (_e20 < (_e19.wTrans + _e19.wDiff)) {
-        metal::float3 _e153 = cosHemi(n_18, s_8, ldOn, ldDim, ldSample, ldPix);
-        bs.dir = _e153;
-        metal::float3 _e155 = bs.dir;
-        FP _e156 = evalBSDF(m_44, n_18, v_3, _e155);
-        metal::float3 _e158 = bs.dir;
-        float nl_2 = metal::max(metal::dot(n_18, _e158), 0.0);
-        if (!((_e156.pdf <= 0.0))) {
-            local_113 = nl_2 <= 0.0;
+    if (_e21 < (_e20.wTrans + _e20.wDiff)) {
+        metal::float3 _e159 = cosHemi(n_18, s_8, ldOn, ldDim, ldSample, ldPix);
+        bs.dir = _e159;
+        metal::float3 _e161 = bs.dir;
+        FP _e162 = evalBSDF(m_44, n_18, v_3, _e161);
+        metal::float3 _e164 = bs.dir;
+        float nl_2 = metal::max(metal::dot(n_18, _e164), 0.0);
+        if (!((_e162.pdf <= 0.0))) {
+            local_123 = nl_2 <= 0.0;
         } else {
-            local_113 = true;
+            local_123 = true;
         }
-        bool _e171 = local_113;
-        if (_e171) {
-            BS _e172 = bs;
-            return _e172;
+        bool _e177 = local_123;
+        if (_e177) {
+            BS _e178 = bs;
+            return _e178;
         }
-        bs.tput = (_e156.f * nl_2) / metal::float3(_e156.pdf);
-        bs.pdf = _e156.pdf;
+        bs.tput = (_e162.f * nl_2) / metal::float3(_e162.pdf);
+        bs.pdf = _e162.pdf;
         bs.ok = true;
         bs.delta = false;
-        BS _e185 = bs;
-        return _e185;
+        BS _e191 = bs;
+        return _e191;
     }
-    bool useCoat = _e20 >= ((_e19.wTrans + _e19.wDiff) + _e19.wSpec);
+    bool useCoat = _e21 >= ((_e20.wTrans + _e20.wDiff) + _e20.wSpec);
     ar = useCoat ? metal::max(m_44.coatRough * m_44.coatRough, 0.001) : a_22;
     if (m_44.aniso > 0.0) {
-        local_114 = !(useCoat);
+        local_124 = !(useCoat);
     } else {
-        local_114 = false;
+        local_124 = false;
     }
-    bool useAniso = local_114;
+    bool useAniso = local_124;
     if (useAniso) {
-        metal::float3 _e208 = sampleGGXHAniso(m_44, n_18, a_22, s_8, ldOn, ldDim, ldSample, ldPix);
-        h_5 = _e208;
+        metal::float3 _e214 = sampleGGXHAniso(m_44, n_18, a_22, s_8, ldOn, ldDim, ldSample, ldPix);
+        h_5 = _e214;
     } else {
-        float _e209 = ar;
-        metal::float3 _e210 = sampleGGXH(n_18, _e209, s_8, ldOn, ldDim, ldSample, ldPix);
-        h_5 = _e210;
+        float _e215 = ar;
+        metal::float3 _e216 = sampleGGXH(n_18, _e215, s_8, ldOn, ldDim, ldSample, ldPix);
+        h_5 = _e216;
     }
-    metal::float3 _e213 = h_5;
-    bs.dir = metal::reflect(-(v_3), _e213);
-    metal::float3 _e216 = bs.dir;
-    if (metal::dot(n_18, _e216) <= 0.0) {
-        BS _e220 = bs;
-        return _e220;
+    metal::float3 _e219 = h_5;
+    bs.dir = metal::reflect(-(v_3), _e219);
+    metal::float3 _e222 = bs.dir;
+    if (metal::dot(n_18, _e222) <= 0.0) {
+        BS _e226 = bs;
+        return _e226;
     }
     bool sharp_1 = (useCoat ? m_44.coatRough : m_44.rough) < RT_DELTA_ROUGH;
-    metal::float3 _e227 = bs.dir;
-    FP _e228 = evalBSDF(m_44, n_18, v_3, _e227);
-    metal::float3 _e230 = bs.dir;
-    float nl_3 = metal::dot(n_18, _e230);
-    if (_e228.pdf <= 0.0) {
-        BS _e235 = bs;
-        return _e235;
+    metal::float3 _e233 = bs.dir;
+    FP _e234 = evalBSDF(m_44, n_18, v_3, _e233);
+    metal::float3 _e236 = bs.dir;
+    float nl_3 = metal::dot(n_18, _e236);
+    if (_e234.pdf <= 0.0) {
+        BS _e241 = bs;
+        return _e241;
     }
-    bs.tput = (_e228.f * nl_3) / metal::float3(_e228.pdf);
-    bs.pdf = _e228.pdf;
+    bs.tput = (_e234.f * nl_3) / metal::float3(_e234.pdf);
+    bs.pdf = _e234.pdf;
     bs.delta = sharp_1;
     bs.ok = true;
-    BS _e247 = bs;
-    return _e247;
+    BS _e253 = bs;
+    return _e253;
 }
 
 metal::float3 octDecode(
@@ -5278,22 +5284,22 @@ metal::float3 meshFiber(
     LeanNorms norms,
     constant _mslBufferSizes& _buffer_sizes
 ) {
-    bool local_115 = {};
-    bool local_116 = {};
+    bool local_125 = {};
+    bool local_126 = {};
     uint _e4 = u.groundPart;
     if (!((hh_4.mp == _e4))) {
-        local_115 = hh_4.triId == VOL_SHELL_TRI;
+        local_125 = hh_4.triId == VOL_SHELL_TRI;
     } else {
-        local_115 = true;
+        local_125 = true;
     }
-    bool _e13 = local_115;
+    bool _e13 = local_125;
     if (!(_e13)) {
         float _e25 = norms[(hh_4.triId * 3u) + 1u].w;
-        local_116 = _e25 < 0.5;
+        local_126 = _e25 < 0.5;
     } else {
-        local_116 = true;
+        local_126 = true;
     }
-    bool _e29 = local_116;
+    bool _e29 = local_126;
     if (_e29) {
         return metal::float3(0.0);
     }
@@ -5326,25 +5332,25 @@ Mat resolvePatterns(
     constant _mslBufferSizes& _buffer_sizes
 ) {
     Mat m_45 = {};
-    bool local_117 = {};
-    bool local_118 = {};
-    bool local_119 = {};
-    bool local_120 = {};
-    bool local_121 = {};
-    bool local_122 = {};
-    bool local_123 = {};
-    bool local_124 = {};
-    bool local_125 = {};
-    bool local_126 = {};
+    bool local_127 = {};
+    bool local_128 = {};
+    bool local_129 = {};
+    bool local_130 = {};
+    bool local_131 = {};
+    bool local_132 = {};
+    bool local_133 = {};
+    bool local_134 = {};
+    bool local_135 = {};
+    bool local_136 = {};
     m_45 = m0_;
     float _e7 = m_45.kind;
     if (_e7 > 0.5) {
         float _e13 = m_45.kind;
-        local_117 = _e13 < 1.5;
+        local_127 = _e13 < 1.5;
     } else {
-        local_117 = false;
+        local_127 = false;
     }
-    bool _e17 = local_117;
+    bool _e17 = local_127;
     if (_e17) {
         Mat _e18 = m_45;
         MarbleOut _e20 = marbleShade(_e18, hp_5, hh_5.n);
@@ -5354,11 +5360,11 @@ Mat resolvePatterns(
         float _e26 = m_45.kind;
         if (_e26 > 1.5) {
             float _e32 = m_45.kind;
-            local_118 = _e32 < 2.5;
+            local_128 = _e32 < 2.5;
         } else {
-            local_118 = false;
+            local_128 = false;
         }
-        bool _e36 = local_118;
+        bool _e36 = local_128;
         if (_e36) {
             if (primary_2) {
                 float _e42 = u.tanFov;
@@ -5381,18 +5387,18 @@ Mat resolvePatterns(
             float _e76 = m_45.structure;
             if (_e76 > 1.5) {
                 float _e82 = m_45.structure;
-                local_119 = _e82 < 2.5;
+                local_129 = _e82 < 2.5;
             } else {
-                local_119 = false;
+                local_129 = false;
             }
-            bool satin_1 = local_119;
+            bool satin_1 = local_129;
             float _e88 = m_45.weaveFade;
             if (!((_e88 < 0.99))) {
-                local_120 = satin_1;
+                local_130 = satin_1;
             } else {
-                local_120 = true;
+                local_130 = true;
             }
-            bool _e95 = local_120;
+            bool _e95 = local_130;
             if (_e95) {
                 Mat _e97 = m_45;
                 float _e100 = m_45.weaveFade;
@@ -5409,11 +5415,11 @@ Mat resolvePatterns(
             float _e120 = m_45.kind;
             if (_e120 > 2.5) {
                 float _e126 = m_45.kind;
-                local_121 = _e126 < 3.5;
+                local_131 = _e126 < 3.5;
             } else {
-                local_121 = false;
+                local_131 = false;
             }
-            bool _e130 = local_121;
+            bool _e130 = local_131;
             if (_e130) {
                 Mat _e131 = m_45;
                 metal::float3x3 _e132 = grainRot(_e131);
@@ -5429,11 +5435,11 @@ Mat resolvePatterns(
                 float _e145 = m_45.kind;
                 if (_e145 > 3.5) {
                     float _e151 = m_45.kind;
-                    local_122 = _e151 < 4.5;
+                    local_132 = _e151 < 4.5;
                 } else {
-                    local_122 = false;
+                    local_132 = false;
                 }
-                bool _e155 = local_122;
+                bool _e155 = local_132;
                 if (_e155) {
                     Mat _e156 = m_45;
                     metal::float3x3 _e157 = grainRot(_e156);
@@ -5449,11 +5455,11 @@ Mat resolvePatterns(
                     float _e170 = m_45.kind;
                     if (_e170 > 4.5) {
                         float _e176 = m_45.kind;
-                        local_123 = _e176 < 5.5;
+                        local_133 = _e176 < 5.5;
                     } else {
-                        local_123 = false;
+                        local_133 = false;
                     }
-                    bool _e180 = local_123;
+                    bool _e180 = local_133;
                     if (_e180) {
                         Mat _e181 = m_45;
                         MarbleOut _e183 = mottleShade(_e181, hp_5, hh_5.n);
@@ -5463,11 +5469,11 @@ Mat resolvePatterns(
                         float _e189 = m_45.kind;
                         if (_e189 > 6.5) {
                             float _e195 = m_45.kind;
-                            local_124 = _e195 < 7.5;
+                            local_134 = _e195 < 7.5;
                         } else {
-                            local_124 = false;
+                            local_134 = false;
                         }
-                        bool _e199 = local_124;
+                        bool _e199 = local_134;
                         if (_e199) {
                             Mat _e200 = m_45;
                             MarbleOut _e202 = printShade(_e200, hp_5, hh_5.n);
@@ -5482,18 +5488,18 @@ Mat resolvePatterns(
     float _e208 = m_45.kind;
     if (_e208 < 0.5) {
         float _e214 = m_45.structure;
-        local_125 = _e214 > 0.5;
+        local_135 = _e214 > 0.5;
     } else {
-        local_125 = false;
+        local_135 = false;
     }
-    bool _e218 = local_125;
+    bool _e218 = local_135;
     if (_e218) {
         float _e222 = m_45.structure;
-        local_126 = _e222 < 1.5;
+        local_136 = _e222 < 1.5;
     } else {
-        local_126 = false;
+        local_136 = false;
     }
-    bool _e226 = local_126;
+    bool _e226 = local_136;
     if (_e226) {
         metal::float3 _e227 = meshFiber(hh_5, u, tris, norms, _buffer_sizes);
         m_45.fiberT = _e227;
@@ -5595,10 +5601,10 @@ metal::float3 whiteFloorShare(
     metal::float3 vis = metal::float3(0.0);
     float tot = 0.0;
     uint k_4 = 0u;
-    bool local_127 = {};
+    bool local_137 = {};
     uint li_10 = 0u;
-    bool local_128 = {};
-    bool local_129 = {};
+    bool local_138 = {};
+    bool local_139 = {};
     uint2 loop_bound_24 = uint2(4294967295u);
     bool loop_init_20 = true;
     while(true) {
@@ -5618,11 +5624,11 @@ metal::float3 whiteFloorShare(
             EnvS _e12 = envSample(rng_2, u, envAux, envTex, envSamp, ldOn, ldDim, ldSample, ldPix, _buffer_sizes);
             float cw_1 = _e12.dir.y;
             if (cw_1 > 0.0) {
-                local_127 = _e12.pdf > 0.0;
+                local_137 = _e12.pdf > 0.0;
             } else {
-                local_127 = false;
+                local_137 = false;
             }
-            bool _e23 = local_127;
+            bool _e23 = local_137;
             if (_e23) {
                 float _e25 = rtLumT(_e12.rad);
                 float w_7 = ((0.25 * _e25) * cw_1) / _e12.pdf;
@@ -5665,17 +5671,17 @@ metal::float3 whiteFloorShare(
             LS _e84 = sampleLight(_e53, hp0_, rng_2, ldOn, ldDim, ldSample, ldPix);
             float cw_2 = _e84.dir[1];
             if (kl > 0.0) {
-                local_128 = _e84.pdf > 0.0;
+                local_138 = _e84.pdf > 0.0;
             } else {
-                local_128 = false;
+                local_138 = false;
             }
-            bool _e95 = local_128;
+            bool _e95 = local_138;
             if (_e95) {
-                local_129 = cw_2 > 0.0;
+                local_139 = cw_2 > 0.0;
             } else {
-                local_129 = false;
+                local_139 = false;
             }
-            bool _e101 = local_129;
+            bool _e101 = local_139;
             if (_e101) {
                 float _e105 = breakupFactor(_e53, hp0_);
                 float w_8 = ((kl * cw_2) / _e84.pdf) * _e105;
@@ -5750,6 +5756,13 @@ struct traceInput {
     bool inMed = false;
     metal::float3 medAbsorb = metal::float3(0.0);
     uint medPartId = 4294967295u;
+    float medIor = 1.0;
+    uint outPartId = 4294967295u;
+    metal::float3 outAbsorb = metal::float3(0.0);
+    float outIor = 1.0;
+    bool outScatter = false;
+    bool outField = false;
+    uint glassHits = 0u;
     bool wbFloor = false;
     metal::float3 wbL = metal::float3(0.0);
     type_26 lightAcc = {};
@@ -5797,6 +5810,9 @@ struct traceInput {
     bool local_23 = {};
     bool local_24 = {};
     bool local_25 = {};
+    bool local_26 = {};
+    bool local_27 = {};
+    bool local_28 = {};
     EnvS es = {};
     uint li = {};
     metal::float3 c = {};
@@ -5804,17 +5820,25 @@ struct traceInput {
     metal::float3 lblDn = {};
     metal::float3 n = {};
     metal::float3 gn = {};
-    bool local_26 = {};
-    bool local_27 = {};
-    bool local_28 = {};
     bool local_29 = {};
-    EnvS es_1 = {};
     bool local_30 = {};
-    uint li_1 = {};
     bool local_31 = {};
     bool local_32 = {};
+    EnvS es_1 = {};
     bool local_33 = {};
+    uint li_1 = {};
     bool local_34 = {};
+    bool local_35 = {};
+    bool local_36 = {};
+    float other = {};
+    bool local_37 = {};
+    bool local_38 = {};
+    bool local_39 = {};
+    bool local_40 = {};
+    bool local_41 = {};
+    bool local_42 = {};
+    bool local_43 = {};
+    bool local_44 = {};
     uint li2_ = 0u;
     metal::float3 lv = {};
     float _e4 = u.rowOff;
@@ -5884,60 +5908,60 @@ struct traceInput {
         metal::float3 _e167 = ro;
         rd = metal::normalize(focal - _e167);
     }
-    float _e225 = volInfo.dims.w;
-    if (_e225 >= 0.0) {
-        metal::float4 _e230 = volInfo.origin;
-        metal::float3 vlo = _e230.xyz;
-        metal::float4 _e234 = volInfo.dims;
-        float _e239 = volInfo.origin.w;
-        metal::float3 vhi = vlo + (_e234.xyz * _e239);
-        metal::float3 _e242 = ro;
-        if (metal::all(_e242 >= vlo)) {
-            metal::float3 _e247 = ro;
-            local_1 = metal::all(_e247 <= vhi);
+    float _e240 = volInfo.dims.w;
+    if (_e240 >= 0.0) {
+        metal::float4 _e245 = volInfo.origin;
+        metal::float3 vlo = _e245.xyz;
+        metal::float4 _e249 = volInfo.dims;
+        float _e254 = volInfo.origin.w;
+        metal::float3 vhi = vlo + (_e249.xyz * _e254);
+        metal::float3 _e257 = ro;
+        if (metal::all(_e257 >= vlo)) {
+            metal::float3 _e262 = ro;
+            local_1 = metal::all(_e262 <= vhi);
         } else {
             local_1 = false;
         }
-        bool _e251 = local_1;
-        volStart = _e251;
-        bool _e252 = volStart;
-        if (_e252) {
-            float _e257 = volInfo.dims.w;
-            uint _e260 = partMats[naga_f2u32(_e257)];
-            Mat _e263 = getMat(_e260 & 2147483647u, mats, _buffer_sizes);
-            bool _e264 = isMedium(_e263);
-            if (_e264) {
-                float _e270 = volInfo.dims.w;
-                bool _e272 = medHasField(_e263, naga_f2u32(_e270), volInfo);
-                local_2 = _e272;
+        bool _e266 = local_1;
+        volStart = _e266;
+        bool _e267 = volStart;
+        if (_e267) {
+            float _e272 = volInfo.dims.w;
+            uint _e275 = partMats[naga_f2u32(_e272)];
+            Mat _e278 = getMat(_e275 & 2147483647u, mats, _buffer_sizes);
+            bool _e279 = isMedium(_e278);
+            if (_e279) {
+                float _e285 = volInfo.dims.w;
+                bool _e287 = medHasField(_e278, naga_f2u32(_e285), volInfo);
+                local_2 = _e287;
             } else {
                 local_2 = false;
             }
-            bool _e274 = local_2;
-            if (_e274) {
+            bool _e289 = local_2;
+            if (_e289) {
                 inMed = true;
-                float _e279 = volInfo.dims.w;
-                medPartId = naga_f2u32(_e279);
-                uint _e281 = medPartId;
-                bool _e282 = medUsesTracking(_e263, _e281, volInfo);
-                medScatterOn = _e282;
+                float _e294 = volInfo.dims.w;
+                medPartId = naga_f2u32(_e294);
+                uint _e296 = medPartId;
+                bool _e297 = medUsesTracking(_e278, _e296, volInfo);
+                medScatterOn = _e297;
                 medField = true;
-                metal::float3 _e284 = medSigmaT(_e263);
-                bool _e287 = medScatterOn;
-                medAbsorb = _e287 ? metal::float3(0.0) : _e284;
-                bool _e289 = medScatterOn;
-                if (_e289) {
-                    metal::float3 _e290 = medAlbedo(_e263);
-                    medAlb = _e290;
-                    float _e291 = medPhaseG(_e263);
-                    medG = _e291;
-                    uint _e292 = medMaxScatter(_e263);
-                    medMaxSc = _e292;
-                    float _e293 = medSigmaScalar(_e263);
-                    medSigS = metal::max(_e293, 0.000001);
-                    float _e296 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
-                    float _e303 = medSigS;
-                    medRemain = -(metal::log(metal::max(1.0 - _e296, 0.000000001))) / _e303;
+                metal::float3 _e299 = medSigmaT(_e278);
+                bool _e302 = medScatterOn;
+                medAbsorb = _e302 ? metal::float3(0.0) : _e299;
+                bool _e304 = medScatterOn;
+                if (_e304) {
+                    metal::float3 _e305 = medAlbedo(_e278);
+                    medAlb = _e305;
+                    float _e306 = medPhaseG(_e278);
+                    medG = _e306;
+                    uint _e307 = medMaxScatter(_e278);
+                    medMaxSc = _e307;
+                    float _e308 = medSigmaScalar(_e278);
+                    medSigS = metal::max(_e308, 0.000001);
+                    float _e311 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
+                    float _e318 = medSigS;
+                    medRemain = -(metal::log(metal::max(1.0 - _e311, 0.000000001))) / _e318;
                 }
             }
         }
@@ -5948,86 +5972,86 @@ struct traceInput {
         if (metal::all(loop_bound_26 == uint2(0u))) { break; }
         loop_bound_26 -= uint2(loop_bound_26.y == 0u, 1u);
         if (!loop_init_22) {
-            uint _e1441 = b;
-            uint _e1442 = bStep;
-            b = _e1441 + _e1442;
+            uint _e1600 = b;
+            uint _e1601 = bStep;
+            b = _e1600 + _e1601;
         }
         loop_init_22 = false;
-        uint _e307 = b;
-        uint _e310 = u.bounces;
-        if (_e307 <= _e310) {
+        uint _e322 = b;
+        uint _e325 = u.bounces;
+        if (_e322 <= _e325) {
         } else {
             break;
         }
         {
             bStep = 1u;
-            uint _e314 = medIters;
-            medIters = _e314 + 1u;
-            uint _e316 = medIters;
-            if (_e316 > 512u) {
+            uint _e329 = medIters;
+            medIters = _e329 + 1u;
+            uint _e331 = medIters;
+            if (_e331 > 512u) {
                 break;
             }
-            metal::float3 _e319 = ro;
-            metal::float3 _e320 = rd;
-            bool _e321 = isPrimary;
-            Hit _e322 = intersect(_e319, _e320, _e321, u, scn, tris, norms, mats, partMats, volInfo, _buffer_sizes);
-            hh = _e322;
-            bool _e324 = isPrimary;
-            if (_e324) {
-                float _e328 = hh.t;
-                local_3 = _e328 > 0.0;
+            metal::float3 _e334 = ro;
+            metal::float3 _e335 = rd;
+            bool _e336 = isPrimary;
+            Hit _e337 = intersect(_e334, _e335, _e336, u, scn, tris, norms, mats, partMats, volInfo, _buffer_sizes);
+            hh = _e337;
+            bool _e339 = isPrimary;
+            if (_e339) {
+                float _e343 = hh.t;
+                local_3 = _e343 > 0.0;
             } else {
                 local_3 = false;
             }
-            bool _e332 = local_3;
-            if (_e332) {
-                uint _e336 = hh.triId;
-                local_4 = _e336 != VOL_SHELL_TRI;
+            bool _e347 = local_3;
+            if (_e347) {
+                uint _e351 = hh.triId;
+                local_4 = _e351 != VOL_SHELL_TRI;
             } else {
                 local_4 = false;
             }
-            bool _e340 = local_4;
-            if (_e340) {
-                uint _e342 = hh.mp;
-                firstId = _e342 + 1u;
+            bool _e355 = local_4;
+            if (_e355) {
+                uint _e357 = hh.mp;
+                firstId = _e357 + 1u;
             }
-            bool _e345 = isPrimary;
-            if (_e345) {
-                float _e349 = hh.t;
-                local_5 = _e349 > 0.0;
+            bool _e360 = isPrimary;
+            if (_e360) {
+                float _e364 = hh.t;
+                local_5 = _e364 > 0.0;
             } else {
                 local_5 = false;
             }
-            bool _e353 = local_5;
-            if (_e353) {
-                uint _e357 = hh.mp;
-                uint _e360 = u.groundPart;
-                local_6 = _e357 == _e360;
+            bool _e368 = local_5;
+            if (_e368) {
+                uint _e372 = hh.mp;
+                uint _e375 = u.groundPart;
+                local_6 = _e372 == _e375;
             } else {
                 local_6 = false;
             }
-            bool _e363 = local_6;
-            if (_e363) {
-                float _e369 = u.backdrop.x;
-                local_7 = _e369 > 0.5;
+            bool _e378 = local_6;
+            if (_e378) {
+                float _e384 = u.backdrop.x;
+                local_7 = _e384 > 0.5;
             } else {
                 local_7 = false;
             }
-            bool _e373 = local_7;
-            if (_e373) {
-                bool _e374 = inMed;
-                if (_e374) {
-                    metal::float3 _e375 = T;
-                    metal::float3 _e376 = medAbsorb;
-                    float _e379 = hh.t;
-                    T = _e375 * metal::exp(-(_e376) * _e379);
+            bool _e388 = local_7;
+            if (_e388) {
+                bool _e389 = inMed;
+                if (_e389) {
+                    metal::float3 _e390 = T;
+                    metal::float3 _e391 = medAbsorb;
+                    float _e394 = hh.t;
+                    T = _e390 * metal::exp(-(_e391) * _e394);
                 }
-                metal::float3 _e383 = T;
-                metal::float3 _e384 = ro;
-                metal::float3 _e385 = rd;
-                float _e387 = hh.t;
-                metal::float3 _e395 = whiteFloorShare((_e384 + (_e385 * _e387)) + metal::float3(0.0, 0.0002, 0.0), rng, u, scn, tris, norms, mats, envAux, envTex, envSamp, partMats, sdfTex, volInfo, ldOn, ldDim, ldSample, ldPix, _buffer_sizes);
-                wbL = _e383 * _e395;
+                metal::float3 _e398 = T;
+                metal::float3 _e399 = ro;
+                metal::float3 _e400 = rd;
+                float _e402 = hh.t;
+                metal::float3 _e410 = whiteFloorShare((_e399 + (_e400 * _e402)) + metal::float3(0.0, 0.0002, 0.0), rng, u, scn, tris, norms, mats, envAux, envTex, envSamp, partMats, sdfTex, volInfo, ldOn, ldDim, ldSample, ldPix, _buffer_sizes);
+                wbL = _e398 * _e410;
                 wbFloor = true;
                 break;
             }
@@ -6041,397 +6065,451 @@ struct traceInput {
             while(true) {
                 if (metal::all(loop_bound_27 == uint2(0u))) { break; }
                 loop_bound_27 -= uint2(loop_bound_27.y == 0u, 1u);
-                float _e409 = hh.t;
-                if (_e409 <= 0.0) {
+                float _e424 = hh.t;
+                if (_e424 <= 0.0) {
                     break;
                 }
                 if (wasPrimary) {
-                    uint _e414 = firstId;
-                    local_8 = _e414 == 0u;
+                    uint _e429 = firstId;
+                    local_8 = _e429 == 0u;
                 } else {
                     local_8 = false;
                 }
-                bool _e418 = local_8;
-                if (_e418) {
-                    uint _e422 = hh.triId;
-                    local_9 = _e422 != VOL_SHELL_TRI;
+                bool _e433 = local_8;
+                if (_e433) {
+                    uint _e437 = hh.triId;
+                    local_9 = _e437 != VOL_SHELL_TRI;
                 } else {
                     local_9 = false;
                 }
-                bool _e426 = local_9;
-                if (_e426) {
-                    uint _e428 = hh.mp;
-                    firstId = _e428 + 1u;
+                bool _e441 = local_9;
+                if (_e441) {
+                    uint _e443 = hh.mp;
+                    firstId = _e443 + 1u;
                 }
-                uint _e433 = hh.mp;
-                uint _e435 = partMats[_e433];
-                Mat _e438 = getMat(_e435 & 2147483647u, mats, _buffer_sizes);
-                bool _e439 = inMed;
-                if (_e439) {
-                    local_10 = _e438.isolate > 0.5;
+                uint _e448 = hh.mp;
+                uint _e450 = partMats[_e448];
+                Mat _e453 = getMat(_e450 & 2147483647u, mats, _buffer_sizes);
+                bool _e454 = inMed;
+                if (_e454) {
+                    local_10 = _e453.isolate > 0.5;
                 } else {
                     local_10 = false;
                 }
-                bool _e446 = local_10;
-                if (_e446) {
-                    uint _e450 = hh.mp;
-                    uint _e451 = medPartId;
-                    local_11 = _e450 != _e451;
+                bool _e461 = local_10;
+                if (_e461) {
+                    uint _e465 = hh.mp;
+                    uint _e466 = medPartId;
+                    local_11 = _e465 != _e466;
                 } else {
                     local_11 = false;
                 }
-                bool _e454 = local_11;
-                if (_e454) {
-                    uint _e456 = isolateSkips;
-                    isolateSkips = _e456 + 1u;
-                    uint _e458 = isolateSkips;
-                    if (_e458 > 8u) {
-                        break;
-                    }
-                    bool _e461 = inMed;
-                    if (_e461) {
-                        bool _e464 = medScatterOn;
-                        local_12 = _e464;
-                    } else {
-                        local_12 = false;
-                    }
-                    bool _e466 = local_12;
-                    if (_e466) {
-                        float _e469 = medRemain;
-                        float _e471 = hh.t;
-                        local_13 = _e469 < _e471;
-                    } else {
-                        local_13 = false;
-                    }
-                    bool _e474 = local_13;
-                    if (_e474) {
-                        float _e475 = medRemain;
-                        medHitT = _e475;
+                bool _e469 = local_11;
+                if (_e469) {
+                    uint _e471 = isolateSkips;
+                    isolateSkips = _e471 + 1u;
+                    uint _e473 = isolateSkips;
+                    if (_e473 > 8u) {
                         break;
                     }
                     bool _e476 = inMed;
                     if (_e476) {
-                        metal::float3 _e477 = T;
-                        metal::float3 _e478 = medAbsorb;
-                        float _e481 = hh.t;
-                        T = _e477 * metal::exp(-(_e478) * _e481);
-                        float _e485 = medRemain;
-                        float _e487 = hh.t;
-                        medRemain = _e485 - _e487;
+                        bool _e479 = medScatterOn;
+                        local_12 = _e479;
+                    } else {
+                        local_12 = false;
                     }
-                    metal::float3 _e489 = ro;
-                    metal::float3 _e490 = rd;
-                    float _e492 = hh.t;
-                    ro = _e489 + (_e490 * (_e492 + 0.0002));
-                    metal::float3 _e497 = ro;
-                    metal::float3 _e498 = rd;
-                    Hit _e499 = intersect(_e497, _e498, wasPrimary, u, scn, tris, norms, mats, partMats, volInfo, _buffer_sizes);
-                    hh = _e499;
+                    bool _e481 = local_12;
+                    if (_e481) {
+                        float _e484 = medRemain;
+                        float _e486 = hh.t;
+                        local_13 = _e484 < _e486;
+                    } else {
+                        local_13 = false;
+                    }
+                    bool _e489 = local_13;
+                    if (_e489) {
+                        float _e490 = medRemain;
+                        medHitT = _e490;
+                        break;
+                    }
+                    bool _e491 = inMed;
+                    if (_e491) {
+                        metal::float3 _e492 = T;
+                        metal::float3 _e493 = medAbsorb;
+                        float _e496 = hh.t;
+                        T = _e492 * metal::exp(-(_e493) * _e496);
+                        float _e500 = medRemain;
+                        float _e502 = hh.t;
+                        medRemain = _e500 - _e502;
+                    }
+                    metal::float3 _e504 = ro;
+                    metal::float3 _e505 = rd;
+                    float _e507 = hh.t;
+                    ro = _e504 + (_e505 * (_e507 + 0.0002));
+                    metal::float3 _e512 = ro;
+                    metal::float3 _e513 = rd;
+                    Hit _e514 = intersect(_e512, _e513, wasPrimary, u, scn, tris, norms, mats, partMats, volInfo, _buffer_sizes);
+                    hh = _e514;
                     continue;
                 }
-                bool _e500 = isMedium(_e438);
-                if (_e500) {
-                    uint _e502 = medDepth;
-                    medDepth = _e502 + 1u;
-                    uint _e504 = medDepth;
-                    if (_e504 > 64u) {
+                bool _e515 = isMedium(_e453);
+                if (_e515) {
+                    uint _e517 = medDepth;
+                    medDepth = _e517 + 1u;
+                    uint _e519 = medDepth;
+                    if (_e519 > 64u) {
                         hh.t = -1.0;
                         break;
                     }
-                    uint _e510 = hh.triId;
-                    if (_e510 != VOL_SHELL_TRI) {
-                        uint _e516 = hh.mp;
-                        bool _e517 = medHasField(_e438, _e516, volInfo);
-                        local_14 = _e517;
+                    uint _e525 = hh.triId;
+                    if (_e525 != VOL_SHELL_TRI) {
+                        uint _e531 = hh.mp;
+                        bool _e532 = medHasField(_e453, _e531, volInfo);
+                        local_14 = _e532;
                     } else {
                         local_14 = false;
                     }
                     bool passThrough_1 = local_14;
-                    bool _e520 = inMed;
-                    if (_e520) {
-                        bool _e523 = medScatterOn;
-                        local_15 = _e523;
+                    bool _e535 = inMed;
+                    if (_e535) {
+                        bool _e538 = medScatterOn;
+                        local_15 = _e538;
                     } else {
                         local_15 = false;
                     }
-                    bool _e525 = local_15;
-                    if (_e525) {
-                        float _e528 = medRemain;
-                        float _e530 = hh.t;
-                        local_16 = _e528 < _e530;
+                    bool _e540 = local_15;
+                    if (_e540) {
+                        float _e543 = medRemain;
+                        float _e545 = hh.t;
+                        local_16 = _e543 < _e545;
                     } else {
                         local_16 = false;
                     }
-                    bool _e533 = local_16;
-                    if (_e533) {
-                        float _e534 = medRemain;
-                        medHitT = _e534;
+                    bool _e548 = local_16;
+                    if (_e548) {
+                        float _e549 = medRemain;
+                        medHitT = _e549;
                         break;
                     }
-                    bool _e535 = inMed;
-                    if (_e535) {
-                        metal::float3 _e536 = T;
-                        metal::float3 _e537 = medAbsorb;
-                        float _e540 = hh.t;
-                        T = _e536 * metal::exp(-(_e537) * _e540);
-                        float _e544 = medRemain;
-                        float _e546 = hh.t;
-                        medRemain = _e544 - _e546;
+                    bool _e550 = inMed;
+                    if (_e550) {
+                        metal::float3 _e551 = T;
+                        metal::float3 _e552 = medAbsorb;
+                        float _e555 = hh.t;
+                        T = _e551 * metal::exp(-(_e552) * _e555);
+                        float _e559 = medRemain;
+                        float _e561 = hh.t;
+                        medRemain = _e559 - _e561;
                     }
                     if (!(passThrough_1)) {
-                        bool _e549 = inMed;
-                        inMed = !(_e549);
-                        uint _e553 = hh.mp;
-                        bool _e554 = inMed;
-                        medPartId = _e554 ? _e553 : 4294967295u;
-                        bool _e556 = inMed;
-                        if (_e556) {
-                            uint _e558 = hh.mp;
-                            bool _e559 = medUsesTracking(_e438, _e558, volInfo);
-                            medScatterOn = _e559;
-                            uint _e561 = hh.mp;
-                            bool _e562 = medHasField(_e438, _e561, volInfo);
-                            medField = _e562;
-                            metal::float3 _e563 = medSigmaT(_e438);
-                            bool _e566 = medScatterOn;
-                            medAbsorb = _e566 ? metal::float3(0.0) : _e563;
-                            bool _e568 = medScatterOn;
-                            if (_e568) {
-                                metal::float3 _e569 = medAlbedo(_e438);
-                                medAlb = _e569;
-                                float _e570 = medPhaseG(_e438);
-                                medG = _e570;
-                                uint _e571 = medMaxScatter(_e438);
-                                medMaxSc = _e571;
-                                float _e572 = medSigmaScalar(_e438);
-                                medSigS = metal::max(_e572, 0.000001);
-                                float _e575 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
-                                float _e582 = medSigS;
-                                medRemain = -(metal::log(metal::max(1.0 - _e575, 0.000000001))) / _e582;
-                            }
+                        uint _e564 = outPartId;
+                        uint _e566 = hh.mp;
+                        bool isOuter = _e564 == _e566;
+                        if (isOuter) {
+                            outPartId = 4294967295u;
                         } else {
-                            medScatterOn = false;
-                            medAbsorb = metal::float3(0.0);
+                            bool _e569 = inMed;
+                            if (_e569) {
+                                uint _e572 = medPartId;
+                                uint _e574 = hh.mp;
+                                local_17 = _e572 == _e574;
+                            } else {
+                                local_17 = false;
+                            }
+                            bool _e577 = local_17;
+                            if (!(_e577)) {
+                                bool _e579 = inMed;
+                                if (_e579) {
+                                    uint _e580 = medPartId;
+                                    outPartId = _e580;
+                                    metal::float3 _e581 = medAbsorb;
+                                    outAbsorb = _e581;
+                                    float _e582 = medIor;
+                                    outIor = _e582;
+                                    bool _e583 = medScatterOn;
+                                    outScatter = _e583;
+                                    bool _e584 = medField;
+                                    outField = _e584;
+                                }
+                                inMed = true;
+                                uint _e587 = hh.mp;
+                                medPartId = _e587;
+                                medIor = 1.0;
+                                uint _e590 = hh.mp;
+                                bool _e591 = medUsesTracking(_e453, _e590, volInfo);
+                                medScatterOn = _e591;
+                                uint _e593 = hh.mp;
+                                bool _e594 = medHasField(_e453, _e593, volInfo);
+                                medField = _e594;
+                                metal::float3 _e595 = medSigmaT(_e453);
+                                bool _e598 = medScatterOn;
+                                medAbsorb = _e598 ? metal::float3(0.0) : _e595;
+                                bool _e600 = medScatterOn;
+                                if (_e600) {
+                                    metal::float3 _e601 = medAlbedo(_e453);
+                                    medAlb = _e601;
+                                    float _e602 = medPhaseG(_e453);
+                                    medG = _e602;
+                                    uint _e603 = medMaxScatter(_e453);
+                                    medMaxSc = _e603;
+                                    float _e604 = medSigmaScalar(_e453);
+                                    medSigS = metal::max(_e604, 0.000001);
+                                    float _e607 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
+                                    float _e614 = medSigS;
+                                    medRemain = -(metal::log(metal::max(1.0 - _e607, 0.000000001))) / _e614;
+                                }
+                            } else {
+                                uint _e616 = outPartId;
+                                inMed = _e616 != 4294967295u;
+                                uint _e619 = outPartId;
+                                medPartId = _e619;
+                                outPartId = 4294967295u;
+                                bool _e621 = inMed;
+                                if (_e621) {
+                                    bool _e624 = outScatter;
+                                    local_18 = _e624;
+                                } else {
+                                    local_18 = false;
+                                }
+                                bool _e626 = local_18;
+                                medScatterOn = _e626;
+                                bool _e627 = inMed;
+                                if (_e627) {
+                                    bool _e630 = outField;
+                                    local_19 = _e630;
+                                } else {
+                                    local_19 = false;
+                                }
+                                bool _e632 = local_19;
+                                medField = _e632;
+                                metal::float3 _e635 = outAbsorb;
+                                bool _e636 = inMed;
+                                medAbsorb = _e636 ? _e635 : metal::float3(0.0);
+                                float _e638 = outIor;
+                                bool _e639 = inMed;
+                                medIor = _e639 ? _e638 : 1.0;
+                            }
                         }
                     }
-                    metal::float3 _e587 = ro;
-                    metal::float3 _e588 = rd;
-                    float _e590 = hh.t;
-                    ro = _e587 + (_e588 * (_e590 + 0.0002));
-                    metal::float3 _e595 = ro;
-                    metal::float3 _e596 = rd;
-                    Hit _e597 = intersect(_e595, _e596, wasPrimary, u, scn, tris, norms, mats, partMats, volInfo, _buffer_sizes);
-                    hh = _e597;
+                    metal::float3 _e642 = ro;
+                    metal::float3 _e643 = rd;
+                    float _e645 = hh.t;
+                    ro = _e642 + (_e643 * (_e645 + 0.0002));
+                    metal::float3 _e650 = ro;
+                    metal::float3 _e651 = rd;
+                    Hit _e652 = intersect(_e650, _e651, wasPrimary, u, scn, tris, norms, mats, partMats, volInfo, _buffer_sizes);
+                    hh = _e652;
                     continue;
                 }
-                if (_e438.phantom < 0.5) {
+                if (_e453.phantom < 0.5) {
                     break;
                 }
-                metal::float3 _e602 = hh.n;
-                metal::float3 _e605 = hh.n;
-                metal::float3 _e607 = hh.gn;
-                metal::float3 _e608 = rd;
-                metal::float3 pn_1 = (metal::dot(_e607, _e608) <= 0.0) ? _e605 : -(_e602);
-                metal::float3 _e613 = rd;
-                float pf = metal::abs(metal::dot(pn_1, -(_e613)));
-                float pop = metal::mix(_e438.frontOp, _e438.edgeOp, metal::pow(1.0 - pf, _e438.falloff));
-                float _e624 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
-                if (_e624 >= pop) {
-                    uint _e627 = phantomDepth;
-                    phantomDepth = _e627 + 1u;
-                    uint _e629 = phantomDepth;
-                    if (_e629 > 16u) {
+                metal::float3 _e657 = hh.n;
+                metal::float3 _e660 = hh.n;
+                metal::float3 _e662 = hh.gn;
+                metal::float3 _e663 = rd;
+                metal::float3 pn_1 = (metal::dot(_e662, _e663) <= 0.0) ? _e660 : -(_e657);
+                metal::float3 _e668 = rd;
+                float pf = metal::abs(metal::dot(pn_1, -(_e668)));
+                float pop = metal::mix(_e453.frontOp, _e453.edgeOp, metal::pow(1.0 - pf, _e453.falloff));
+                float _e679 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
+                if (_e679 >= pop) {
+                    uint _e682 = phantomDepth;
+                    phantomDepth = _e682 + 1u;
+                    uint _e684 = phantomDepth;
+                    if (_e684 > 16u) {
                         hh.t = -1.0;
                         break;
                     }
-                    bool _e634 = inMed;
-                    if (_e634) {
-                        bool _e637 = medScatterOn;
-                        local_17 = _e637;
+                    bool _e689 = inMed;
+                    if (_e689) {
+                        bool _e692 = medScatterOn;
+                        local_20 = _e692;
                     } else {
-                        local_17 = false;
+                        local_20 = false;
                     }
-                    bool _e639 = local_17;
-                    if (_e639) {
-                        float _e642 = medRemain;
-                        float _e644 = hh.t;
-                        local_18 = _e642 < _e644;
+                    bool _e694 = local_20;
+                    if (_e694) {
+                        float _e697 = medRemain;
+                        float _e699 = hh.t;
+                        local_21 = _e697 < _e699;
                     } else {
-                        local_18 = false;
+                        local_21 = false;
                     }
-                    bool _e647 = local_18;
-                    if (_e647) {
-                        float _e648 = medRemain;
-                        medHitT = _e648;
+                    bool _e702 = local_21;
+                    if (_e702) {
+                        float _e703 = medRemain;
+                        medHitT = _e703;
                         break;
                     }
-                    bool _e649 = inMed;
-                    if (_e649) {
-                        metal::float3 _e650 = T;
-                        metal::float3 _e651 = medAbsorb;
-                        float _e654 = hh.t;
-                        T = _e650 * metal::exp(-(_e651) * _e654);
-                        float _e658 = medRemain;
-                        float _e660 = hh.t;
-                        medRemain = _e658 - _e660;
+                    bool _e704 = inMed;
+                    if (_e704) {
+                        metal::float3 _e705 = T;
+                        metal::float3 _e706 = medAbsorb;
+                        float _e709 = hh.t;
+                        T = _e705 * metal::exp(-(_e706) * _e709);
+                        float _e713 = medRemain;
+                        float _e715 = hh.t;
+                        medRemain = _e713 - _e715;
                     }
-                    metal::float3 _e662 = ro;
-                    metal::float3 _e663 = rd;
-                    float _e665 = hh.t;
-                    ro = _e662 + (_e663 * (_e665 + 0.0002));
-                    metal::float3 _e670 = ro;
-                    metal::float3 _e671 = rd;
-                    Hit _e672 = intersect(_e670, _e671, wasPrimary, u, scn, tris, norms, mats, partMats, volInfo, _buffer_sizes);
-                    hh = _e672;
+                    metal::float3 _e717 = ro;
+                    metal::float3 _e718 = rd;
+                    float _e720 = hh.t;
+                    ro = _e717 + (_e718 * (_e720 + 0.0002));
+                    metal::float3 _e725 = ro;
+                    metal::float3 _e726 = rd;
+                    Hit _e727 = intersect(_e725, _e726, wasPrimary, u, scn, tris, norms, mats, partMats, volInfo, _buffer_sizes);
+                    hh = _e727;
                     continue;
                 }
                 break;
             }
-            float _e673 = medHitT;
-            if (_e673 < 0.0) {
-                bool _e678 = inMed;
-                local_19 = _e678;
-            } else {
-                local_19 = false;
-            }
-            bool _e680 = local_19;
-            if (_e680) {
-                bool _e683 = medScatterOn;
-                local_20 = _e683;
-            } else {
-                local_20 = false;
-            }
-            bool _e685 = local_20;
-            if (_e685) {
-                float _e687 = hh.t;
-                float _e689 = hh.t;
-                float legT = (_e689 <= 0.0) ? 1000000000000000000000000000000.0 : _e687;
-                float _e694 = medRemain;
-                if (_e694 < legT) {
-                    float _e696 = medRemain;
-                    medHitT = _e696;
-                } else {
-                    float _e697 = medRemain;
-                    medRemain = _e697 - legT;
-                }
-            }
-            if (wasPrimary) {
-                float _e701 = medHitT;
-                local_21 = _e701 < 0.0;
-            } else {
-                local_21 = false;
-            }
-            bool _e705 = local_21;
-            if (_e705) {
-                float _e709 = hh.t;
-                local_22 = _e709 > 0.0;
+            float _e728 = medHitT;
+            if (_e728 < 0.0) {
+                bool _e733 = inMed;
+                local_22 = _e733;
             } else {
                 local_22 = false;
             }
-            bool _e713 = local_22;
-            if (_e713) {
-                uint _e717 = hh.mp;
-                uint _e720 = u.groundPart;
-                local_23 = _e717 == _e720;
+            bool _e735 = local_22;
+            if (_e735) {
+                bool _e738 = medScatterOn;
+                local_23 = _e738;
             } else {
                 local_23 = false;
             }
-            bool _e723 = local_23;
-            if (_e723) {
-                float _e729 = u.backdrop.x;
-                local_24 = _e729 > 0.5;
+            bool _e740 = local_23;
+            if (_e740) {
+                float _e742 = hh.t;
+                float _e744 = hh.t;
+                float legT = (_e744 <= 0.0) ? 1000000000000000000000000000000.0 : _e742;
+                float _e749 = medRemain;
+                if (_e749 < legT) {
+                    float _e751 = medRemain;
+                    medHitT = _e751;
+                } else {
+                    float _e752 = medRemain;
+                    medRemain = _e752 - legT;
+                }
+            }
+            if (wasPrimary) {
+                float _e756 = medHitT;
+                local_24 = _e756 < 0.0;
             } else {
                 local_24 = false;
             }
-            bool _e733 = local_24;
-            if (_e733) {
-                bool _e734 = inMed;
-                if (_e734) {
-                    metal::float3 _e735 = T;
-                    metal::float3 _e736 = medAbsorb;
-                    float _e739 = hh.t;
-                    T = _e735 * metal::exp(-(_e736) * _e739);
+            bool _e760 = local_24;
+            if (_e760) {
+                float _e764 = hh.t;
+                local_25 = _e764 > 0.0;
+            } else {
+                local_25 = false;
+            }
+            bool _e768 = local_25;
+            if (_e768) {
+                uint _e772 = hh.mp;
+                uint _e775 = u.groundPart;
+                local_26 = _e772 == _e775;
+            } else {
+                local_26 = false;
+            }
+            bool _e778 = local_26;
+            if (_e778) {
+                float _e784 = u.backdrop.x;
+                local_27 = _e784 > 0.5;
+            } else {
+                local_27 = false;
+            }
+            bool _e788 = local_27;
+            if (_e788) {
+                bool _e789 = inMed;
+                if (_e789) {
+                    metal::float3 _e790 = T;
+                    metal::float3 _e791 = medAbsorb;
+                    float _e794 = hh.t;
+                    T = _e790 * metal::exp(-(_e791) * _e794);
                 }
-                metal::float3 _e743 = T;
-                metal::float3 _e744 = ro;
-                metal::float3 _e745 = rd;
-                float _e747 = hh.t;
-                metal::float3 _e755 = whiteFloorShare((_e744 + (_e745 * _e747)) + metal::float3(0.0, 0.0002, 0.0), rng, u, scn, tris, norms, mats, envAux, envTex, envSamp, partMats, sdfTex, volInfo, ldOn, ldDim, ldSample, ldPix, _buffer_sizes);
-                wbL = _e743 * _e755;
+                metal::float3 _e798 = T;
+                metal::float3 _e799 = ro;
+                metal::float3 _e800 = rd;
+                float _e802 = hh.t;
+                metal::float3 _e810 = whiteFloorShare((_e799 + (_e800 * _e802)) + metal::float3(0.0, 0.0002, 0.0), rng, u, scn, tris, norms, mats, envAux, envTex, envSamp, partMats, sdfTex, volInfo, ldOn, ldDim, ldSample, ldPix, _buffer_sizes);
+                wbL = _e798 * _e810;
                 wbFloor = true;
                 break;
             }
-            float _e758 = medHitT;
-            if (_e758 >= 0.0) {
-                metal::float3 _e761 = ro;
-                metal::float3 _e762 = rd;
-                float _e763 = medHitT;
-                metal::float3 sp_4 = _e761 + (_e762 * _e763);
-                bool _e766 = medField;
-                if (_e766) {
-                    float _e767 = medFieldDensity(sp_4, sdfTex, volInfo);
-                    float _e768 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
-                    if (_e768 >= _e767) {
+            float _e813 = medHitT;
+            if (_e813 >= 0.0) {
+                metal::float3 _e816 = ro;
+                metal::float3 _e817 = rd;
+                float _e818 = medHitT;
+                metal::float3 sp_4 = _e816 + (_e817 * _e818);
+                bool _e821 = medField;
+                if (_e821) {
+                    float _e822 = medFieldDensity(sp_4, sdfTex, volInfo);
+                    float _e823 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
+                    if (_e823 >= _e822) {
                         ro = sp_4;
-                        float _e770 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
-                        float _e777 = medSigS;
-                        medRemain = -(metal::log(metal::max(1.0 - _e770, 0.000000001))) / _e777;
+                        float _e825 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
+                        float _e832 = medSigS;
+                        medRemain = -(metal::log(metal::max(1.0 - _e825, 0.000000001))) / _e832;
                         bStep = 0u;
                         isPrimary = wasPrimary;
                         continue;
                     }
                 }
-                uint _e781 = scatterEvents;
-                scatterEvents = _e781 + 1u;
-                uint _e783 = scatterEvents;
-                uint _e784 = medMaxSc;
-                if (_e783 > _e784) {
+                uint _e836 = scatterEvents;
+                scatterEvents = _e836 + 1u;
+                uint _e838 = scatterEvents;
+                uint _e839 = medMaxSc;
+                if (_e838 > _e839) {
                     break;
                 }
-                float _e787 = medAlb.x;
-                float _e789 = medAlb.y;
-                float _e791 = medAlb.z;
-                float pSurv = metal::clamp(metal::max(_e787, metal::max(_e789, _e791)), 0.0, 1.0);
+                float _e842 = medAlb.x;
+                float _e844 = medAlb.y;
+                float _e846 = medAlb.z;
+                float pSurv = metal::clamp(metal::max(_e842, metal::max(_e844, _e846)), 0.0, 1.0);
                 if (!((pSurv <= 0.0))) {
-                    float _e802 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
-                    local_25 = _e802 >= pSurv;
+                    float _e857 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
+                    local_28 = _e857 >= pSurv;
                 } else {
-                    local_25 = true;
+                    local_28 = true;
                 }
-                bool _e805 = local_25;
-                if (_e805) {
+                bool _e860 = local_28;
+                if (_e860) {
                     break;
                 }
-                metal::float3 _e806 = T;
-                metal::float3 _e807 = medAlb;
-                T = _e806 * (_e807 / metal::float3(pSurv));
-                float _e811 = medSigS;
-                metal::float3 medSig = metal::float3(_e811);
+                metal::float3 _e861 = T;
+                metal::float3 _e862 = medAlb;
+                T = _e861 * (_e862 / metal::float3(pSurv));
+                float _e866 = medSigS;
+                metal::float3 medSig = metal::float3(_e866);
                 {
-                    EnvS _e813 = envSample(rng, u, envAux, envTex, envSamp, ldOn, ldDim, ldSample, ldPix, _buffer_sizes);
-                    es = _e813;
-                    float _e816 = es.pdf;
-                    if (_e816 > 0.0) {
-                        metal::float3 _e820 = es.dir;
-                        bool _e822 = medField;
-                        metal::float3 _e823 = transmittance(sp_4, _e820, true, medSig, _e822, u, scn, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
-                        if (metal::any(_e823 > metal::float3(0.0))) {
-                            float _e828 = medG;
-                            metal::float3 _e829 = rd;
-                            metal::float3 _e831 = es.dir;
-                            float _e833 = hgPhase(_e828, metal::dot(_e829, _e831));
-                            float _e835 = es.pdf;
-                            float _e837 = es.pdf;
-                            float w_9 = _e835 / (_e837 + _e833);
-                            metal::float3 _e840 = L;
-                            metal::float3 _e841 = T;
-                            metal::float3 _e845 = es.rad;
-                            float _e848 = es.pdf;
-                            L = _e840 + ((((_e841 * _e823) * _e833) * _e845) * (w_9 / _e848));
+                    EnvS _e868 = envSample(rng, u, envAux, envTex, envSamp, ldOn, ldDim, ldSample, ldPix, _buffer_sizes);
+                    es = _e868;
+                    float _e871 = es.pdf;
+                    if (_e871 > 0.0) {
+                        metal::float3 _e875 = es.dir;
+                        bool _e877 = medField;
+                        metal::float3 _e878 = transmittance(sp_4, _e875, true, medSig, _e877, u, scn, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
+                        if (metal::any(_e878 > metal::float3(0.0))) {
+                            float _e883 = medG;
+                            metal::float3 _e884 = rd;
+                            metal::float3 _e886 = es.dir;
+                            float _e888 = hgPhase(_e883, metal::dot(_e884, _e886));
+                            float _e890 = es.pdf;
+                            float _e892 = es.pdf;
+                            float w_9 = _e890 / (_e892 + _e888);
+                            metal::float3 _e895 = L;
+                            metal::float3 _e896 = T;
+                            metal::float3 _e900 = es.rad;
+                            float _e903 = es.pdf;
+                            L = _e895 + ((((_e896 * _e878) * _e888) * _e900) * (w_9 / _e903));
                         }
                     }
-                    float _e854 = u.numLights;
-                    uint nL_1 = metal::min(naga_f2u32(_e854), 16u);
+                    float _e909 = u.numLights;
+                    uint nL_1 = metal::min(naga_f2u32(_e909), 16u);
                     li = 0u;
                     uint2 loop_bound_28 = uint2(4294967295u);
                     bool loop_init_23 = true;
@@ -6439,265 +6517,265 @@ struct traceInput {
                         if (metal::all(loop_bound_28 == uint2(0u))) { break; }
                         loop_bound_28 -= uint2(loop_bound_28.y == 0u, 1u);
                         if (!loop_init_23) {
-                            uint _e901 = li;
-                            li = _e901 + 1u;
+                            uint _e956 = li;
+                            li = _e956 + 1u;
                         }
                         loop_init_23 = false;
-                        uint _e860 = li;
-                        if (_e860 < nL_1) {
+                        uint _e915 = li;
+                        if (_e915 < nL_1) {
                         } else {
                             break;
                         }
                         {
-                            uint _e862 = li;
-                            Light _e863 = getLight(_e862, u);
-                            LS _e864 = sampleLight(_e863, sp_4, rng, ldOn, ldDim, ldSample, ldPix);
-                            if (_e864.pdf > 0.0) {
-                                float _e869 = lightShadowT(_e863, sp_4, _e864);
-                                bool _e871 = medField;
-                                metal::float3 _e872 = transmittanceFrom(sp_4, _e864.dir, _e869, true, medSig, _e871, u, scn, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
-                                if (metal::any(_e872 > metal::float3(0.0))) {
-                                    float _e877 = medG;
-                                    metal::float3 _e878 = rd;
-                                    float _e881 = hgPhase(_e877, metal::dot(_e878, _e864.dir));
-                                    float _e883 = emitNeeWeight(_e864.pdf, _e881, u);
-                                    bool _e884 = lightIsEmitter(_e863);
-                                    float wmv = _e884 ? _e883 : 1.0;
-                                    uint _e887 = li;
-                                    metal::float3 _e889 = lightAcc.inner[_e887];
-                                    metal::float3 _e890 = T;
-                                    float _e896 = breakupFactor(_e863, sp_4);
-                                    lightAcc.inner[_e887] = _e889 + (((((_e890 * _e872) * _e881) / metal::float3(_e864.pdf)) * _e896) * wmv);
+                            uint _e917 = li;
+                            Light _e918 = getLight(_e917, u);
+                            LS _e919 = sampleLight(_e918, sp_4, rng, ldOn, ldDim, ldSample, ldPix);
+                            if (_e919.pdf > 0.0) {
+                                float _e924 = lightShadowT(_e918, sp_4, _e919);
+                                bool _e926 = medField;
+                                metal::float3 _e927 = transmittanceFrom(sp_4, _e919.dir, _e924, true, medSig, _e926, u, scn, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
+                                if (metal::any(_e927 > metal::float3(0.0))) {
+                                    float _e932 = medG;
+                                    metal::float3 _e933 = rd;
+                                    float _e936 = hgPhase(_e932, metal::dot(_e933, _e919.dir));
+                                    float _e938 = emitNeeWeight(_e919.pdf, _e936, u);
+                                    bool _e939 = lightIsEmitter(_e918);
+                                    float wmv = _e939 ? _e938 : 1.0;
+                                    uint _e942 = li;
+                                    metal::float3 _e944 = lightAcc.inner[_e942];
+                                    metal::float3 _e945 = T;
+                                    float _e951 = breakupFactor(_e918, sp_4);
+                                    lightAcc.inner[_e942] = _e944 + (((((_e945 * _e927) * _e936) / metal::float3(_e919.pdf)) * _e951) * wmv);
                                 }
                             }
                         }
                     }
                 }
-                float _e903 = medG;
-                metal::float3 _e904 = rd;
-                metal::float3 _e905 = hgSample(_e903, _e904, rng, ldOn, ldDim, ldSample, ldPix);
-                float _e906 = medG;
-                metal::float3 _e907 = rd;
-                float _e909 = hgPhase(_e906, metal::dot(_e907, _e905));
-                lastPdf = _e909;
+                float _e958 = medG;
+                metal::float3 _e959 = rd;
+                metal::float3 _e960 = hgSample(_e958, _e959, rng, ldOn, ldDim, ldSample, ldPix);
+                float _e961 = medG;
+                metal::float3 _e962 = rd;
+                float _e964 = hgPhase(_e961, metal::dot(_e962, _e960));
+                lastPdf = _e964;
                 lastDelta = false;
                 lastNee = true;
                 ro = sp_4;
-                rd = _e905;
-                float _e912 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
-                float _e919 = medSigS;
-                medRemain = -(metal::log(metal::max(1.0 - _e912, 0.000000001))) / _e919;
+                rd = _e960;
+                float _e967 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
+                float _e974 = medSigS;
+                medRemain = -(metal::log(metal::max(1.0 - _e967, 0.000000001))) / _e974;
                 bStep = 0u;
                 continue;
             }
-            float _e923 = hh.t;
-            if (_e923 <= 0.0) {
+            float _e978 = hh.t;
+            if (_e978 <= 0.0) {
                 if (wasPrimary) {
-                    metal::float3 _e926 = L;
-                    metal::float3 _e927 = T;
-                    metal::float3 _e930 = u.bgColor;
-                    L = _e926 + (_e927 * _e930);
+                    metal::float3 _e981 = L;
+                    metal::float3 _e982 = T;
+                    metal::float3 _e985 = u.bgColor;
+                    L = _e981 + (_e982 * _e985);
                     break;
                 }
-                metal::float3 _e933 = rd;
-                metal::float3 _e934 = envEval(_e933, u, envTex, envSamp);
-                c = _e934;
-                bool _e936 = lastDelta;
-                if (!(_e936)) {
-                    metal::float3 _e938 = c;
-                    float _e939 = lastPdf;
-                    float _e940 = lastPdf;
-                    metal::float3 _e941 = rd;
-                    float _e942 = envPdfDir(_e941, u, envAux, _buffer_sizes);
-                    c = _e938 * (_e939 / (_e940 + _e942));
+                metal::float3 _e988 = rd;
+                metal::float3 _e989 = envEval(_e988, u, envTex, envSamp);
+                c = _e989;
+                bool _e991 = lastDelta;
+                if (!(_e991)) {
+                    metal::float3 _e993 = c;
+                    float _e994 = lastPdf;
+                    float _e995 = lastPdf;
+                    metal::float3 _e996 = rd;
+                    float _e997 = envPdfDir(_e996, u, envAux, _buffer_sizes);
+                    c = _e993 * (_e994 / (_e995 + _e997));
                 }
-                metal::float3 _e946 = L;
-                metal::float3 _e947 = T;
-                metal::float3 _e948 = c;
-                L = _e946 + (_e947 * _e948);
+                metal::float3 _e1001 = L;
+                metal::float3 _e1002 = T;
+                metal::float3 _e1003 = c;
+                L = _e1001 + (_e1002 * _e1003);
                 break;
             }
-            metal::float3 _e951 = ro;
-            metal::float3 _e952 = rd;
-            float _e954 = hh.t;
-            metal::float3 hp_7 = _e951 + (_e952 * _e954);
-            bool _e957 = inMed;
-            if (_e957) {
-                metal::float3 _e958 = T;
-                metal::float3 _e959 = medAbsorb;
-                float _e962 = hh.t;
-                T = _e958 * metal::exp(-(_e959) * _e962);
+            metal::float3 _e1006 = ro;
+            metal::float3 _e1007 = rd;
+            float _e1009 = hh.t;
+            metal::float3 hp_7 = _e1006 + (_e1007 * _e1009);
+            bool _e1012 = inMed;
+            if (_e1012) {
+                metal::float3 _e1013 = T;
+                metal::float3 _e1014 = medAbsorb;
+                float _e1017 = hh.t;
+                T = _e1013 * metal::exp(-(_e1014) * _e1017);
             }
-            uint _e968 = hh.mp;
-            uint _e970 = partMats[_e968];
-            Mat _e973 = getMat(_e970 & 2147483647u, mats, _buffer_sizes);
-            Hit _e974 = hh;
-            metal::float3 _e975 = rd;
-            Mat _e976 = resolvePatterns(_e973, _e974, hp_7, _e975, wasPrimary, u, tris, norms, matTex, matData, matSamp, _buffer_sizes);
-            m = _e976;
+            uint _e1023 = hh.mp;
+            uint _e1025 = partMats[_e1023];
+            Mat _e1028 = getMat(_e1025 & 2147483647u, mats, _buffer_sizes);
+            Hit _e1029 = hh;
+            metal::float3 _e1030 = rd;
+            Mat _e1031 = resolvePatterns(_e1028, _e1029, hp_7, _e1030, wasPrimary, u, tris, norms, matTex, matData, matSamp, _buffer_sizes);
+            m = _e1031;
             metal::float3 emisMat = m.emis;
             lblDn = metal::float3(0.0);
-            float _e986 = decal.hdr.x;
-            if (_e986 > 0.5) {
-                Hit _e989 = hh;
-                metal::float3 _e990 = applyLabels(m, _e989, hp_7, u, tris, norms, decalTex, decalSamp, decal, _buffer_sizes);
-                lblDn = _e990;
+            float _e1041 = decal.hdr.x;
+            if (_e1041 > 0.5) {
+                Hit _e1044 = hh;
+                metal::float3 _e1045 = applyLabels(m, _e1044, hp_7, u, tris, norms, decalTex, decalSamp, decal, _buffer_sizes);
+                lblDn = _e1045;
             }
-            uint _e992 = hh.triId;
-            if (_e992 != 4294967295u && (uint(u.backdrop.y) & 4u) != 0u) {
-                uint _e997 = hh.triId;
-                metal::float4 pc0_ = paintBuf[_e997 * 3u];
-                uint _e1004 = hh.triId;
-                metal::float4 pc1_ = paintBuf[(_e1004 * 3u) + 1u];
-                uint _e1013 = hh.triId;
-                metal::float4 pc2_ = paintBuf[(_e1013 * 3u) + 2u];
-                float _e1021 = hh.bu;
-                float _e1025 = hh.bv;
-                float pw0_ = (1.0 - _e1021) - _e1025;
-                float _e1031 = hh.bu;
-                float _e1036 = hh.bv;
-                float pcov = metal::clamp(((pc0_.w * pw0_) + (pc1_.w * _e1031)) + (pc2_.w * _e1036), 0.0, 1.0);
+            uint _e1047 = hh.triId;
+            if (_e1047 != 4294967295u && (uint(u.backdrop.y) & 4u) != 0u) {
+                uint _e1052 = hh.triId;
+                metal::float4 pc0_ = paintBuf[_e1052 * 3u];
+                uint _e1059 = hh.triId;
+                metal::float4 pc1_ = paintBuf[(_e1059 * 3u) + 1u];
+                uint _e1068 = hh.triId;
+                metal::float4 pc2_ = paintBuf[(_e1068 * 3u) + 2u];
+                float _e1076 = hh.bu;
+                float _e1080 = hh.bv;
+                float pw0_ = (1.0 - _e1076) - _e1080;
+                float _e1086 = hh.bu;
+                float _e1091 = hh.bv;
+                float pcov = metal::clamp(((pc0_.w * pw0_) + (pc1_.w * _e1086)) + (pc2_.w * _e1091), 0.0, 1.0);
                 if (pcov > 0.002) {
-                    float _e1048 = hh.bu;
-                    float _e1053 = hh.bv;
-                    float psum = metal::max(((pc0_.w * pw0_) + (pc1_.w * _e1048)) + (pc2_.w * _e1053), 0.0001);
-                    float _e1066 = hh.bu;
-                    float _e1073 = hh.bv;
-                    metal::float3 pcol = ((((pc0_.xyz * pc0_.w) * pw0_) + ((pc1_.xyz * pc1_.w) * _e1066)) + ((pc2_.xyz * pc2_.w) * _e1073)) / metal::float3(psum);
-                    metal::float3 _e1080 = m.base;
-                    m.base = metal::mix(_e1080, pcol, pcov);
+                    float _e1103 = hh.bu;
+                    float _e1108 = hh.bv;
+                    float psum = metal::max(((pc0_.w * pw0_) + (pc1_.w * _e1103)) + (pc2_.w * _e1108), 0.0001);
+                    float _e1121 = hh.bu;
+                    float _e1128 = hh.bv;
+                    metal::float3 pcol = ((((pc0_.xyz * pc0_.w) * pw0_) + ((pc1_.xyz * pc1_.w) * _e1121)) + ((pc2_.xyz * pc2_.w) * _e1128)) / metal::float3(psum);
+                    metal::float3 _e1135 = m.base;
+                    m.base = metal::mix(_e1135, pcol, pcov);
                 }
             }
-            metal::float3 _e1083 = hh.n;
-            n = _e1083;
-            metal::float3 _e1086 = hh.gn;
-            gn = _e1086;
-            metal::float3 _e1088 = gn;
-            metal::float3 _e1089 = rd;
-            if (metal::dot(_e1088, _e1089) > 0.0) {
-                metal::float3 _e1093 = n;
-                n = -(_e1093);
-                metal::float3 _e1095 = gn;
-                gn = -(_e1095);
+            metal::float3 _e1138 = hh.n;
+            n = _e1138;
+            metal::float3 _e1141 = hh.gn;
+            gn = _e1141;
+            metal::float3 _e1143 = gn;
+            metal::float3 _e1144 = rd;
+            if (metal::dot(_e1143, _e1144) > 0.0) {
+                metal::float3 _e1148 = n;
+                n = -(_e1148);
+                metal::float3 _e1150 = gn;
+                gn = -(_e1150);
             }
             bool carved = hh.carved;
-            float _e1100 = m.bump;
-            if (_e1100 > 0.0) {
-                local_26 = !(carved);
+            float _e1155 = m.bump;
+            if (_e1155 > 0.0) {
+                local_29 = !(carved);
             } else {
-                local_26 = false;
+                local_29 = false;
             }
-            bool _e1107 = local_26;
-            if (_e1107) {
-                Mat _e1108 = m;
-                metal::float3 _e1109 = n;
-                metal::float3 _e1110 = applyBump(_e1108, hp_7, _e1109);
-                n = _e1110;
-                metal::float3 _e1111 = n;
-                metal::float3 _e1112 = rd;
-                float fv_1 = metal::dot(_e1111, -(_e1112));
+            bool _e1162 = local_29;
+            if (_e1162) {
+                Mat _e1163 = m;
+                metal::float3 _e1164 = n;
+                metal::float3 _e1165 = applyBump(_e1163, hp_7, _e1164);
+                n = _e1165;
+                metal::float3 _e1166 = n;
+                metal::float3 _e1167 = rd;
+                float fv_1 = metal::dot(_e1166, -(_e1167));
                 if (fv_1 < 0.05) {
-                    metal::float3 _e1117 = n;
-                    metal::float3 _e1118 = gn;
-                    metal::float3 _e1121 = gn;
-                    metal::float3 _e1122 = rd;
-                    n = metal::normalize(_e1117 + (_e1118 * ((0.05 - fv_1) / metal::max(metal::dot(_e1121, -(_e1122)), 0.05))));
+                    metal::float3 _e1172 = n;
+                    metal::float3 _e1173 = gn;
+                    metal::float3 _e1176 = gn;
+                    metal::float3 _e1177 = rd;
+                    n = metal::normalize(_e1172 + (_e1173 * ((0.05 - fv_1) / metal::max(metal::dot(_e1176, -(_e1177)), 0.05))));
                 }
             }
             if (m.texNormal > 0.5 && !(carved)) { n = rtNormalMap(m, hh, n, u, tris, norms, matData, matSamp); }
-            metal::float3 _e1131 = lblDn;
-            if (metal::any(_e1131 != metal::float3(0.0))) {
-                metal::float3 _e1136 = lblDn;
-                metal::float3 _e1138 = hh.gn;
-                metal::float3 _e1139 = rd;
-                metal::float3 ld = _e1136 * ((metal::dot(_e1138, _e1139) > 0.0) ? -1.0 : 1.0);
-                metal::float3 _e1147 = n;
-                metal::float3 _e1148 = n;
-                metal::float3 _e1149 = n;
-                n = metal::normalize(_e1147 - (ld - (_e1148 * metal::dot(ld, _e1149))));
+            metal::float3 _e1186 = lblDn;
+            if (metal::any(_e1186 != metal::float3(0.0))) {
+                metal::float3 _e1191 = lblDn;
+                metal::float3 _e1193 = hh.gn;
+                metal::float3 _e1194 = rd;
+                metal::float3 ld = _e1191 * ((metal::dot(_e1193, _e1194) > 0.0) ? -1.0 : 1.0);
+                metal::float3 _e1202 = n;
+                metal::float3 _e1203 = n;
+                metal::float3 _e1204 = n;
+                n = metal::normalize(_e1202 - (ld - (_e1203 * metal::dot(ld, _e1204))));
             }
-            bool _e1155 = lastNee;
-            if (_e1155) {
-                float _e1161 = u.stage.z;
-                local_27 = _e1161 > 0.5;
-            } else {
-                local_27 = false;
-            }
-            bool _e1165 = local_27;
-            if (_e1165) {
-                local_28 = metal::any(emisMat > metal::float3(0.0));
-            } else {
-                local_28 = false;
-            }
-            bool _e1173 = local_28;
-            if (_e1173) {
-                metal::float3 _e1174 = L;
-                metal::float3 _e1175 = T;
-                metal::float3 _e1176 = rd;
-                float _e1178 = hh.t;
-                uint _e1180 = hh.mp;
-                float _e1181 = lastPdf;
-                float _e1182 = emitMisWeight(hp_7, _e1176, _e1178, _e1180, _e1181, u);
-                metal::float3 _e1185 = m.emis;
-                L = _e1174 + (_e1175 * ((emisMat * _e1182) + (_e1185 - emisMat)));
-            } else {
-                metal::float3 _e1190 = L;
-                metal::float3 _e1191 = T;
-                metal::float3 _e1193 = m.emis;
-                L = _e1190 + (_e1191 * _e1193);
-            }
-            metal::float3 _e1196 = rd;
-            metal::float3 v_7 = -(_e1196);
-            float _e1199 = m.trans;
-            if (!((_e1199 < 0.5))) {
-                float _e1206 = m.rough;
-                local_29 = _e1206 >= RT_DELTA_ROUGH;
-            } else {
-                local_29 = true;
-            }
-            bool _e1210 = local_29;
+            bool _e1210 = lastNee;
             if (_e1210) {
-                EnvS _e1211 = envSample(rng, u, envAux, envTex, envSamp, ldOn, ldDim, ldSample, ldPix, _buffer_sizes);
-                es_1 = _e1211;
-                metal::float3 _e1213 = n;
-                metal::float3 _e1215 = es_1.dir;
-                float nl_5 = metal::dot(_e1213, _e1215);
-                float _e1218 = es_1.pdf;
-                if (_e1218 > 0.0) {
-                    local_30 = nl_5 > 0.0;
+                float _e1216 = u.stage.z;
+                local_30 = _e1216 > 0.5;
+            } else {
+                local_30 = false;
+            }
+            bool _e1220 = local_30;
+            if (_e1220) {
+                local_31 = metal::any(emisMat > metal::float3(0.0));
+            } else {
+                local_31 = false;
+            }
+            bool _e1228 = local_31;
+            if (_e1228) {
+                metal::float3 _e1229 = L;
+                metal::float3 _e1230 = T;
+                metal::float3 _e1231 = rd;
+                float _e1233 = hh.t;
+                uint _e1235 = hh.mp;
+                float _e1236 = lastPdf;
+                float _e1237 = emitMisWeight(hp_7, _e1231, _e1233, _e1235, _e1236, u);
+                metal::float3 _e1240 = m.emis;
+                L = _e1229 + (_e1230 * ((emisMat * _e1237) + (_e1240 - emisMat)));
+            } else {
+                metal::float3 _e1245 = L;
+                metal::float3 _e1246 = T;
+                metal::float3 _e1248 = m.emis;
+                L = _e1245 + (_e1246 * _e1248);
+            }
+            metal::float3 _e1251 = rd;
+            metal::float3 v_7 = -(_e1251);
+            float _e1254 = m.trans;
+            if (!((_e1254 < 0.5))) {
+                float _e1261 = m.rough;
+                local_32 = _e1261 >= RT_DELTA_ROUGH;
+            } else {
+                local_32 = true;
+            }
+            bool _e1265 = local_32;
+            if (_e1265) {
+                EnvS _e1266 = envSample(rng, u, envAux, envTex, envSamp, ldOn, ldDim, ldSample, ldPix, _buffer_sizes);
+                es_1 = _e1266;
+                metal::float3 _e1268 = n;
+                metal::float3 _e1270 = es_1.dir;
+                float nl_5 = metal::dot(_e1268, _e1270);
+                float _e1273 = es_1.pdf;
+                if (_e1273 > 0.0) {
+                    local_33 = nl_5 > 0.0;
                 } else {
-                    local_30 = false;
+                    local_33 = false;
                 }
-                bool _e1226 = local_30;
-                if (_e1226) {
-                    metal::float3 _e1227 = gn;
-                    metal::float3 _e1232 = es_1.dir;
-                    bool _e1233 = inMed;
-                    metal::float3 _e1234 = medAbsorb;
-                    float _e1235 = medSigS;
-                    bool _e1236 = medScatterOn;
-                    metal::float3 _e1237 = medSpanSigma(_e1234, _e1235, _e1236);
-                    bool _e1238 = medField;
-                    metal::float3 _e1239 = transmittance(hp_7 + (_e1227 * 0.0002), _e1232, _e1233, _e1237, _e1238, u, scn, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
-                    if (metal::any(_e1239 > metal::float3(0.0))) {
-                        Mat _e1244 = m;
-                        metal::float3 _e1245 = n;
-                        metal::float3 _e1247 = es_1.dir;
-                        FP _e1248 = evalBSDF(_e1244, _e1245, v_7, _e1247);
-                        if (_e1248.pdf > 0.0) {
-                            float _e1253 = es_1.pdf;
-                            float _e1255 = es_1.pdf;
-                            float w_10 = _e1253 / (_e1255 + _e1248.pdf);
-                            metal::float3 _e1259 = L;
-                            metal::float3 _e1260 = T;
-                            metal::float3 _e1266 = es_1.rad;
-                            float _e1269 = es_1.pdf;
-                            L = _e1259 + (((((_e1260 * _e1239) * _e1248.f) * nl_5) * _e1266) * (w_10 / _e1269));
+                bool _e1281 = local_33;
+                if (_e1281) {
+                    metal::float3 _e1282 = gn;
+                    metal::float3 _e1287 = es_1.dir;
+                    bool _e1288 = inMed;
+                    metal::float3 _e1289 = medAbsorb;
+                    float _e1290 = medSigS;
+                    bool _e1291 = medScatterOn;
+                    metal::float3 _e1292 = medSpanSigma(_e1289, _e1290, _e1291);
+                    bool _e1293 = medField;
+                    metal::float3 _e1294 = transmittance(hp_7 + (_e1282 * 0.0002), _e1287, _e1288, _e1292, _e1293, u, scn, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
+                    if (metal::any(_e1294 > metal::float3(0.0))) {
+                        Mat _e1299 = m;
+                        metal::float3 _e1300 = n;
+                        metal::float3 _e1302 = es_1.dir;
+                        FP _e1303 = evalBSDF(_e1299, _e1300, v_7, _e1302);
+                        if (_e1303.pdf > 0.0) {
+                            float _e1308 = es_1.pdf;
+                            float _e1310 = es_1.pdf;
+                            float w_10 = _e1308 / (_e1310 + _e1303.pdf);
+                            metal::float3 _e1314 = L;
+                            metal::float3 _e1315 = T;
+                            metal::float3 _e1321 = es_1.rad;
+                            float _e1324 = es_1.pdf;
+                            L = _e1314 + (((((_e1315 * _e1294) * _e1303.f) * nl_5) * _e1321) * (w_10 / _e1324));
                         }
                     }
                 }
-                float _e1275 = u.numLights;
-                uint nLights = metal::min(naga_f2u32(_e1275), 16u);
+                float _e1330 = u.numLights;
+                uint nLights = metal::min(naga_f2u32(_e1330), 16u);
                 li_1 = 0u;
                 uint2 loop_bound_29 = uint2(4294967295u);
                 bool loop_init_24 = true;
@@ -6705,195 +6783,299 @@ struct traceInput {
                     if (metal::all(loop_bound_29 == uint2(0u))) { break; }
                     loop_bound_29 -= uint2(loop_bound_29.y == 0u, 1u);
                     if (!loop_init_24) {
-                        uint _e1348 = li_1;
-                        li_1 = _e1348 + 1u;
+                        uint _e1403 = li_1;
+                        li_1 = _e1403 + 1u;
                     }
                     loop_init_24 = false;
-                    uint _e1281 = li_1;
-                    if (_e1281 < nLights) {
+                    uint _e1336 = li_1;
+                    if (_e1336 < nLights) {
                     } else {
                         break;
                     }
                     {
-                        uint _e1283 = li_1;
-                        Light _e1284 = getLight(_e1283, u);
-                        LS _e1285 = sampleLight(_e1284, hp_7, rng, ldOn, ldDim, ldSample, ldPix);
-                        metal::float3 _e1286 = n;
-                        float nl2_ = metal::dot(_e1286, _e1285.dir);
-                        if (_e1285.pdf > 0.0) {
-                            local_31 = nl2_ > 0.0;
+                        uint _e1338 = li_1;
+                        Light _e1339 = getLight(_e1338, u);
+                        LS _e1340 = sampleLight(_e1339, hp_7, rng, ldOn, ldDim, ldSample, ldPix);
+                        metal::float3 _e1341 = n;
+                        float nl2_ = metal::dot(_e1341, _e1340.dir);
+                        if (_e1340.pdf > 0.0) {
+                            local_34 = nl2_ > 0.0;
                         } else {
-                            local_31 = false;
+                            local_34 = false;
                         }
-                        bool _e1297 = local_31;
-                        if (_e1297) {
-                            metal::float3 _e1298 = gn;
-                            metal::float3 _e1303 = gn;
-                            float _e1307 = lightShadowT(_e1284, hp_7 + (_e1303 * 0.0002), _e1285);
-                            bool _e1308 = inMed;
-                            metal::float3 _e1309 = medAbsorb;
-                            float _e1310 = medSigS;
-                            bool _e1311 = medScatterOn;
-                            metal::float3 _e1312 = medSpanSigma(_e1309, _e1310, _e1311);
-                            bool _e1313 = medField;
-                            metal::float3 _e1314 = transmittanceFrom(hp_7 + (_e1298 * 0.0002), _e1285.dir, _e1307, _e1308, _e1312, _e1313, u, scn, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
-                            if (metal::any(_e1314 > metal::float3(0.0))) {
-                                Mat _e1319 = m;
-                                metal::float3 _e1320 = n;
-                                FP _e1322 = evalBSDF(_e1319, _e1320, v_7, _e1285.dir);
-                                if (_e1322.pdf > 0.0) {
-                                    float _e1326 = breakupFactor(_e1284, hp_7);
-                                    float _e1329 = emitNeeWeight(_e1285.pdf, _e1322.pdf, u);
-                                    bool _e1330 = lightIsEmitter(_e1284);
-                                    float wm = _e1330 ? _e1329 : 1.0;
-                                    uint _e1333 = li_1;
-                                    metal::float3 _e1335 = lightAcc.inner[_e1333];
-                                    metal::float3 _e1336 = T;
-                                    lightAcc.inner[_e1333] = _e1335 + ((((((_e1336 * _e1314) * _e1322.f) * nl2_) / metal::float3(_e1285.pdf)) * _e1326) * wm);
+                        bool _e1352 = local_34;
+                        if (_e1352) {
+                            metal::float3 _e1353 = gn;
+                            metal::float3 _e1358 = gn;
+                            float _e1362 = lightShadowT(_e1339, hp_7 + (_e1358 * 0.0002), _e1340);
+                            bool _e1363 = inMed;
+                            metal::float3 _e1364 = medAbsorb;
+                            float _e1365 = medSigS;
+                            bool _e1366 = medScatterOn;
+                            metal::float3 _e1367 = medSpanSigma(_e1364, _e1365, _e1366);
+                            bool _e1368 = medField;
+                            metal::float3 _e1369 = transmittanceFrom(hp_7 + (_e1353 * 0.0002), _e1340.dir, _e1362, _e1363, _e1367, _e1368, u, scn, tris, norms, mats, partMats, sdfTex, volInfo, _buffer_sizes);
+                            if (metal::any(_e1369 > metal::float3(0.0))) {
+                                Mat _e1374 = m;
+                                metal::float3 _e1375 = n;
+                                FP _e1377 = evalBSDF(_e1374, _e1375, v_7, _e1340.dir);
+                                if (_e1377.pdf > 0.0) {
+                                    float _e1381 = breakupFactor(_e1339, hp_7);
+                                    float _e1384 = emitNeeWeight(_e1340.pdf, _e1377.pdf, u);
+                                    bool _e1385 = lightIsEmitter(_e1339);
+                                    float wm = _e1385 ? _e1384 : 1.0;
+                                    uint _e1388 = li_1;
+                                    metal::float3 _e1390 = lightAcc.inner[_e1388];
+                                    metal::float3 _e1391 = T;
+                                    lightAcc.inner[_e1388] = _e1390 + ((((((_e1391 * _e1369) * _e1377.f) * nl2_) / metal::float3(_e1340.pdf)) * _e1381) * wm);
                                 }
                             }
                         }
                     }
                 }
             }
-            Mat _e1350 = m;
-            metal::float3 _e1351 = n;
-            metal::float3 _e1352 = gn;
-            BS _e1353 = sampleBSDF(_e1350, _e1351, _e1352, v_7, rng, u, ldOn, ldDim, ldSample, ldPix);
-            if (!(_e1353.ok)) {
+            bool _e1405 = inMed;
+            if (_e1405) {
+                uint _e1408 = medPartId;
+                uint _e1410 = hh.mp;
+                local_35 = _e1408 == _e1410;
+            } else {
+                local_35 = false;
+            }
+            bool atInner = local_35;
+            if (!(atInner)) {
+                uint _e1417 = outPartId;
+                uint _e1419 = hh.mp;
+                local_36 = _e1417 == _e1419;
+            } else {
+                local_36 = false;
+            }
+            bool atOuter = local_36;
+            float _e1423 = medIor;
+            bool _e1424 = inMed;
+            other = _e1424 ? _e1423 : 1.0;
+            if (atInner) {
+                float _e1428 = outIor;
+                uint _e1429 = outPartId;
+                other = (_e1429 != 4294967295u) ? _e1428 : 1.0;
+            } else {
+                if (atOuter) {
+                    float _e1434 = medIor;
+                    other = (_e1434 > 1.0) ? 0.0 : 1.0;
+                }
+            }
+            Mat _e1440 = m;
+            metal::float3 _e1441 = n;
+            if (!(atInner)) {
+                local_37 = atOuter;
+            } else {
+                local_37 = true;
+            }
+            bool _e1446 = local_37;
+            float _e1447 = other;
+            BS _e1448 = sampleBSDF(_e1440, _e1441, _e1446, _e1447, v_7, rng, u, ldOn, ldDim, ldSample, ldPix);
+            if (!(_e1448.ok)) {
                 break;
             }
-            metal::float3 _e1356 = T;
-            T = _e1356 * _e1353.tput;
-            lastPdf = _e1353.pdf;
-            lastDelta = _e1353.delta;
-            if (_e1353.delta && sphHits < 12u && rtIsSphere(hh.triId, u, scn)) { bStep = 0u; sphHits = sphHits + 1u; }
-            if (!(_e1353.delta)) {
-                float _e1366 = m.trans;
-                if (!((_e1366 < 0.5))) {
-                    float _e1373 = m.rough;
-                    local_33 = _e1373 >= RT_DELTA_ROUGH;
+            metal::float3 _e1451 = T;
+            T = _e1451 * _e1448.tput;
+            lastPdf = _e1448.pdf;
+            lastDelta = _e1448.delta;
+            if (_e1448.delta && sphHits < 12u && rtIsSphere(hh.triId, u, scn)) { bStep = 0u; sphHits = sphHits + 1u; }
+            if (!(_e1448.delta)) {
+                float _e1461 = m.trans;
+                if (!((_e1461 < 0.5))) {
+                    float _e1468 = m.rough;
+                    local_39 = _e1468 >= RT_DELTA_ROUGH;
                 } else {
-                    local_33 = true;
+                    local_39 = true;
                 }
-                bool _e1377 = local_33;
-                local_32 = _e1377;
+                bool _e1472 = local_39;
+                local_38 = _e1472;
             } else {
-                local_32 = false;
+                local_38 = false;
             }
-            bool _e1379 = local_32;
-            if (_e1379) {
-                metal::float3 _e1383 = n;
-                local_34 = metal::dot(_e1353.dir, _e1383) > 0.0;
+            bool _e1474 = local_38;
+            if (_e1474) {
+                metal::float3 _e1478 = n;
+                local_40 = metal::dot(_e1448.dir, _e1478) > 0.0;
             } else {
-                local_34 = false;
+                local_40 = false;
             }
-            bool _e1388 = local_34;
-            lastNee = _e1388;
-            if (_e1353.crossed) {
-                bool _e1390 = inMed;
-                if (!(_e1390)) {
-                    inMed = true;
-                    metal::float3 _e1394 = m.base;
-                    float _e1403 = m.absorb;
-                    medAbsorb = -(metal::log(metal::clamp(_e1394, metal::float3(0.001), metal::float3(1.0)))) * _e1403;
-                    uint _e1406 = hh.mp;
-                    medPartId = _e1406;
+            bool _e1483 = local_40;
+            lastNee = _e1483;
+            if (_e1448.glass) {
+                uint _e1487 = glassHits;
+                local_41 = _e1487 < 12u;
+            } else {
+                local_41 = false;
+            }
+            bool _e1491 = local_41;
+            if (_e1491) {
+                bStep = 0u;
+                uint _e1494 = glassHits;
+                glassHits = _e1494 + 1u;
+            }
+            metal::float3 _e1497 = gn;
+            if (metal::dot(_e1448.dir, _e1497) < 0.0) {
+                float _e1504 = m.trans;
+                float _e1506 = m.metallic;
+                local_42 = (_e1504 * (1.0 - _e1506)) > 0.0;
+            } else {
+                local_42 = false;
+            }
+            bool _e1513 = local_42;
+            if (_e1513) {
+                if (atOuter) {
+                    outPartId = 4294967295u;
                 } else {
-                    inMed = false;
-                    medPartId = 4294967295u;
+                    if (atInner) {
+                        uint _e1515 = outPartId;
+                        inMed = _e1515 != 4294967295u;
+                        uint _e1518 = outPartId;
+                        medPartId = _e1518;
+                        outPartId = 4294967295u;
+                        bool _e1520 = inMed;
+                        if (_e1520) {
+                            bool _e1523 = outScatter;
+                            local_43 = _e1523;
+                        } else {
+                            local_43 = false;
+                        }
+                        bool _e1525 = local_43;
+                        medScatterOn = _e1525;
+                        bool _e1526 = inMed;
+                        if (_e1526) {
+                            bool _e1529 = outField;
+                            local_44 = _e1529;
+                        } else {
+                            local_44 = false;
+                        }
+                        bool _e1531 = local_44;
+                        medField = _e1531;
+                        metal::float3 _e1534 = outAbsorb;
+                        bool _e1535 = inMed;
+                        medAbsorb = _e1535 ? _e1534 : metal::float3(0.0);
+                        float _e1537 = outIor;
+                        bool _e1538 = inMed;
+                        medIor = _e1538 ? _e1537 : 1.0;
+                    } else {
+                        bool _e1541 = inMed;
+                        if (_e1541) {
+                            uint _e1542 = medPartId;
+                            outPartId = _e1542;
+                            metal::float3 _e1543 = medAbsorb;
+                            outAbsorb = _e1543;
+                            float _e1544 = medIor;
+                            outIor = _e1544;
+                            bool _e1545 = medScatterOn;
+                            outScatter = _e1545;
+                            bool _e1546 = medField;
+                            outField = _e1546;
+                        }
+                        inMed = true;
+                        uint _e1549 = hh.mp;
+                        medPartId = _e1549;
+                        float _e1551 = m.ior;
+                        medIor = metal::max(_e1551, 1.0);
+                        medScatterOn = false;
+                        medField = false;
+                        metal::float3 _e1557 = m.base;
+                        float _e1566 = m.absorb;
+                        medAbsorb = -(metal::log(metal::clamp(_e1557, metal::float3(0.001), metal::float3(1.0)))) * _e1566;
+                    }
                 }
             }
-            metal::float3 _e1409 = gn;
-            metal::float3 _e1410 = gn;
-            metal::float3 _e1413 = gn;
-            metal::float3 off = (metal::dot(_e1353.dir, _e1413) < 0.0) ? -(_e1410) : _e1409;
+            metal::float3 _e1568 = gn;
+            metal::float3 _e1569 = gn;
+            metal::float3 _e1572 = gn;
+            metal::float3 off = (metal::dot(_e1448.dir, _e1572) < 0.0) ? -(_e1569) : _e1568;
             ro = hp_7 + (off * 0.0002);
-            rd = _e1353.dir;
-            uint _e1422 = b;
-            if (_e1422 > 2u) {
-                float _e1426 = T.x;
-                float _e1428 = T.y;
-                float _e1430 = T.z;
-                float q_7 = metal::clamp(metal::max(_e1426, metal::max(_e1428, _e1430)), 0.02, 0.95);
-                float _e1436 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
-                if (_e1436 > q_7) {
+            rd = _e1448.dir;
+            uint _e1581 = b;
+            if (_e1581 > 2u) {
+                float _e1585 = T.x;
+                float _e1587 = T.y;
+                float _e1589 = T.z;
+                float q_7 = metal::clamp(metal::max(_e1585, metal::max(_e1587, _e1589)), 0.02, 0.95);
+                float _e1595 = rnd(rng, ldOn, ldDim, ldSample, ldPix);
+                if (_e1595 > q_7) {
                     break;
                 }
-                metal::float3 _e1438 = T;
-                T = _e1438 / metal::float3(q_7);
+                metal::float3 _e1597 = T;
+                T = _e1597 / metal::float3(q_7);
             }
         }
     }
-    metal::float3 _e1444 = L;
-    metal::float3 _e1445 = L;
-    if (metal::any(_e1444 != _e1445)) {
+    metal::float3 _e1603 = L;
+    metal::float3 _e1604 = L;
+    if (metal::any(_e1603 != _e1604)) {
         L = metal::float3(0.0);
     }
-    metal::float3 _e1450 = L;
-    L = metal::clamp(_e1450, metal::float3(0.0), metal::float3(60.0));
-    bool _e1456 = wbFloor;
-    if (_e1456) {
-        metal::float3 _e1457 = wbL;
-        metal::float3 _e1460 = wbL;
-        metal::float3 _e1461 = wbL;
-        L = metal::any(_e1460 != _e1461) ? metal::float3(1.0) : _e1457;
+    metal::float3 _e1609 = L;
+    L = metal::clamp(_e1609, metal::float3(0.0), metal::float3(60.0));
+    bool _e1615 = wbFloor;
+    if (_e1615) {
+        metal::float3 _e1616 = wbL;
+        metal::float3 _e1619 = wbL;
+        metal::float3 _e1620 = wbL;
+        L = metal::any(_e1619 != _e1620) ? metal::float3(1.0) : _e1616;
     }
-    float _e1467 = u.spp;
-    if (_e1467 < 0.5) {
-        metal::float3 _e1472 = L;
-        accum[idx + filiCls] = metal::float4(_e1472, 1.0);
+    float _e1626 = u.spp;
+    if (_e1626 < 0.5) {
+        metal::float3 _e1631 = L;
+        accum[idx + filiCls] = metal::float4(_e1631, 1.0);
         if (u.backdrop.z > 0.0) { accum[(idx + u.w * u.h) - filiCls] = metal::float4(0.0); }
-        uint _e1477 = firstId;
-        idBuf[idx + filiCls] = _e1477;
+        uint _e1636 = firstId;
+        idBuf[idx + filiCls] = _e1636;
     } else {
         if (u.backdrop.z > 0.0 && accum[idx + filiCls].w < 0.5) { idBuf[idx + filiCls] = firstId; }
-        metal::float4 _e1480 = accum[idx + filiCls];
-        metal::float3 _e1481 = L;
-        accum[idx + filiCls] = _e1480 + metal::float4(_e1481, 1.0);
+        metal::float4 _e1639 = accum[idx + filiCls];
+        metal::float3 _e1640 = L;
+        accum[idx + filiCls] = _e1639 + metal::float4(_e1640, 1.0);
     }
-    float _e1487 = u.numLights;
-    uint nLights2_ = metal::min(naga_f2u32(_e1487), 16u);
-    uint _e1493 = u.w;
-    uint _e1496 = u.h;
-    uint WH = _e1493 * _e1496;
+    float _e1646 = u.numLights;
+    uint nLights2_ = metal::min(naga_f2u32(_e1646), 16u);
+    uint _e1652 = u.w;
+    uint _e1655 = u.h;
+    uint WH = _e1652 * _e1655;
     uint2 loop_bound_30 = uint2(4294967295u);
     bool loop_init_25 = true;
     while(true) {
         if (metal::all(loop_bound_30 == uint2(0u))) { break; }
         loop_bound_30 -= uint2(loop_bound_30.y == 0u, 1u);
         if (!loop_init_25) {
-            uint _e1539 = li2_;
-            li2_ = _e1539 + 1u;
+            uint _e1698 = li2_;
+            li2_ = _e1698 + 1u;
         }
         loop_init_25 = false;
-        uint _e1500 = li2_;
-        if (_e1500 < nLights2_) {
+        uint _e1659 = li2_;
+        if (_e1659 < nLights2_) {
         } else {
             break;
         }
         {
-            uint _e1502 = li2_;
-            metal::float3 _e1504 = lightAcc.inner[_e1502];
-            lv = _e1504;
-            metal::float3 _e1506 = lv;
-            metal::float3 _e1507 = lv;
-            if (metal::any(_e1506 != _e1507)) {
+            uint _e1661 = li2_;
+            metal::float3 _e1663 = lightAcc.inner[_e1661];
+            lv = _e1663;
+            metal::float3 _e1665 = lv;
+            metal::float3 _e1666 = lv;
+            if (metal::any(_e1665 != _e1666)) {
                 lv = metal::float3(0.0);
             }
-            metal::float3 _e1512 = lv;
-            lv = metal::clamp(_e1512, metal::float3(0.0), metal::float3(60.0));
-            uint _e1518 = li2_;
-            uint li2idx = ((_e1518 * WH) + idx) + (scn.filiFrom != 4294967295u ? nLights2_ * WH : 0u);
-            float _e1523 = u.spp;
-            if (_e1523 < 0.5) {
-                metal::float3 _e1528 = lv;
-                accumLights[li2idx] = metal::float4(_e1528, 1.0);
+            metal::float3 _e1671 = lv;
+            lv = metal::clamp(_e1671, metal::float3(0.0), metal::float3(60.0));
+            uint _e1677 = li2_;
+            uint li2idx = ((_e1677 * WH) + idx) + (scn.filiFrom != 4294967295u ? nLights2_ * WH : 0u);
+            float _e1682 = u.spp;
+            if (_e1682 < 0.5) {
+                metal::float3 _e1687 = lv;
+                accumLights[li2idx] = metal::float4(_e1687, 1.0);
                 if (u.backdrop.z > 0.0) { accumLights[scn.filiFrom != 4294967295u ? li2idx - nLights2_ * WH : li2idx + nLights2_ * WH] = metal::float4(0.0); }
             } else {
-                metal::float4 _e1533 = accumLights[li2idx];
-                metal::float3 _e1534 = lv;
-                accumLights[li2idx] = _e1533 + metal::float4(_e1534, 1.0);
+                metal::float4 _e1692 = accumLights[li2idx];
+                metal::float3 _e1693 = lv;
+                accumLights[li2idx] = _e1692 + metal::float4(_e1693, 1.0);
             }
         }
     }
@@ -6932,24 +7114,24 @@ struct aovMainInput {
     uint ldDim = {};
     uint ldSample = {};
     uint ldPix = {};
-    bool local_35 = {};
+    bool local_45 = {};
     uint rng_1 = {};
     metal::float3 alb = metal::float3(0.0);
     metal::float3 nrm = metal::float3(0.0);
     uint k = 0u;
     metal::float3 ro_1 = {};
     metal::float3 rd_1 = {};
-    bool local_36 = {};
+    bool local_46 = {};
     float _e4 = u.rowOff;
     uint gy_1 = gid_1.y + naga_f2u32(_e4);
     uint _e10 = u.w;
     if (!((gid_1.x >= _e10))) {
         uint _e17 = u.h;
-        local_35 = gy_1 >= _e17;
+        local_45 = gy_1 >= _e17;
     } else {
-        local_35 = true;
+        local_45 = true;
     }
-    bool _e20 = local_35;
+    bool _e20 = local_45;
     if (_e20) {
         return;
     }
@@ -7032,11 +7214,11 @@ struct aovMainInput {
             uint _e180 = u.groundPart;
             if (_e168.mp == _e180) {
                 float _e187 = u.backdrop.x;
-                local_36 = _e187 > 0.5;
+                local_46 = _e187 > 0.5;
             } else {
-                local_36 = false;
+                local_46 = false;
             }
-            bool _e191 = local_36;
+            bool _e191 = local_46;
             if (_e191) {
                 metal::float3 _e192 = alb;
                 alb = _e192 + metal::float3(1.0);
