@@ -5,7 +5,7 @@ import simd
 import RendreDoc
 import RendreScene
 
-/// The look the main panel dials (the web's CAMERA, QUALITY, DEPTH OF FIELD, EXPOSURE and ADVANCED / LENS):
+/// The look the main panel dials (the web's CAMERA, QUALITY, EXPOSURE and IMAGE STYLE):
 /// all of it lives in the renderer's uniform words, Save writes it into look and bounces, and each release is one undo
 /// step.
 struct LookState: Equatable {

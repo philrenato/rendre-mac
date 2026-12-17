@@ -206,7 +206,7 @@ enum HelpTopics {
             .mac("Rendre for Mac writes it as ProRes 4444 with its alpha: one .mov that Final Cut, Premiere, After Effects and Resolve open with the background already gone."),
         ], commands: ["render.transparent", "turntable.open", "film.open"],
            aliases: ["alpha", "cutout", "cut out", "prores", "mov", "matte", "transparency", "background", "plate"]),
-        HelpTopic(id: "tracks", title: "Tracks: keys at the clock for the camera, studio, parts and light colours", parts: [
+        HelpTopic(id: "tracks", title: "Tracks: keys at the clock for the camera, studio, parts and light colors", parts: [
             .web("TRACKS in the ANIMATION drawer keys things at the scene second the clock shows: scrub to a moment, set the value, press its ◆ button."),
             .web("◆ Camera keys the camera as it stands, with the Roll slider’s tilt; ◆ Dome keys the studio’s turn and brightness."),
             .web("Pick a part, set Part turn and the Part move sliders, then ◆ Part"),
@@ -338,7 +338,7 @@ enum HelpTopics {
             .mac("Region in VIEW (or View › Region Render), then drag a box on the stage: every sample goes into the box, the rest holds. Press it again to resume the whole frame."),
         ], commands: ["view.region"], aliases: ["region", "crop", "box", "detail", "zoom", "refine", "area"]),
         HelpTopic(id: "quality", title: "Quality, exposure and depth of field", parts: [
-            .web("Quality — the Quality pills (Draft · Studio · Final) set how clean the render is; Exposure brightens or pulls highlights back; Depth of field (Aperture + Focus) adds a shallow-focus blur"),
+            .web("Quality — the Quality pills in IMAGE (Draft · Studio · Final) set how clean the render is; Exposure in LOOK brightens or pulls highlights back; Depth of field in CAMERA (Aperture + Focus) adds a shallow-focus blur"),
             .mac(" — or press Focus on a Point and click where it should be sharp."),
             .web("Uncheck Denoise preview to watch the raw path-trace resolve — the sand and fireflies settling into the image; the grain is the honest signal of an unconverged frame, not a flaw to hide."),
         ], control: "look.quality",
@@ -348,11 +348,11 @@ enum HelpTopics {
             .web("The readout by the controls says how converged the frame is — resolving → settling → clean → converged — an honest sample count, not a fake 100%, so you decide when it’s good enough to save."),
         ], commands: ["file.saveImage"], aliases: ["samples", "noise", "converge", "quality", "preview", "spp", "clean"]),
         HelpTopic(id: "lensLook", title: "Bloom and chromatic aberration", parts: [
-            .web("Lens look — the Advanced / Lens disclosure (collapsed by default, below Exposure and Image style) adds two finishing touches that live on the FINISHED image only, never the render itself: Bloom softly blooms bright highlights and emitters, Chromatic aberration adds a faint lens color-fringe at the frame edges."),
-            .web("Both redraw instantly as you drag — converge to a clean, high-sample image first, then dial the look live, with zero re-render."),
-        ], control: "look.advancedFold", aliases: ["bloom", "glow", "chromatic aberration", "fringe", "lens look", "post"]),
+            .web("Bloom (a soft glow off bright highlights and emitters) and Chromatic aberration (faint color fringes at the frame’s edges)"),
+            .mac(" are in LOOK › Image Style. Both redraw as you drag and never re-render."),
+        ], control: "look.styleFold", aliases: ["bloom", "glow", "chromatic aberration", "fringe", "lens look", "post"]),
         HelpTopic(id: "imageStyle", title: "Image style", parts: [
-            .web("Image style — the Image style fold below Exposure grades the finished picture and never re-renders: White balance in kelvin (6500 K is neutral, lower is cooler, higher warmer), Contrast, Saturation (0 is black and white), Vignette (darkens the corners) and Sharpen."),
+            .web("Image style — the Image style fold below Exposure grades the finished picture and never re-renders: White balance in kelvin (6500 K is neutral, lower is cooler, higher warmer), Contrast, Saturation (0 is black and white), Vignette (darkens the corners), Sharpen, Bloom (a soft glow off bright highlights and emitters) and Chromatic aberration (faint color fringes at the frame’s edges)."),
             .web("Stills, films, turntables, batch frames and the contact sheet all get the same grade; EXR files and render passes stay scene-linear and ungraded."),
         ], control: "look.styleFold",
            aliases: ["white balance", "kelvin", "temperature", "contrast", "saturation", "vignette", "sharpen", "grade", "image style"]),

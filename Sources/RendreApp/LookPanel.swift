@@ -1,10 +1,9 @@
 import AppKit
 
-/// The web's look rows in the main panel: CAMERA (angle presets, Wide/Fit/Tight/Poster, the lens in mm, saved Views),
-/// IMAGE (the still's size and shape, ImagePanel), and below LOOK / ANIMATION the folds QUALITY (Draft/Studio/Final,
-/// bounces, Denoise preview) and DEPTH OF
-/// FIELD (Aperture, Focus, Focus on a clicked point), the fold EXPOSURE, the fold IMAGE STYLE (white balance,
-/// contrast, saturation, vignette, sharpen) and the fold ADVANCED / LENS (bloom, bloom spread, chromatic aberration).
+/// The web's look rows in the main panel: CAMERA (angle presets, Wide/Fit/Tight/Poster, the lens in mm, depth of field
+/// (Aperture, Focus, Focus on a clicked point), shift, saved Views), IMAGE (the still's size and shape, ImagePanel, and quality:
+/// Draft/Studio/Final, bounces, Denoise preview), and inside LOOK the fold EXPOSURE and the fold IMAGE STYLE (white balance,
+/// contrast, saturation, vignette, sharpen, bloom, bloom spread, chromatic aberration).
 @MainActor
 final class LookPanel {
     let cameraHead = LookPanel.fold("CAMERA", top: true)
@@ -24,13 +23,13 @@ final class LookPanel {
     /// IMAGE (ImagePanel.swift).
     let image = ImagePanel()
 
-    let qualityFold = LookPanel.fold("QUALITY")
+    let qualityKey = LookPanel.key("QUALITY")
     let quality = NSSegmentedControl(labels: ["Draft", "Studio", "Final"], trackingMode: .selectOne, target: nil, action: nil)
     let bounces = NSSegmentedControl(labels: ["1", "2", "4", "8"], trackingMode: .selectOne, target: nil, action: nil)
     let bounceField = TypedField()
     let denoise = ChoiceButton(checkboxWithTitle: "Denoise preview", target: nil, action: nil)
 
-    let dofFold = LookPanel.fold("DEPTH OF FIELD")
+    let dofKey = LookPanel.key("DEPTH OF FIELD")
     let aperture = SliderRow(title: "Aperture", unit: "%", lo: 0, hi: 100, k: 1, digits: 0, tip: "Lens aperture: 0 is everything sharp, raise it for shallow focus")
     let focus = SliderRow(title: "Focus", unit: "%", lo: -50, hi: 50, k: 1, digits: 0, tip: "Move the focus plane nearer (−) or farther (+)")
     let focusPick = NSButton(title: "Focus on a Point", target: nil, action: nil)
@@ -44,8 +43,6 @@ final class LookPanel {
     let saturation = SliderRow(title: "Saturation", unit: "", lo: 0, hi: 2, k: 100, digits: 2, tip: "Color strength: 0 is black and white")
     let vignette = SliderRow(title: "Vignette", unit: "", lo: 0, hi: 1, k: 100, digits: 2, tip: "Darken the corners toward the frame's edge")
     let sharpen = SliderRow(title: "Sharpen", unit: "", lo: 0, hi: 1, k: 100, digits: 2, tip: "Crisper edges on the finished picture")
-
-    let advancedFold = LookPanel.fold("ADVANCED / LENS")
     let bloom = SliderRow(title: "Bloom", unit: "", lo: 0, hi: 1, k: 100, digits: 2, tip: "Soft glow off bright highlights and emitters, 0 = off")
     let bloomSpread = SliderRow(title: "Bloom spread", unit: "", lo: 0, hi: 1, k: 100, digits: 2, tip: "How far the glow reaches: wider is a softer, bigger bloom")
     let aberration = SliderRow(title: "Chromatic aberration", unit: "", lo: 0, hi: 1, k: 100, digits: 2, tip: "Color fringes toward the frame's edges, as a real lens makes")
@@ -70,21 +67,21 @@ final class LookPanel {
     static let bounceSteps = [1, 2, 4, 8]
     private let target = Target()
 
-    /// The folds' open state: quality, DOF, advanced, style, camera, exposure, image.
-    private(set) var open: [Bool] = [false, false, false, false, true, true, true]
+    /// The folds' places in `open`.
+    static let styleAt = 0, cameraAt = 1, exposureAt = 2, imageAt = 3
+    private(set) var open: [Bool] = [false, true, true, true]
 
     /// The rows each fold shows when open.
-    var qualityRows: [NSView] { [quality, bounceRow, denoise] }
-    var dofRows: [NSView] { [aperture, focus, focusPick] }
-    var advancedRows: [NSView] { [bloom, bloomSpread, aberration] }
-    var styleRows: [NSView] { [whiteBalance, contrast, saturation, vignette, sharpen] }
-    var cameraRows: [NSView] { [angleKey, angles, cropKey, fit, lens, shiftV, shiftH, straighten, viewsRow] }
+    var styleRows: [NSView] { [whiteBalance, contrast, saturation, vignette, sharpen, bloom, bloomSpread, aberration] }
+    var cameraRows: [NSView] { [angleKey, angles, cropKey, fit, lens, dofKey, aperture, focus, focusPick, shiftV, shiftH, straighten, viewsRow] }
+    var qualityRows: [NSView] { [qualityKey, quality, bounceRow, denoise] }
+    var imageRows: [NSView] { image.rows + qualityRows }
     private(set) var bounceRow: NSView!
 
     /// Under VIEW: CAMERA, then IMAGE.
-    var cameraViews: [NSView] { [cameraHead] + cameraRows + [image.fold] + image.rows }
-    /// Below LOOK / ANIMATION.
-    var lowerViews: [NSView] { [qualityFold] + qualityRows + [dofFold] + dofRows + [exposureHead, exposure, styleFold] + styleRows + [advancedFold] + advancedRows }
+    var cameraViews: [NSView] { [cameraHead] + cameraRows + [image.fold] + imageRows }
+    /// Inside LOOK.
+    var lowerViews: [NSView] { [exposureHead, exposure, styleFold] + styleRows }
 
     init() {
         target.panel = self
@@ -151,9 +148,8 @@ final class LookPanel {
         sharpen.onChange = { [weak self] v, f in self?.onSharpen?(v, f) }
         for (i, f) in folds.enumerated() {
             f.tag = i; f.target = target; f.action = #selector(Target.fold(_:))
-            tip(f, ["Quality preset, light bounces, preview denoise", "Aperture and focus", "Bloom and chromatic aberration",
-                    "Grade the finished picture: never re-renders", "Angle, framing, lens, shift, saved views", "Image brightness",
-                    "Size, aspect and print size of the render"][i])
+            tip(f, ["Grade the finished picture: never re-renders", "Angle, framing, lens, focus, shift, saved views", "Image brightness",
+                    "Size, shape and quality of the render"][i])
         }
         if ControlsPanel.startsFolded { open = open.map { _ in false } }
         applyFolds()
@@ -179,9 +175,9 @@ final class LookPanel {
         return b
     }
 
-    private var folds: [NSButton] { [qualityFold, dofFold, advancedFold, styleFold, cameraHead, exposureHead, image.fold] }
+    private var folds: [NSButton] { [styleFold, cameraHead, exposureHead, image.fold] }
     /// The folds inside LOOK, each with its place in `open`.
-    var lowerFolds: [(Int, NSButton)] { [0, 1, 5, 3, 2].map { ($0, folds[$0]) } }
+    var lowerFolds: [(Int, NSButton)] { [Self.exposureAt, Self.styleAt].map { ($0, folds[$0]) } }
 
     func setOpen(_ i: Int, _ o: Bool) {
         let opens = o && !open[i]
@@ -193,14 +189,12 @@ final class LookPanel {
     }
 
     private func applyFolds() {
-        for (i, (f, rows)) in [(qualityFold, qualityRows), (dofFold, dofRows), (advancedFold, advancedRows), (styleFold, styleRows), (cameraHead, cameraRows), (exposureHead, [exposure])].enumerated() {
+        for (i, (f, rows)) in [(styleFold, styleRows), (cameraHead, cameraRows), (exposureHead, [exposure]), (image.fold, qualityRows)].enumerated() {
             f.image = NSImage(systemSymbolName: open[i] ? "chevron.down" : "chevron.right", accessibilityDescription: open[i] ? "Collapse" : "Expand")?
                 .withSymbolConfiguration(.init(pointSize: 8, weight: .bold))
             for v in rows { v.isHidden = !open[i] }
         }
-        image.fold.image = NSImage(systemSymbolName: open[6] ? "chevron.down" : "chevron.right", accessibilityDescription: open[6] ? "Collapse" : "Expand")?
-            .withSymbolConfiguration(.init(pointSize: 8, weight: .bold))
-        image.setOpen(open[6])
+        image.setOpen(open[Self.imageAt])
     }
 
     /// The saved views by name, then Rename… and Delete for the current one.

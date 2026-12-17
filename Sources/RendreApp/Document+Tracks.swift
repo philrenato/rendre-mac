@@ -101,9 +101,9 @@ extension Document {
             let e = rec["emis"].flatMap { v -> [Double]? in if case .array(let a) = v { return a.compactMap { if case .number(let n) = $0 { return n }; return nil } }; return nil } ?? [1, 1, 1]
             let key = [trackClock, e.count > 0 ? e[0] : 1, e.count > 1 ? e[1] : 1, e.count > 2 ? e[2] : 1, rec.or("emisStr", 0)]
             if let j = t.emis.firstIndex(where: { $0.part == pi }) { Self.upsert(&t.emis[j].keys, key) } else { t.emis.append(AnimTracks.EmisTrack(part: pi, keys: [key])) }
-        } else { viewport?.flash("Pick a light or a glowing part first, then ◆ Colour.", seconds: 3); return }
-        setTracks(t, action: "Colour Key")
-        viewport?.flash("◆ colour key at \(String(format: "%.1f", trackClock)) s", seconds: 2)
+        } else { viewport?.flash("Pick a light or a glowing part first, then ◆ Color.", seconds: 3); return }
+        setTracks(t, action: "Color Key")
+        viewport?.flash("◆ color key at \(String(format: "%.1f", trackClock)) s", seconds: 2)
     }
 
     /// The scene second the clock runs to (the last frame, or the whole length when it loops).
@@ -163,14 +163,14 @@ extension Document {
         guard let w = window else { return }
         let p = NSOpenPanel()
         p.allowedContentTypes = [.json]
-        p.message = "A file of per-frame colours: fps and frames of #rrggbb lists, one entry per light."
+        p.message = "A file of per-frame colors: fps and frames of #rrggbb lists, one entry per light."
         p.beginSheetModal(for: w) { [weak self] r in MainActor.assumeIsolated { if r == .OK, let u = p.url { self?.loadTrackColours(u) } } }
     }
 
     func loadTrackColours(_ u: URL) {
         guard !trackBusy() else { return }
         guard let data = try? Data(contentsOf: u), case .object(let o)? = try? JSONCodec.parse(data), let fps = o["fps"]?.double, fps > 0,
-              let rows = o["frames"]?.array, !rows.isEmpty else { viewport?.flash("Couldn’t read that colour file.", seconds: 4); return }
+              let rows = o["frames"]?.array, !rows.isEmpty else { viewport?.flash("Couldn’t read that color file.", seconds: 4); return }
         let frames: [[[Double]]] = rows.compactMap { r in
             guard let a = r.array else { return nil }
             return a.compactMap { c -> [Double]? in
@@ -179,7 +179,7 @@ extension Document {
             }
         }
         let n = frames.map(\.count).min() ?? 0
-        guard n > 0 else { viewport?.flash("That colour file has no colours.", seconds: 4); return }
+        guard n > 0 else { viewport?.flash("That color file has no colors.", seconds: 4); return }
         var t = anim.tracks ?? AnimTracks()
         func linear(_ c: Double) -> Double { c > 0.04045 ? pow((c + 0.055) / 1.055, 2.4) : c / 12.92 }
         if !lights.isEmpty {
@@ -192,7 +192,7 @@ extension Document {
         } else {
             guard let r = viewport?.renderer else { return }
             let glowing = (0 ..< r.scene.partCount).filter { $0 != r.scene.groundPart && (effectiveRecord($0)?.or("emisStr", 0) ?? 0) > 0 }
-            guard !glowing.isEmpty else { viewport?.flash("No lights or glowing parts to take the colours.", seconds: 4); return }
+            guard !glowing.isEmpty else { viewport?.flash("No lights or glowing parts to take the colors.", seconds: 4); return }
             t.emis = glowing.prefix(n).enumerated().map { i, pi in
                 let s = effectiveRecord(pi)?.or("emisStr", 0) ?? 1
                 return AnimTracks.EmisTrack(part: pi, keys: frames.enumerated().map { f, row in
@@ -201,8 +201,8 @@ extension Document {
                 })
             }
         }
-        setTracks(t, action: "Load Colours")
-        viewport?.flash("Colours loaded: \(n) \(lights.isEmpty ? "glowing part" : "light")\(n == 1 ? "" : "s"), \(frames.count) frames.", seconds: 3)
+        setTracks(t, action: "Load Colors")
+        viewport?.flash("Colors loaded: \(n) \(lights.isEmpty ? "glowing part" : "light")\(n == 1 ? "" : "s"), \(frames.count) frames.", seconds: 3)
     }
 
     func trackClear() {

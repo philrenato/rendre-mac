@@ -198,18 +198,14 @@ extension Document {
         case "nav": return vp.navViews.first?.superview
         case "nav.gumball": return vp.gumballButton
         case "look.angles", "look.shift":
-            if !vp.controls.look.open[4] { vp.controls.look.setOpen(4, true) }
+            if !vp.controls.look.open[LookPanel.cameraAt] { vp.controls.look.setOpen(LookPanel.cameraAt, true) }
             return name == "look.angles" ? vp.controls.look.angles : vp.controls.look.shiftV
         case "look.quality":
-            if !vp.controls.lookOpen { vp.controls.setLookOpen(true) }
-            if !vp.controls.look.open[0] { vp.controls.look.setOpen(0, true) }
+            if !vp.controls.look.open[LookPanel.imageAt] { vp.controls.look.setOpen(LookPanel.imageAt, true) }
             return vp.controls.look.quality
-        case "look.advancedFold":
-            if !vp.controls.lookOpen { vp.controls.setLookOpen(true) }
-            return vp.controls.look.advancedFold
         case "look.styleFold":
             if !vp.controls.lookOpen { vp.controls.setLookOpen(true) }
-            if !vp.controls.look.open[3] { vp.controls.look.setOpen(3, true) }
+            if !vp.controls.look.open[LookPanel.styleAt] { vp.controls.look.setOpen(LookPanel.styleAt, true) }
             return vp.controls.look.styleFold
         case "parts":
             if vp.parts.isCollapsed { vp.parts.setCollapsed(false) }

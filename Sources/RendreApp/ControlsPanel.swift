@@ -44,7 +44,7 @@ final class ControlsPanel: StagePanel {
     let filiRow = NSStackView()
     /// A switch flipped: "on", "lines", "creaseDashes" or "membrane", and its new state.
     var onFili: ((String, Bool) -> Void)?
-    /// CAMERA, IMAGE, QUALITY, DEPTH OF FIELD, EXPOSURE, ADVANCED / LENS (LookPanel.swift).
+    /// CAMERA, IMAGE, EXPOSURE, IMAGE STYLE (LookPanel.swift).
     let look = LookPanel()
     let importButton = NSButton(title: "Import…", target: nil, action: nil)
     let addToSceneBox = ChoiceButton(checkboxWithTitle: "Add to scene", target: nil, action: nil)
@@ -139,7 +139,7 @@ final class ControlsPanel: StagePanel {
         addToSceneBox.font = .systemFont(ofSize: 12)
         tip(addToSceneBox, "The next Import lands beside what’s on the stage")
         lookFold.target = self; lookFold.action = #selector(foldPressed(_:))
-        tip(lookFold, "Compare, lens, moods, looks, quality, exposure")
+        tip(lookFold, "Compare, lens, moods, looks, exposure, image style")
         animFold.target = self; animFold.action = #selector(animFoldPressed(_:))
         tip(animFold, "Play, camera, explode, motion, lighting")
         wireAnimation()
@@ -223,7 +223,7 @@ final class ControlsPanel: StagePanel {
         rows.setCustomSpacing(10, after: look.lens); rows.setCustomSpacing(8, after: sep1); rows.setCustomSpacing(8, after: sep3)
         rows.setCustomSpacing(10, after: lookDrawer)
         rows.setCustomSpacing(10, after: look.viewsRow)
-        rows.setCustomSpacing(3, after: look.angleKey); rows.setCustomSpacing(3, after: look.cropKey); rows.setCustomSpacing(10, after: look.angles)
+        rows.setCustomSpacing(3, after: look.angleKey); rows.setCustomSpacing(3, after: look.cropKey); rows.setCustomSpacing(3, after: look.dofKey); rows.setCustomSpacing(3, after: look.qualityKey); rows.setCustomSpacing(10, after: look.focusPick); rows.setCustomSpacing(10, after: look.angles)
         look.onFold = { [weak self] in self?.needsLayout = true }
         look.onOpening = { [weak self] f in self?.shutOthers(than: f) }
         look.onOpened = { [weak self] f in self?.bringIntoView(f) }
@@ -330,7 +330,8 @@ final class ControlsPanel: StagePanel {
     /// The section heads in the column's order, each with whether it is open and how it shuts.
     private var sections: [(head: NSButton, open: Bool, shut: () -> Void)] {
         [(sceneFold, !sceneBox.isHidden, { self.setDrawer(0, false) }), (viewFold, !viewBox.isHidden, { self.setDrawer(1, false) }),
-         (look.cameraHead, look.open[4], { self.look.setOpen(4, false) }), (look.image.fold, look.open[6], { self.look.setOpen(6, false) }),
+         (look.cameraHead, look.open[LookPanel.cameraAt], { self.look.setOpen(LookPanel.cameraAt, false) }),
+         (look.image.fold, look.open[LookPanel.imageAt], { self.look.setOpen(LookPanel.imageAt, false) }),
          (lookFold, lookOpen, { self.setLookOpen(false) }), (animFold, animOpen, { self.setAnimationOpen(false) })]
     }
     private var lookSections: [(head: NSButton, open: Bool, shut: () -> Void)] {

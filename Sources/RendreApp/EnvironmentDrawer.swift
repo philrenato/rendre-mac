@@ -351,9 +351,11 @@ final class SliderRow: NSView, NSTextFieldDelegate {
 final class TrackingSlider: NSSlider {
     private(set) var isHeld = false
     var onRelease: (() -> Void)?
+    /// Set by test scripts: moves the knob in place of AppKit's tracking loop, which can end at once on simulated events.
+    static var trackHook: ((TrackingSlider) -> Void)?
     override func mouseDown(with e: NSEvent) {
         isHeld = true
-        super.mouseDown(with: e)
+        if let hook = Self.trackHook { hook(self) } else { super.mouseDown(with: e) }
         isHeld = false
         onRelease?()
     }

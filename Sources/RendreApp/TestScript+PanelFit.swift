@@ -88,7 +88,7 @@ extension TestScript {
     /// solve landing after a person has moved on.
     private func sectionClicks(_ c: ControlsPanel, _ d: Document) async throws -> [[String: Any]] {
         let top: [(String, NSButton, () -> Bool)] = [("SCENE", c.sceneFold, { !c.sceneBox.isHidden }), ("VIEW", c.viewFold, { !c.viewBox.isHidden }),
-            ("CAMERA", c.look.cameraHead, { c.look.open[4] }), ("IMAGE", c.look.image.fold, { c.look.open[6] }), ("LOOK", c.lookFold, { c.lookOpen }), ("ANIMATION", c.animFold, { c.animOpen })]
+            ("CAMERA", c.look.cameraHead, { c.look.open[LookPanel.cameraAt] }), ("IMAGE", c.look.image.fold, { c.look.open[LookPanel.imageAt] }), ("LOOK", c.lookFold, { c.lookOpen }), ("ANIMATION", c.animFold, { c.animOpen })]
         let inner: [(String, NSButton, () -> Bool)] = c.look.lowerFolds.map { i, f in (f.attributedTitle.string, f, { c.look.open[i] }) }
         var out: [[String: Any]] = []
         func note(_ what: String, _ head: NSView?) async throws {
@@ -101,7 +101,7 @@ extension TestScript {
         top[4].1.performClick(nil)
         for s in inner { s.1.performClick(nil); try await note(s.0, s.1) }
         top[2].1.performClick(nil)
-        for t in ["look.advancedFold", "look.quality", "look.styleFold", "look.angles"] { try await note("help " + t, d.helpControl(t)) }
+        for t in ["look.quality", "look.styleFold", "look.angles"] { try await note("help " + t, d.helpControl(t)) }
         let f = c.look.lens.textField
         if let w = f.window {
             let took = w.makeFirstResponder(f), ed = f.currentEditor()

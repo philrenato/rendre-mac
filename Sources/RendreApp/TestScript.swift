@@ -1750,7 +1750,17 @@ final class TestScript {
             let target = a["position"] as? Double ?? (sl.minValue + (to - (a["lo"] as? Double ?? 0)) * k)
             let from = sl.doubleValue
             w.makeKey()
-            try await press(w, (0 ... n).map { knobPoint(sl, from + (target - from) * Double($0) / Double(n)) })
+            let at = (0 ... n).map { from + (target - from) * Double($0) / Double(n) }
+            try await press(w, at.map { knobPoint(sl, $0) })
+            // a bare NSSlider can also ignore simulated drags: then the knob is moved inside the same press and release
+            if sl is TrackingSlider, abs(sl.doubleValue - from) < 1e-6, abs(target - from) >= 1 {
+                // AppKit writes the ignored press's own value once more a moment after it: let that land first
+                try await Task.sleep(nanoseconds: 400_000_000)
+                TrackingSlider.trackHook = { s in for v in at.dropFirst() { s.doubleValue = v; s.sendAction(s.action, to: s.target) } }
+                defer { TrackingSlider.trackHook = nil }
+                try await press(w, [knobPoint(sl, from)])
+                rec["hooked"] = true
+            }
             closeUndoGroup()
             try await Task.sleep(nanoseconds: 150_000_000)
             rec["slider"] = sl.doubleValue
@@ -4066,7 +4076,7 @@ final class TestScript {
                             "ratio": [ip.ratioW.stringValue, ip.ratioH.stringValue], "ratioShown": !ip.ratioRow.isHiddenOrHasHiddenAncestor,
                             "unit": ip.unit.titleOfSelectedItem ?? "", "dpi": ip.dpi.stringValue, "dpiShown": !ip.dpi.isHiddenOrHasHiddenAncestor,
                             "readout": ip.readout.stringValue, "lock": ip.lock.state == .on, "open": ip.isOpen,
-                            "foldTitle": vp.controls.look.qualityFold.title]
+                            "foldTitle": vp.controls.look.qualityKey.stringValue]
             if let b = vp.safeBoxRect { rec["safeBox"] = ["w": Double(b.width), "h": Double(b.height), "aspect": Double(b.width / b.height)] }
             rec["safeAspect"] = vp.safeAspect
             if let sh = d.stillSheetOpen {
@@ -4666,9 +4676,6 @@ final class TestScript {
         case "look.exposure": vp.controls.look.exposure
         case "look.bloom": vp.controls.look.bloom
         case "look.aberration": vp.controls.look.aberration
-        case "look.qualityFold": vp.controls.look.qualityFold
-        case "look.dofFold": vp.controls.look.dofFold
-        case "look.advancedFold": vp.controls.look.advancedFold
         case "look.styleFold": vp.controls.look.styleFold
         case "look.whiteBalance": vp.controls.look.whiteBalance
         case "look.contrast": vp.controls.look.contrast

@@ -22,15 +22,15 @@ final class AnimationBox: NSStackView {
     let keyCount = NSTextField(labelWithString: "")
     let exNote = AnimationBox.note(), motionNote = AnimationBox.note(), lookNote = AnimationBox.note()
     let trackCamera = NSButton(title: "◆ Camera", target: nil, action: nil), trackDome = NSButton(title: "◆ Dome", target: nil, action: nil)
-    let trackPart = NSButton(title: "◆ Part", target: nil, action: nil), trackColour = NSButton(title: "◆ Colour", target: nil, action: nil)
-    let trackColours = NSButton(title: "Colours…", target: nil, action: nil), trackClear = NSButton(title: "Clear", target: nil, action: nil)
+    let trackPart = NSButton(title: "◆ Part", target: nil, action: nil), trackColour = NSButton(title: "◆ Color", target: nil, action: nil)
+    let trackColours = NSButton(title: "Colors…", target: nil, action: nil), trackClear = NSButton(title: "Clear", target: nil, action: nil)
     let trackMaterial = NSButton(title: "◆ Material", target: nil, action: nil), trackSteep = NSButton(title: "Steep", target: nil, action: nil)
     let trackCount = NSTextField(labelWithString: "")
     let roll = SliderRow(title: "Roll", unit: "°", lo: -15, hi: 15, k: 10, digits: 1, tip: "Tilt the camera about its sight line")
     let partTurn = SliderRow(title: "Part turn", unit: "°", lo: -180, hi: 180, k: 1, digits: 0, tip: "Degrees the picked part turns about its vertical")
-    let partX = SliderRow(title: "Part move X", unit: "mm", lo: -10, hi: 10, k: 10, digits: 1, tip: "Millimetres the picked part slides along X")
-    let partY = SliderRow(title: "Part move Y", unit: "mm", lo: -10, hi: 10, k: 10, digits: 1, tip: "Millimetres the picked part rises or sinks")
-    let partZ = SliderRow(title: "Part move Z", unit: "mm", lo: -10, hi: 10, k: 10, digits: 1, tip: "Millimetres the picked part slides along Z")
+    let partX = SliderRow(title: "Part move X", unit: "mm", lo: -10, hi: 10, k: 10, digits: 1, tip: "Millimeters the picked part slides along X")
+    let partY = SliderRow(title: "Part move Y", unit: "mm", lo: -10, hi: 10, k: 10, digits: 1, tip: "Millimeters the picked part rises or sinks")
+    let partZ = SliderRow(title: "Part move Z", unit: "mm", lo: -10, hi: 10, k: 10, digits: 1, tip: "Millimeters the picked part slides along Z")
     private weak var panel: ControlsPanel?
     private var shotRow: NSView!
     /// MOVING's rows with the note under each: the gap closes up only while the note shows.
@@ -109,10 +109,10 @@ final class AnimationBox: NSStackView {
         for (b, t, a) in [(trackCamera, "Key the camera, roll included, at the clock", #selector(trackCameraPressed(_:))),
                           (trackDome, "Key the studio turn at the clock", #selector(trackDomePressed(_:))),
                           (trackPart, "Key the picked part’s turn and move at the clock", #selector(trackPartPressed(_:))),
-                          (trackColour, "Key a picked light or glowing part’s colour", #selector(trackColourPressed(_:))),
-                          (trackMaterial, "Key the picked part’s medium density and colour at the clock", #selector(trackMaterialPressed(_:))),
+                          (trackColour, "Key a picked light or glowing part’s color", #selector(trackColourPressed(_:))),
+                          (trackMaterial, "Key the picked part’s medium density and color at the clock", #selector(trackMaterialPressed(_:))),
                           (trackSteep, "Picked medium goes from weak to full strength over the film", #selector(trackSteepPressed(_:))),
-                          (trackColours, "Load a file of per-frame light colours", #selector(trackColoursPressed(_:))),
+                          (trackColours, "Load a file of per-frame light colors", #selector(trackColoursPressed(_:))),
                           (trackClear, "Delete every track key", #selector(trackClearPressed(_:)))] {
             b.bezelStyle = .push; b.controlSize = .small; b.font = .systemFont(ofSize: 11); b.target = self; b.action = a; tip(b, t)
             b.setAccessibilityLabel(b.title)

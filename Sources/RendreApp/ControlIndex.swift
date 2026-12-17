@@ -478,7 +478,7 @@ extension Document {
         if !c.lookOpen && inside(c.lookDrawer) { c.setLookOpen(true) }
         if !c.animOpen && inside(c.animBox) { c.setAnimationOpen(true) }
         let lk = c.look
-        for (i, rows) in [lk.qualityRows, lk.dofRows, lk.advancedRows, lk.styleRows, lk.cameraRows, [lk.exposure], lk.image.rows].enumerated()
+        for (i, rows) in [lk.styleRows, lk.cameraRows, [lk.exposure], lk.imageRows].enumerated()
         where !lk.open[i] && rows.contains(where: inside) { lk.setOpen(i, true) }
         for (i, dr) in ([envDrawer, drawer, editor, batchDrawer] as [NSView?]).enumerated() where inside(dr) {
             if dr?.isHidden == true || sidebarCollapsed { showTab(i) }
