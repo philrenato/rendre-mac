@@ -10,15 +10,17 @@ import RendreShared
 import RendreSuperimpute
 
 enum StillFormat: String, CaseIterable, Sendable {
-    case png8, png16, jpeg, tiff16, exr, passes
-    var ext: String { isEXR ? "exr" : self == .jpeg ? "jpg" : self == .tiff16 ? "tif" : "png" }
-    var title: String { ["PNG · 8-bit", "PNG · 16-bit", "JPEG", "TIFF · 16-bit", "EXR · float", "EXR · layered passes"][Self.allCases.firstIndex(of: self)!] }
-    var type: UTType { isEXR ? UTType("com.ilm.openexr-image") ?? .data : self == .jpeg ? .jpeg : self == .tiff16 ? .tiff : .png }
+    case png8, png16, jpeg, hdr, tiff16, exr, passes
+    var ext: String { isEXR ? "exr" : self == .jpeg ? "jpg" : self == .hdr ? "heic" : self == .tiff16 ? "tif" : "png" }
+    var title: String { ["PNG · 8-bit", "PNG · 16-bit", "JPEG", "HDR photo", "TIFF · 16-bit", "EXR · float", "EXR · layered passes"][Self.allCases.firstIndex(of: self)!] }
+    var type: UTType { isEXR ? UTType("com.ilm.openexr-image") ?? .data : self == .jpeg ? .jpeg : self == .hdr ? .heic : self == .tiff16 ? .tiff : .png }
     var isEXR: Bool { self == .exr || self == .passes }
     /// Display-encoded pixels (the present pass), as the PNGs: what the catcher, AfterImage and the recipe read.
     var isDisplay: Bool { !isEXR }
-    /// Carries an alpha channel: a JPEG takes the background color behind the model instead.
-    var hasAlpha: Bool { self != .jpeg }
+    /// Carries an alpha channel: a JPEG and an HDR photo take the background color behind the model instead.
+    var hasAlpha: Bool { self != .jpeg && self != .hdr }
+    /// This Mac can write it.
+    var available: Bool { self != .hdr || HDRPhoto.available }
     var bits: Int { self == .png16 || self == .tiff16 ? 16 : 8 }
     static let jpegQuality = 0.92
 }
@@ -280,6 +282,8 @@ struct StillResult: Sendable {
     var width = 0, height = 0, bands = 0, bandRows = 0, apron = 0
     var samples = 0, requested = 0
     var stopped = false, saved = false
+    /// What a person is told in place of "Saved": the picture is in another file than the one asked for.
+    var note: String?
     var traceSeconds = 0.0, denoiseSeconds = 0.0, writeSeconds = 0.0, totalSeconds = 0.0
     var startFootprint: UInt64 = 0, peakFootprint: UInt64 = 0, lifetimeMaxFootprint: UInt64 = 0
     var oidnAlignment = 0, oidnOverlap = 0
@@ -357,6 +361,11 @@ struct StillDebug: Sendable {
     var idsPath: String?
     var tracedPath: String?
     var aovPath: String?
+    /// An HDR photo's finished base (the PNG it is encoded from) kept here.
+    var basePath: String?
+    /// room: the highlights' file is never made. write: the photo's writer refuses.
+    enum HDRFault: String, Sendable { case room, write }
+    var hdrFault: HDRFault?
     /// Bands of at most this many pixels in place of StillJob.maxBandPixels (a small frame cut into bands).
     var bandPixels: Int?
     /// unsigned: the normal guide as aovMain writes it (n*0.5+0.5), unconverted. network: converted twice, so OIDN's
@@ -411,7 +420,9 @@ struct StillPipelines {
         let ndc = try NSRegularExpression(pattern: #"float ndcY = \(\(\(static_cast<float>\((y\w*)\) \+ 0\.5\) / static_cast<float>\(_e\d+\)\) \* 2\.0\) - 1\.0;"#)
         let off = try NSRegularExpression(pattern: #"(metal::float2 off = .*metal::float2\(static_cast<float>\(_e\d+\), )static_cast<float>\(_e\d+\)\);"#)
         let r = NSRange(s.startIndex..., in: s)
-        guard ndc.numberOfMatches(in: s, range: r) == 1, off.numberOfMatches(in: s, range: r) == 1 else {
+        let lines = (ndc.numberOfMatches(in: s, range: r), off.numberOfMatches(in: s, range: r))
+        if lines == (0, 0) { return msl }   // made without chromatic aberration: nothing places the band
+        guard lines == (1, 1) else {
             throw GPUError.compile("present: the chromatic aberration lines moved")
         }
         s = ndc.stringByReplacingMatches(in: s, range: r, withTemplate: "float ndcY = ((((static_cast<float>($1) + u.rowOff) + 0.5) / u.cutPos) * 2.0) - 1.0;")
@@ -578,6 +589,9 @@ final class StillJob: @unchecked Sendable {
     private let nL: Int
     private let mixFloats: [Float]
     let afterImage: AfterImageOptions?
+    /// The photo behind the model as this still draws it; nil for a cutout or an EXR, which leave it out.
+    private let photo: (pipes: Kernels.Photo, inputs: PhotoBlocks.Inputs)?
+    private let photoBlocks = PhotoBlocks()
     /// Each part's material row (partMats), for the passes' materialId.
     private let partRows: [UInt32]
     /// Gate faults, read on the main thread: light 1's layer written as zeros, objectId one higher.
@@ -603,11 +617,15 @@ final class StillJob: @unchecked Sendable {
     @MainActor
     init(renderer r: LiveRenderer, camera: OrbitCamera, viewAspect: Double, settings: StillSettings, url: URL, debug: StillDebug = StillDebug(),
          afterImage: AfterImageOptions? = nil) {
+        // the photo is part of the picture a flat file holds: no cutout, no scene-linear layers
+        let shows = r.photoShown && !settings.transparent && !settings.format.isEXR && !Document.mutated("stillNoPhoto")
+        var settings = settings
+        if shows { settings.shadowCatcher = false }   // the photo's floor already takes the shadow
         self.settings = settings; self.url = url; self.debug = debug
         lights = r.rigLights; nL = min(r.rigLights.count, LightRig.kernelMax)
         // the mix the stage shows now (a film frame's audio-reactive intensities included)
         mixFloats = Array(UnsafeBufferPointer(start: r.lightMix.contents().assumingMemoryBound(to: Float.self), count: max(nL, 1) * 4))
-        self.afterImage = settings.format == .png8 || settings.format == .png16 ? afterImage : nil
+        self.afterImage = !shows && (settings.format == .png8 || settings.format == .png16) ? afterImage : nil
         partRows = (0 ..< r.scene.partCount).map { r.scene.partWord($0) & 0x7fff_ffff }
         passFaults = (Document.mutated("passLightZero"), Document.mutated("passIdShift"))
         k = r.k; renderer = r
@@ -625,6 +643,8 @@ final class StillJob: @unchecked Sendable {
         filterBits = (r.filterBitsOverride ?? r.scene.filterBits) | (r.scene.paintActive && !Document.mutated("stillIgnoresPaint") ? 4 : 0)
         words = Document.mutated("stillLiveWords") ? nil : r.baseWords
         style = r.style
+        let lens = r.uniform(camera: cam, width: 8, height: 8, tanFov: tanFov, forwardShift: 0, frame: 0, spp: 0, selected: -1, over: words, photo: false)
+        if shows, let pipes = try? r.k.photo(), let inputs = r.photoInputs(lens) { photo = (pipes, inputs) } else { photo = nil }
         accel = r.scene.accel; subAccels = r.scene.subAccels; tracePipe = r.scene.tracePipe
         sphAccel = r.scene.sphAccel; viewPoints = r.viewFrame.map { Double($0.rect.height) } ?? r.viewHeightPoints   // the frame the still is
     }
@@ -646,16 +666,33 @@ final class StillJob: @unchecked Sendable {
     private var previewPx: [UInt8] = [], previewW = 0, previewH = 0, previewAt = 0.0
     /// A job that runs after this one for the same still (the shadow catcher's floor pass); Stop stops both.
     var follower: StillJob?
+    /// An HDR photo's highlights: a Float32 a pixel, what the finished picture is multiplied by there (HDRPhoto.gain). Set before run;
+    /// the picture itself is the same with or without it.
+    var gain: RowFile?
     /// Superimpute: this machine's part of a still traced by several (StillSplit). The follower is traced whole.
     var split: StillSplit?
 
     /// The shadow catcher reads its shadow off the lit floor as a plane: envVis 1 (no cove), the white floor off.
     private func catcherWords(_ w: inout [UInt32]) {
         // the filter bits as they were at init: a part hidden then is hidden for the whole still
-        if !Document.mutated("stillSharesBuffers") { renderer.scene.writeBackdrop(&w, bits: filterBits) }
+        if !Document.mutated("stillSharesBuffers") { backdrop(&w) }
         guard settings.shadowCatcher else { return }
         w[20] = 1; w[176] = Float(0).bitPattern
     }
+    /// The scene's backdrop words with the still's own filter bits; over a photo the cage's class is not split off.
+    private func backdrop(_ u: inout [UInt32]) {
+        renderer.scene.writeBackdrop(&u, bits: Document.mutated("stillSharesBuffers") ? renderer.scene.filterBits : filterBits)
+        if photo != nil { u[178] = 0 }
+    }
+
+    /// The photo's block for the rows from `top` of the W × H still.
+    private func photoPlace(top: Int, width W: Int, height H: Int) -> MTLBuffer? {
+        guard let photo else { return nil }
+        let at = PhotoPlacement(camera: camera, tanFov: tanFov, cx: Double(W) / 2, cy: Double(H) / 2 - Double(top), fh: Double(H),
+                                aspect: Double(W) / Double(H))
+        return photoBlocks.place(photo.inputs, at, device: k.ctx.device)
+    }
+
     var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
 
     struct Failure: Error, CustomStringConvertible { let description: String }
@@ -685,20 +722,23 @@ final class StillJob: @unchecked Sendable {
         if let dn { let t = try dn.tiling(); res.oidnAlignment = t.alignment; res.oidnOverlap = t.overlap }
 
         // bands
-        var u0 = renderer.uniform(camera: camera, width: W, height: H, tanFov: tanFov, forwardShift: 0, frame: 0, spp: 0, selected: -1, over: words)
+        var u0 = renderer.uniform(camera: camera, width: W, height: H, tanFov: tanFov, forwardShift: 0, frame: 0, spp: 0, selected: -1, over: words,
+                                  photo: photo != nil)
         catcherWords(&u0)
         do {
             var h: UInt64 = 0xcbf2_9ce4_8422_2325
             func eat(_ x: UInt32) { for k in 0 ..< 4 { h = (h ^ UInt64((x >> (8 * UInt32(k))) & 0xff)) &* 0x100_0000_01b3 } }
             var hu = u0
-            renderer.scene.writeBackdrop(&hu, bits: Document.mutated("stillSharesBuffers") ? renderer.scene.filterBits : filterBits)
+            backdrop(&hu)
             hu.forEach(eat); mixFloats.forEach { eat($0.bitPattern) }; style.block().forEach { eat($0.bitPattern) }
             res.wordsHash = h
         }
         func uf(_ i: Int) -> Double { Double(Float(bitPattern: u0[i])) }
         let nL = self.nL, ai = afterImage
         res.lights = nL
-        let blocks = renderer.scene.accumBlocks, split = blocks == 2
+        // accumBlocks: accum's (with a photo the model's light and the photo's share); blocks: every other layer's
+        let blocks = photo != nil ? 1 : renderer.scene.accumBlocks, split = blocks == 2, accumBlocks = photo != nil ? 2 : blocks
+        if photo != nil && si != nil { throw Failure(description: "a still with a photo behind the model is traced on this Mac alone") }
         let splitPresent = split && !settings.format.isEXR
         // red filiOpacityRadiance: a PNG presents the linear fold (the two kinds of path mixed as radiance, one accumulation)
         let radianceRed = split && Document.mutated("filiOpacityRadiance")
@@ -732,7 +772,7 @@ final class StillJob: @unchecked Sendable {
             return b
         }
         let px = W * maxBH
-        let accum = try shared(px * 16 * blocks, "accum"), ids = try shared(px * 4 * blocks, "idBuf")
+        let accum = try shared(px * 16 * accumBlocks, "accum"), ids = try shared(px * 4 * blocks, "idBuf")
         let passes = settings.format == .passes
         let alb = dn != nil || passes ? try shared(px * 16, "aovAlb") : nil
         let nrm = dn != nil || passes ? try shared(px * 16, "aovNrm") : nil
@@ -742,9 +782,9 @@ final class StillJob: @unchecked Sendable {
         mixFloats.withUnsafeBytes { memcpy(mixBuf.contents(), $0.baseAddress!, min($0.count, mixBuf.length)) }
         let envAcc = ai?.env == true ? try shared(px * 16 * blocks, "accumEnv") : nil
         let aiOut = ai != nil ? try shared(px * 16, "afterimage") : nil
-        let mixed = (nL > 0 && (dn != nil || settings.format.isEXR)) || (splitPresent && dn != nil) ? try shared(px * 16, "mixed") : nil
+        let mixed = (nL > 0 && (dn != nil || settings.format.isEXR)) || ((splitPresent || photo != nil) && dn != nil) ? try shared(px * 16, "mixed") : nil
         // splitPresent: both denoised blocks, laid out as the present reads them (block k at k·W·bh)
-        let out2 = splitPresent && dn != nil ? try shared(px * 16 * 2, "denoised2") : nil
+        let out2 = (splitPresent || photo != nil) && dn != nil ? try shared(px * 16 * 2, "denoised2") : nil
         let foldAcc = fold ? try shared(px * 16, "foldAccum") : nil
         let foldLights = fold && nL > 0 ? try shared(nL * px * 16, "foldLights") : nil
         let foldEnv = fold && envAcc != nil ? try shared(px * 16, "foldEnv") : nil
@@ -792,7 +832,7 @@ final class StillJob: @unchecked Sendable {
                 // it (idBuf, accum and the environment layer hold one layer per block, the lights nL per block, the guides one).
                 // A band taller than the last puts every layer later than it was, so the layers move last to first (walked first
                 // to last, a layer's rows would land on the next layer's before those moved); otherwise first to last.
-                let layered: [(MTLBuffer, Int, Int)] = [(ids, blocks, 4), (accum, blocks, 16)] + (alb.map { [($0, 1, 16)] } ?? []) + (nrm.map { [($0, 1, 16)] } ?? [])
+                let layered: [(MTLBuffer, Int, Int)] = [(ids, blocks, 4), (accum, accumBlocks, 16)] + (alb.map { [($0, 1, 16)] } ?? []) + (nrm.map { [($0, 1, 16)] } ?? [])
                     + (envAcc.map { [($0, blocks, 16)] } ?? []) + (lightsBuf.map { [($0, nL * blocks, 16)] } ?? [])
                 for (buf, layers, bpp) in layered {
                     for l in bh > prevBH && !Document.mutated("bandCarryAscending") ? Array((0 ..< layers).reversed()) : Array(0 ..< layers) {
@@ -822,7 +862,7 @@ final class StillJob: @unchecked Sendable {
             func u(_ s: Int, top: Int, h: Int) -> [UInt32] {
                 var w = renderer.uniform(camera: camera, width: W, height: h, tanFov: tanFov * Double(h) / Double(H),
                                          forwardShift: tanFov * (1 - Double(2 * top + h) / Double(H)),
-                                         frame: UInt32(s + 77777 + Self.seedOffset), spp: Float(s), selected: -1, over: words)
+                                         frame: UInt32(s + 77777 + Self.seedOffset), spp: Float(s), selected: -1, over: words, photo: photo != nil)
                 w[36] = Float(0).bitPattern   // the present pass's preview denoise: never on a still
                 catcherWords(&w)
                 return w
@@ -836,6 +876,8 @@ final class StillJob: @unchecked Sendable {
                 return w
             }
 
+            let place = photoPlace(top: p0, width: W, height: H)
+            if photo != nil && place == nil { throw GPUError.allocation("the photo's block") }
             /// Samples [s, s + n) of band rows [cursor, cursor + rows) (from the band's first untraced row) into `acc`, in one
             /// command buffer; its GPU milliseconds.
             func traceBuffer(_ s: Int, _ n: Int, cursor: Int, rows: Int, acc: MTLBuffer, environment: Bool = true) throws -> Double {
@@ -844,7 +886,7 @@ final class StillJob: @unchecked Sendable {
                     var w = ut(order[s + i])
                     w[37] = Float(carried + cursor).bitPattern
                     if !environment { w[19] = Float(0).bitPattern }
-                    encodeTrace(cb, w, accum: acc, ids: ids, lights: lightsBuf, width: W, rows: rows)
+                    encodeTrace(cb, w, accum: acc, ids: ids, lights: lightsBuf, width: W, rows: rows, place: place)
                 }
                 cb.commit(); cb.waitUntilCompleted()
                 if let e = cb.error { throw GPUStop(error: e as NSError) }
@@ -913,15 +955,20 @@ final class StillJob: @unchecked Sendable {
                 rp.colorAttachments[0].texture = target; rp.colorAttachments[0].loadAction = .dontCare; rp.colorAttachments[0].storeAction = .store
                 guard let enc = cb.makeRenderCommandEncoder(descriptor: rp) else { return }
                 enc.setViewport(MTLViewport(originX: 0, originY: 0, width: Double(W), height: Double(bh), znear: 0, zfar: 1))
-                enc.setRenderPipelineState(sp.presentFor(pu))
+                var photoSizes: [UInt32] = []
+                if let photo, let place {
+                    enc.setRenderPipelineState(photo.pipes.stillPresent)
+                    k.bindPhoto(enc, image: photo.inputs.image, place: place, raw: accum)
+                    photoSizes = [UInt32(clamping: W * bh * 16 * accumBlocks)]
+                } else { enc.setRenderPipelineState(sp.presentFor(pu)) }
                 pu.withUnsafeBytes { enc.setFragmentBytes($0.baseAddress!, length: 1312, index: 0) }
                 enc.setFragmentBuffer(accum, offset: 0, index: 1); enc.setFragmentBuffer(ids, offset: 0, index: 2)
                 let al = lightsBuf ?? bufs["accumLights"]!
                 enc.setFragmentBuffer(al, offset: 0, index: 3); enc.setFragmentBuffer(mixBuf, offset: 0, index: 4)
                 var st = style.block(rowOff: p0, fullH: H)
                 enc.setFragmentBytes(&st, length: 32, index: 5)
-                var sizes: [UInt32] = [UInt32(clamping: W * bh * 16 * blocks), UInt32(clamping: W * bh * 4 * blocks), UInt32(clamping: lightsBuf != nil ? nL * W * bh * 16 * blocks : al.length), UInt32(clamping: mixBuf.length)]
-                enc.setFragmentBytes(&sizes, length: 16, index: 30)
+                var sizes: [UInt32] = [UInt32(clamping: W * bh * 16 * accumBlocks), UInt32(clamping: W * bh * 4 * blocks), UInt32(clamping: lightsBuf != nil ? nL * W * bh * 16 * blocks : al.length), UInt32(clamping: mixBuf.length)] + photoSizes
+                enc.setFragmentBytes(&sizes, length: sizes.count * 4, index: 30)
                 enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 drawCage(enc, frame: u0, width: W, height: H, y0: p0, rows: bh)
                 enc.endEncoding()
@@ -1105,6 +1152,15 @@ final class StillJob: @unchecked Sendable {
                         crush()
                         memcpy(out2.contents() + k * W * bh * 16, out.contents(), W * bh * 16)
                     }
+                } else if photo != nil, let mixed, let out2 {
+                    // the model's light with its layers, then the photo's share on its own, both still in sums
+                    if nL == 0 { memcpy(mixed.contents(), accum.contents(), W * bh * 16) }
+                    for k in 0 ..< 2 {
+                        if k == 1 { memcpy(mixed.contents(), accum.contents() + W * bh * 16, W * bh * 16) }
+                        if Document.mutated("denoiseInputUlp") { Self.nudgeOneUlp(mixed, pixels: W * bh) }
+                        try dn.denoise(color: mixed, albedo: alb, normal: nrm, output: out, width: W, height: bh, pixelStride: 16, inputScale: 1 / Float(finalSpp), maxMemoryMB: Self.denoiseMemoryMB)
+                        memcpy(out2.contents() + k * W * bh * 16, out.contents(), W * bh * 16)
+                    }
                 } else {
                     if Document.mutated("denoiseInputUlp") { Self.nudgeOneUlp(mixed ?? accA, pixels: W * bh) }
                     try dn.denoise(color: mixed ?? accA, albedo: alb, normal: nrm, output: out, width: W, height: bh, pixelStride: 16, inputScale: 1 / Float(finalSpp), maxMemoryMB: Self.denoiseMemoryMB)
@@ -1182,7 +1238,12 @@ final class StillJob: @unchecked Sendable {
                 rp.colorAttachments[0].texture = target; rp.colorAttachments[0].loadAction = .dontCare; rp.colorAttachments[0].storeAction = .store
                 guard let enc = cb.makeRenderCommandEncoder(descriptor: rp) else { throw GPUError.allocation("present encoder") }
                 enc.setViewport(MTLViewport(originX: 0, originY: 0, width: Double(W), height: Double(bh), znear: 0, zfar: 1))
-                enc.setRenderPipelineState(sp.presentFor(pu, alpha: alpha))
+                var photoSizes: [UInt32] = []
+                if let photo, let place {
+                    enc.setRenderPipelineState(photo.pipes.stillPresent)
+                    k.bindPhoto(enc, image: photo.inputs.image, place: place, raw: accum)
+                    photoSizes = [UInt32(clamping: W * bh * 16 * accumBlocks)]
+                } else { enc.setRenderPipelineState(sp.presentFor(pu, alpha: alpha)) }
                 pu.withUnsafeBytes { enc.setFragmentBytes($0.baseAddress!, length: 1312, index: 0) }
                 enc.setFragmentBuffer(src, offset: 0, index: 1)
                 enc.setFragmentBuffer(ids, offset: 0, index: 2)
@@ -1191,9 +1252,9 @@ final class StillJob: @unchecked Sendable {
                 enc.setFragmentBuffer(mixBuf, offset: 0, index: 4)
                 var st = style.block(rowOff: p0, fullH: H)
                 enc.setFragmentBytes(&st, length: 32, index: 5)
-                var sizes: [UInt32] = [UInt32(clamping: W * bh * 16 * blocks), UInt32(clamping: W * bh * 4 * idBlocks),
-                                       UInt32(clamping: lit ? nL * W * bh * 16 * blocks : al.length), UInt32(clamping: mixBuf.length)]
-                enc.setFragmentBytes(&sizes, length: 16, index: 30)
+                var sizes: [UInt32] = [UInt32(clamping: W * bh * 16 * (photo != nil ? 2 : blocks)), UInt32(clamping: W * bh * 4 * idBlocks),
+                                       UInt32(clamping: lit ? nL * W * bh * 16 * blocks : al.length), UInt32(clamping: mixBuf.length)] + photoSizes
+                enc.setFragmentBytes(&sizes, length: sizes.count * 4, index: 30)
                 enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 drawCage(enc, frame: u0, width: W, height: H, y0: p0, rows: bh)
                 enc.endEncoding()
@@ -1204,9 +1265,9 @@ final class StillJob: @unchecked Sendable {
                 return f
             }
             switch fmt {
-            case .png8, .png16, .jpeg, .tiff16:
+            case .png8, .png16, .jpeg, .hdr, .tiff16:
                 let cut = settings.transparent && fmt.hasAlpha
-                let f = try present(color, alpha: cut, lights: out == nil && mixed == nil, resolved: out2 != nil, linear: foldAcc != nil && color === foldAcc)
+                let f = try present(color, alpha: cut, lights: out == nil && mixed == nil, resolved: out2 != nil && photo == nil, linear: foldAcc != nil && color === foldAcc)
                 sample()
                 if preview != nil && !settings.transparent { paintPreview(f, firstRow: y0) }   // the band as saved (denoised)
                 if fmt.bits == 8 {
@@ -1273,6 +1334,37 @@ final class StillJob: @unchecked Sendable {
                 }
                 try o.withUnsafeBytes { try file.append($0) }
             }
+            if let gain {
+                // the light the present pass read, before its display transform (bloom and the image style left out)
+                let c = color.contents().assumingMemoryBound(to: Float.self), id = ids.contents().assumingMemoryBound(to: UInt32.self)
+                let two = splitPresent && !radianceRed, n = W * bh, resolved = out2 != nil && photo == nil
+                let unmixed = out == nil && mixed == nil ? (two ? lightsBuf : lightsA) : nil
+                let ln = unmixed?.contents().assumingMemoryBound(to: Float.self)
+                let trueColor = style.trueColor, flatGain = Document.mutated("hdrFlatGain"), flatFloor = white || settings.shadowCatcher, inv = 1 / Float(finalSpp)
+                /// Block k's gain at band pixel i; nothing traced there, or a floor the picture replaces, is left at 1.
+                func gainAt(_ k: Int, _ i: Int) -> Float {
+                    let pid = id[k * n + i]
+                    if pid == 0 || flatGain || (flatFloor && pid == floorId) { return 1 }
+                    let o = (k * n + i) * 4, w = two ? (resolved ? 1 : 1 / max(c[o + 3], 1)) : inv
+                    var v = SIMD3(c[o], c[o + 1], c[o + 2]) * w
+                    if let ln { for l in 0 ..< nL {
+                        let q = ((k * nL + l) * n + i) * 4, lw = two ? 1 / max(ln[q + 3], 1) : inv
+                        v += SIMD3(ln[q] * mixFloats[l * 4], ln[q + 1] * mixFloats[l * 4 + 1], ln[q + 2] * mixFloats[l * 4 + 2]) * lw
+                    } }
+                    v *= exposure
+                    return HDRPhoto.gain(HDRPhoto.luminance(v.x, v.y, v.z), trueColor: trueColor)
+                }
+                var g = [Float](repeating: 1, count: W * rows)
+                for p in 0 ..< W * rows {
+                    let i = core.lowerBound * W + p
+                    if two {
+                        let a = accW[i * 4 + 3] < 0.5 ? 0 : accW[(n + i) * 4 + 3] < 0.5 ? 1 : opacity
+                        g[p] = a * gainAt(0, i) + (1 - a) * gainAt(1, i)
+                    } else { g[p] = gainAt(0, i) }
+                }
+                // no room for the highlights: the picture goes on without them
+                do { try g.withUnsafeBytes { try gain.append($0) } } catch { self.gain = nil }
+            }
             if let tracedFile {
                 let f = try present(accum, alpha: false, lights: true)
                 var o = [UInt8](repeating: 255, count: f.count)
@@ -1296,7 +1388,7 @@ final class StillJob: @unchecked Sendable {
         let tw = Date()
         let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
         switch fmt {
-        case .png8, .png16, .jpeg, .tiff16:
+        case .png8, .png16, .jpeg, .hdr, .tiff16:
             try file.writeImage(width: W, bitsPerComponent: fmt.bits, float: false, alpha: settings.transparent && fmt.hasAlpha ? .last : .noneSkipLast,
                                 space: srgb, type: fmt.type, properties: settings.fileProperties, to: url)
         case .exr: try file.writeImage(width: W, bitsPerComponent: 32, float: true, alpha: settings.transparent ? .last : .noneSkipLast,
@@ -1354,12 +1446,13 @@ final class StillJob: @unchecked Sendable {
         // lights under the denoiser the mixed color — the band shrinks to hold the same bytes
         // Filigrana opacity (GPUScene.filiSplit): a second block in accum, the layers and the environment layer; a PNG
         // denoises each block (the mixed color and both results); EXR and AfterImage read a linear fold of the two
-        let blocks = renderer.scene.accumBlocks, split = blocks == 2
+        let blocks = photo != nil ? 1 : renderer.scene.accumBlocks, split = blocks == 2
         let splitPresent = split && !settings.format.isEXR
         let radianceRed = split && Document.mutated("filiOpacityRadiance")
         let fold = split && (settings.format.isEXR || ai != nil || radianceRed)
         let envPx = ai?.env == true ? 16 : 0
         let perPx = 84 + 16 * nL + envPx + (ai != nil ? 16 : 0) + (nL > 0 ? 16 : 0)
+            + (photo != nil ? 16 + (settings.denoise ? 48 : 0) : 0)
             + (split ? 16 + 16 * nL + envPx + (settings.denoise && splitPresent ? 48 : 0) + (fold ? 16 * (1 + nL) + envPx : 0) : 0)
         let budget = debug.bandPixels ?? Self.maxBandPixels * 84 / perPx
         if W * H > budget {
@@ -1378,12 +1471,12 @@ final class StillJob: @unchecked Sendable {
         catcherWords(&u0)
         u0[36] = Float(0).bitPattern   // as every sample's words: the present pass's preview denoise is never on in a still
         let own = ownLayout(u0, overlap: overlap, alignment: alignment)
-        renderer.scene.writeBackdrop(&u0, bits: Document.mutated("stillSharesBuffers") ? renderer.scene.filterBits : filterBits)
+        backdrop(&u0)
         return (StillLayout(rows: own.rows, apron: own.apron), u0, nL, renderer.scene.accumBlocks)
     }
 
     /// `own` buffers are bound at a byte offset (a band's first untraced row); their size fields are what follows it.
-    private func bind(_ enc: MTLComputeCommandEncoder, _ slots: TraceSlots, _ u: [UInt32], own: [String: (MTLBuffer, Int)]) {
+    private func bind(_ enc: MTLComputeCommandEncoder, _ slots: TraceSlots, _ u: [UInt32], own: [String: (MTLBuffer, Int)], room: MTLTexture? = nil) {
         for (name, slot) in slots.buffer {
             if name == "u" { u.withUnsafeBytes { enc.setBytes($0.baseAddress!, length: 1312, index: slot) } }
             else if name == "nodes", let accel { enc.setAccelerationStructure(accel, bufferIndex: slot) }
@@ -1394,21 +1487,28 @@ final class StillJob: @unchecked Sendable {
         if let accel { enc.useResource(accel, usage: .read) }
         for a in subAccels { enc.useResource(a, usage: .read) }
         if let sphAccel { enc.useResource(sphAccel, usage: .read) }
-        for (name, slot) in slots.texture { if let t = tex[name] { enc.setTexture(t, index: slot) } }
-        for (name, slot) in slots.sampler { if let x = samp[name] { enc.setSamplerState(x, index: slot) } }
+        for (name, slot) in slots.texture { if let t = name == "roomTex" ? room : tex[name] { enc.setTexture(t, index: slot) } }
+        for (name, slot) in slots.sampler { if let x = name == "roomSamp" ? k.photoSampler : samp[name] { enc.setSamplerState(x, index: slot) } }
         var sizes: [UInt32] = slots.sizeFields.map { fld in UInt32(clamping: own[fld.name].map { $0.0.length - $0.1 } ?? logical[fld.name] ?? 0) }
         if slots.sizesSlot >= 0 { enc.setBytes(&sizes, length: max(sizes.count, 1) * 4, index: slots.sizesSlot) }
     }
 
     /// `rows` rows from u.rowOff on; the buffers are bound whole (the kernel offsets the row itself).
-    private func encodeTrace(_ cb: MTLCommandBuffer, _ u: [UInt32], accum: MTLBuffer, ids: MTLBuffer, lights: MTLBuffer?, width w: Int, rows h: Int) {
+    private func encodeTrace(_ cb: MTLCommandBuffer, _ u: [UInt32], accum: MTLBuffer, ids: MTLBuffer, lights: MTLBuffer?, width w: Int, rows h: Int,
+                             place: MTLBuffer?) {
         guard let enc = cb.makeComputeCommandEncoder() else { return }
-        enc.setComputePipelineState(tracePipe)
         var w32 = u
-        renderer.scene.writeBackdrop(&w32, bits: Document.mutated("stillSharesBuffers") ? renderer.scene.filterBits : filterBits)
+        backdrop(&w32)
         var own: [String: (MTLBuffer, Int)] = ["accum": (accum, 0), "idBuf": (ids, 0)]
         if let lights { own["accumLights"] = (lights, 0) }
-        bind(enc, k.slots, w32, own: own)
+        if let photo, let place, let light = photoBlocks.light(photo.inputs, device: k.ctx.device) {
+            enc.setComputePipelineState(subAccels.isEmpty ? photo.pipes.trace : (try? k.photoTraceInstanced(photo.pipes)) ?? photo.pipes.trace)
+            own["ph"] = (light, 0); own["pl"] = (place, 0)
+            bind(enc, photo.pipes.slots, w32, own: own, room: photo.inputs.image.texture)
+        } else {
+            enc.setComputePipelineState(tracePipe)
+            bind(enc, k.slots, w32, own: own)
+        }
         enc.dispatchThreadgroups(MTLSize(width: (w + 7) / 8, height: (h + 7) / 8, depth: 1), threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
         enc.endEncoding()
     }
@@ -1476,7 +1576,7 @@ final class StillJob: @unchecked Sendable {
         let pipe = subAccels.isEmpty ? sp.aov : ((try? k.aovInstanced()) ?? sp.aov)
         enc.setComputePipelineState(pipe)
         var w32 = u
-        renderer.scene.writeBackdrop(&w32, bits: Document.mutated("stillSharesBuffers") ? renderer.scene.filterBits : filterBits)
+        backdrop(&w32)
         if let cls { w32[179] = Float(2 + cls).bitPattern }
         bind(enc, sp.aovSlots, w32, own: ["aovAlb": (alb, r * w * 16), "aovNrm": (nrm, r * w * 16)])
         enc.dispatchThreadgroups(MTLSize(width: (w + 7) / 8, height: (h + 7) / 8, depth: 1), threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))

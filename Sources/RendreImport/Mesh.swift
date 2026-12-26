@@ -15,6 +15,10 @@ public struct Mesh: Sendable {
     public var uv: [Float] = []
     /// Meters per file unit when the format fixes it (glTF: 1). Nil when the file carries no unit.
     public var metersPerUnit: Double? = nil
+    /// A glTF's variants, cameras and lights.
+    public var gltf: GLTFExtras?
+    /// What was left out of the model, a sentence each.
+    public var notes: [String] = []
     public var triangleCount: Int { positions.count / 9 }
 
     public init(name: String, positions: [Float], normals: [Float] = []) {
@@ -57,6 +61,8 @@ public struct MeshMaterial: Sendable, Equatable {
     public var transparency: Float = 0
     /// Only a color is known: metal and roughness are the defaults, not the file's.
     public var colorOnly = false
+    /// The rest of a glTF material: glass, coat, sheen, grain, glow, opacity.
+    public var look: GLTFLook?
     public init(name: String? = nil, baseColor: SIMD4<Float> = SIMD4(1, 1, 1, 1), metallic: Float = 1, roughness: Float = 1) {
         self.name = name; self.baseColor = baseColor; self.metallic = metallic; self.roughness = roughness
     }
@@ -71,6 +77,10 @@ public struct MeshPart: Sendable {
     public var hasUV = false
     /// The part is a skinned primitive: its triangles are the first frame of its clip, and this plays the rest.
     public var rig: RigAttachment?
+    /// A glTF's COLOR_0 at each corner, linear r, g, b, a; empty without one (or all white).
+    public var colors: [Float] = []
+    /// The material each of the file's variants puts on the part, by variant index.
+    public var variants: [Int: MeshMaterial] = [:]
     public init(name: String, firstTriangle: Int, triangleCount: Int, material: MeshMaterial? = nil, hasUV: Bool = false) {
         self.name = name; self.firstTriangle = firstTriangle; self.triangleCount = triangleCount; self.material = material; self.hasUV = hasUV
     }
@@ -80,11 +90,14 @@ public enum MeshImportError: Error, CustomStringConvertible {
     case unsupported(String)
     case malformed(String)
     case empty(String)
+    /// Its meshes need a decoder Rendre does not carry (Draco, meshopt).
+    case packed(String)
     public var description: String {
         switch self {
         case .unsupported(let s): return "unsupported: \(s)"
         case .malformed(let s): return "malformed: \(s)"
         case .empty(let s): return "no mesh found in \(s)"
+        case .packed(let s): return "its meshes are compressed (\(s)); export it without compression"
         }
     }
 }

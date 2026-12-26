@@ -25,12 +25,11 @@ var RendreExact = (() => {
   var exact_entry_exports = {};
   __export(exact_entry_exports, {
     brepFormOf: () => brepFormOf,
-    budgetScale: () => budgetScale,
     centina: () => centina,
     cut: () => cut,
     cutAt: () => cutAt,
     cutText: () => cutText,
-    estimateCut: () => estimateCut,
+    cutToFit: () => cutToFit,
     measure: () => measure,
     measureText: () => measureText,
     measureView: () => measureView,
@@ -44,7 +43,7 @@ var RendreExact = (() => {
   // <define:__CENTINA__>
   var define_CENTINA_default = { commit: "d9c86d20a528b2d533a08c05070fe03cdc9acf08", label: "tess-c1 d9c86d2" };
 
-  // ../UnRest/centina/release/centina-tess-c1/io3dm.mjs
+  // ../../UnRest/centina/release/centina-tess-c1/io3dm.mjs
   function rhinoKnotsToOurs(reduced) {
     return [reduced[0], ...reduced, reduced[reduced.length - 1]];
   }
@@ -230,7 +229,7 @@ var RendreExact = (() => {
     return { body: { surfaces, vertices, edges: edgeOut, faces: faceOut } };
   }
 
-  // ../UnRest/centina/release/centina-tess-c1/kernel/exchange.mjs
+  // ../../UnRest/centina/release/centina-tess-c1/kernel/exchange.mjs
   function isNum(x) {
     return typeof x === "number" && Number.isFinite(x);
   }
@@ -421,7 +420,7 @@ var RendreExact = (() => {
     return errs;
   }
 
-  // ../UnRest/centina/release/centina-tess-c1/kernel/basis.mjs
+  // ../../UnRest/centina/release/centina-tess-c1/kernel/basis.mjs
   var scratchP = -1;
   var sLeft;
   var sRight;
@@ -526,7 +525,7 @@ var RendreExact = (() => {
     return dersBasisFunsInto(i, u, p, n, U, out);
   }
 
-  // ../UnRest/centina/release/centina-tess-c1/kernel/detmath.mjs
+  // ../../UnRest/centina/release/centina-tess-c1/kernel/detmath.mjs
   var DET_PI = 3.141592653589793;
   var DET_HALF_PI = 1.5707963267948966;
   var DEG = DET_PI / 180;
@@ -620,7 +619,7 @@ var RendreExact = (() => {
     return rad / DEG;
   }
 
-  // ../UnRest/centina/release/centina-tess-c1/kernel/cdt2d.mjs
+  // ../../UnRest/centina/release/centina-tess-c1/kernel/cdt2d.mjs
   var EPS = 11102230246251565e-32;
   var CCW_ERR_A = (3 + 16 * EPS) * EPS;
   var SPLITTER = 134217729;
@@ -1205,7 +1204,7 @@ var RendreExact = (() => {
     }
   };
 
-  // ../UnRest/centina/release/centina-tess-c1/kernel/exactbounds.mjs
+  // ../../UnRest/centina/release/centina-tess-c1/kernel/exactbounds.mjs
   function solveTolerance(body) {
     const b = bodyBounds(body);
     const dx = b[3] - b[0], dy = b[4] - b[1], dz = b[5] - b[2];
@@ -1278,7 +1277,7 @@ var RendreExact = (() => {
     return Math.sqrt(s);
   }
 
-  // ../UnRest/centina/release/centina-tess-c1/kernel/brepmesh.mjs
+  // ../../UnRest/centina/release/centina-tess-c1/kernel/brepmesh.mjs
   function prepSurface(srf) {
     const p = srf.degU, q = srf.degV, net = srf.ctrlNet;
     const nu = net.length, nv = net[0].length;
@@ -2817,23 +2816,6 @@ var RendreExact = (() => {
     };
     return mesh;
   }
-  var ANGLE_CAP = 60;
-  function scaledOpts(body, opts, s, rs) {
-    const sol = solveTolerance(body);
-    const chord = (opts.chord ?? sol.chord) * s;
-    const ang = (a) => {
-      const x = a * rs;
-      return x < ANGLE_CAP ? x : ANGLE_CAP;
-    };
-    const o = { ...opts, chord, angle: ang(opts.angle ?? sol.angle) };
-    if (opts.faceChord) o.faceChord = Array.from(opts.faceChord, (c) => c * s);
-    if (opts.faceAngle) o.faceAngle = Array.from(opts.faceAngle, ang);
-    return o;
-  }
-  function estimateBrepTriangles(body, opts = {}) {
-    const coarse = tessellateBrep(body, scaledOpts(body, opts, 16, 4));
-    return coarse.report.triangles * 16;
-  }
   function cosToDeg(c) {
     if (!(c < 1)) return 0;
     if (c <= -1) return 180;
@@ -2896,7 +2878,7 @@ var RendreExact = (() => {
     return { nakedEdges: naked, nonManifoldEdges: nonManifold, misorientedEdges: misoriented, components };
   }
 
-  // ../UnRest/centina/release/centina-tess-c1/kernel/vec3.mjs
+  // ../../UnRest/centina/release/centina-tess-c1/kernel/vec3.mjs
   function sub(a, b) {
     return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   }
@@ -2904,7 +2886,7 @@ var RendreExact = (() => {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   }
 
-  // ../UnRest/centina/release/centina-tess-c1/kernel/curve.mjs
+  // ../../UnRest/centina/release/centina-tess-c1/kernel/curve.mjs
   function toHomogeneous(ctrlPts) {
     return ctrlPts.map(([x, y, z, w]) => [x * w, y * w, z * w, w]);
   }
@@ -2942,7 +2924,7 @@ var RendreExact = (() => {
     return [Cw[0] / Cw[3], Cw[1] / Cw[3], Cw[2] / Cw[3]];
   }
 
-  // ../UnRest/centina/release/centina-tess-c1/kernel/surface.mjs
+  // ../../UnRest/centina/release/centina-tess-c1/kernel/surface.mjs
   function toHomogeneousNet(ctrlNet) {
     return ctrlNet.map((row) => row.map(([x, y, z, w]) => [x * w, y * w, z * w, w]));
   }
@@ -3058,7 +3040,7 @@ var RendreExact = (() => {
     return liveIsU ? { u: stepped, v: bestDead, distSq: bestDistSq } : { u: bestDead, v: stepped, distSq: bestDistSq };
   }
 
-  // ../UnRest/centina/release/centina-tess-c1/kernel/trim.mjs
+  // ../../UnRest/centina/release/centina-tess-c1/kernel/trim.mjs
   function refineClosestPointOnSurface(srf, targetPt, u0, v0) {
     const uMin = srf.knotsU[0], uMax = srf.knotsU[srf.knotsU.length - 1];
     const vMin = srf.knotsV[0], vMax = srf.knotsV[srf.knotsV.length - 1];
@@ -3356,7 +3338,7 @@ var RendreExact = (() => {
     const chord = sol.chord * (opts.chordScale > 0 ? opts.chordScale : 1), angle = sol.angle;
     let mesh;
     try {
-      mesh = tessellateBrep(body, { chord, angle, refit: opts.refit !== false });
+      mesh = tess(body, { chord, angle, refit: opts.refit !== false });
     } catch (e) {
       return fail(msg(e));
     }
@@ -3404,6 +3386,17 @@ var RendreExact = (() => {
       else if (v && typeof v === "object") positiveZeros(v);
     }
   }
+  var RUNAWAY_VERTICES = 4e4;
+  function tess(body, opts) {
+    const m = tessellateBrep(body, { ...opts, maxFaceVertices: RUNAWAY_VERTICES });
+    const at = (r) => r.report.faces.flatMap((f, i) => f.capped ? [i] : []);
+    const hit = at(m);
+    if (!hit.length) return m;
+    const n = tessellateBrep(body, { ...opts, maxFaceVertices: 3 * RUNAWAY_VERTICES });
+    if (!at(n).length) return n;
+    const settles = at(n).some((f) => n.report.faces[f].maxAngleDeg < 0.8 * m.report.faces[f].maxAngleDeg);
+    return settles ? tessellateBrep(body, opts) : m;
+  }
   function soup(mesh) {
     const nT = mesh.triangles.length / 3;
     const P = mesh.positions, VP = mesh.vertexPosition, VN = mesh.normals, T = mesh.triangles;
@@ -3430,7 +3423,7 @@ var RendreExact = (() => {
   function facesOf(body, key) {
     if (key && solveFaces.has(key)) return solveFaces.get(key);
     const sol = solveTolerance(body);
-    const mesh = tessellateBrep(body, { chord: sol.chord, angle: sol.angle });
+    const mesh = tess(body, { chord: sol.chord, angle: sol.angle });
     const nF = body.faces.length, counts = new Uint32Array(nF);
     const nT = mesh.triangles.length / 3, TF = mesh.triangleFace, T = mesh.triangles, VP = mesh.vertexPosition, P = mesh.positions;
     for (let t = 0; t < nT; t++) counts[TF[t]]++;
@@ -3498,7 +3491,7 @@ var RendreExact = (() => {
   function solveCut(body, chord, angle) {
     let mesh;
     try {
-      mesh = tessellateBrep(body, { chord, angle });
+      mesh = tess(body, { chord, angle });
     } catch (e) {
       return { ok: false, reason: msg(e) };
     }
@@ -3573,7 +3566,7 @@ var RendreExact = (() => {
     }
     let mesh;
     try {
-      mesh = tessellateBrep(body, { faceChord, faceAngle });
+      mesh = tess(body, { faceChord, faceAngle });
     } catch (e) {
       return { ok: false, reason: msg(e) };
     }
@@ -3606,15 +3599,6 @@ var RendreExact = (() => {
     }
     return { ok: true, worstPx, worstChord, samples, triangles: nT };
   }
-  function estimateCut(body, tol) {
-    return estimateBrepTriangles(body, { faceChord: tol.faceChord, faceAngle: tol.faceAngle });
-  }
-  function budgetScale(estimates, budget) {
-    const total = estimates.reduce((a, b) => a + b, 0);
-    let k = 1;
-    for (let i = 0; i < 80 && total > budget * k; i++) k *= 1.189207115002721;
-    return k;
-  }
   function cutAt(body, tol, k = 1) {
     const fail = (reason) => ({ ok: false, reason });
     const nF = body.faces.length;
@@ -3626,7 +3610,7 @@ var RendreExact = (() => {
     }
     let mesh;
     try {
-      mesh = tessellateBrep(body, { faceChord, faceAngle });
+      mesh = tess(body, { faceChord, faceAngle });
     } catch (e) {
       return fail(msg(e));
     }
@@ -3636,6 +3620,67 @@ var RendreExact = (() => {
     if (!nT) return fail("the cut has no triangles");
     const { pos, nrm, hash } = soup(mesh);
     return { ok: true, triangles: nT, pos, nrm, hash, faceChord, faceAngle, nakedEdges: rep.nakedEdges, maxChord: rep.maxChord, maxAngleDeg: rep.maxAngleDeg };
+  }
+  function cutToFit(items, room) {
+    const plans = items.map((it, at) => {
+      const sol = solveTolerance(it.body), nF = it.body.faces.length, T = it.tol;
+      const D = it.drawn && it.drawn.faceChord.length === nF ? it.drawn : null;
+      const capC = new Float64Array(nF), capA = new Float64Array(nF);
+      let top = 1, more = 1;
+      for (let f = 0; f < nF; f++) {
+        const c = D ? D.faceChord[f] : sol.chord, a = D ? D.faceAngle[f] : sol.angle;
+        capC[f] = Math.max(T.faceChord[f], Math.min(c, sol.chord));
+        capA[f] = Math.max(T.faceAngle[f], Math.min(a, sol.angle));
+        const rc = capC[f] / T.faceChord[f], ra = capA[f] / T.faceAngle[f];
+        top = Math.max(top, rc, ra * ra);
+        more = Math.max(more, c / T.faceChord[f], (a / T.faceAngle[f]) ** 2);
+      }
+      return { it, at, capC, capA, top, ask: Math.max(1, it.tris) * more };
+    }).sort((a, b) => a.ask - b.ask || a.at - b.at);
+    const cuts = new Array(items.length);
+    let left = Math.max(0, room), scale2 = 1;
+    plans.forEach((p, i) => {
+      const share = left / (plans.length - i), T = p.it.tol;
+      const tolAt = (k2) => ({ faceChord: T.faceChord.map((c2, f) => Math.min(c2 * k2, p.capC[f])), faceAngle: T.faceAngle.map((a, f) => Math.min(a * Math.sqrt(k2), p.capA[f])) });
+      const keep = () => {
+        cuts[p.at] = { keep: true };
+      };
+      if (!p.it.drawn && p.it.tris > share) return keep();
+      let k = 1, c = null;
+      if (p.ask > share) {
+        k = p.top;
+        c = cutAt(p.it.body, tolAt(k));
+        while (c.ok && k > 1 && c.triangles * 4 <= share) {
+          const j = Math.max(1, k / 4), d = cutAt(p.it.body, tolAt(j));
+          if (!d.ok || d.triangles > share) break;
+          c = d;
+          k = j;
+        }
+        if (c.ok && c.triangles > share) return keep();
+        const fine = c.ok ? Math.max(1, k * c.triangles / (0.9 * share)) : k;
+        if (fine < 0.8 * k) {
+          const d = cutAt(p.it.body, tolAt(fine));
+          if (d.ok && d.triangles <= share) {
+            c = d;
+            k = fine;
+          }
+        }
+        if (c.ok && k > 1) {
+          const D = p.it.drawn, sol = solveTolerance(p.it.body);
+          let finer = false, asked = 1;
+          for (let f = 0; f < c.faceChord.length; f++) {
+            if (T.outOfFrame && T.outOfFrame[f]) continue;
+            if (c.faceChord[f] < 0.75 * (D ? D.faceChord[f] : sol.chord) || c.faceAngle[f] < 0.75 * (D ? D.faceAngle[f] : sol.angle)) finer = true;
+            asked = Math.max(asked, c.faceChord[f] / T.faceChord[f]);
+          }
+          if (!finer) return keep();
+          scale2 = Math.max(scale2, asked);
+        }
+      } else c = cutAt(p.it.body, tolAt(1));
+      cuts[p.at] = c;
+      if (c.ok) left = Math.max(0, left - c.triangles);
+    });
+    return { cuts, scale: scale2 };
   }
   function measure(m, opts = {}) {
     const c = cut(m, Object.assign({}, opts, { keepMesh: true }));

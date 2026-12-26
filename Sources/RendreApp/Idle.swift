@@ -76,7 +76,7 @@ extension Document {
     /// One step of the idle drift on this stage, unless a job, a tool or a held camera owns the view.
     func drift(_ angle: Double) {
         guard let vp = viewport, vp.window?.isVisible == true, vp.window?.isMiniaturized == false, canSwapScene, !settling, !paintOn,
-              markupView == nil, !measureOn, !focusArmed, !vp.cameraLocked, vp.lens == nil, vp.region == nil else { return }
+              markupView == nil, !measureOn, !focusArmed, !vp.cameraLocked, vp.lockedView == nil, vp.lens == nil, vp.region == nil else { return }
         vp.drift(angle)
     }
 }

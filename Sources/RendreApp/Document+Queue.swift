@@ -97,7 +97,7 @@ extension Document {
             var seen = Set<String>()
             for j in b["items"]?.array ?? [] {
                 guard let o = j.object else { continue }
-                if var it = batchItem(fromFile: o) {
+                if var it = batchItem(fromFile: o, photos: b["photos"]?.array ?? []) {
                     if seen.contains(it.uid) { it.uid = BatchItem.newUid() }
                     seen.insert(it.uid)
                     batchItems.append(it)
@@ -151,11 +151,19 @@ extension Document {
         b["priority"] = .num(budgetPriority)
         if let sh = batchShared, !Self.mutated("batchSharedDropped") { b["shared"] = sh }
         if !v1 { b["folder"] = batchFolderRecord?.json ?? .null }
+        // items that share a photo carry its number in `photos`, where each picture is written once
+        var photos: [String] = []
         b["items"] = .array(keep.map { it in
             var o = fileRecord(it)
             if v1 { for k in ["uid", "status", "out", "error", "at"] { o[k] = nil } }
+            if var post = o["post"]?.object, var ph = post["photo"]?.object, let url = ph["url"]?.string {
+                let i = photos.firstIndex(of: url) ?? { photos.append(url); return photos.count - 1 }()
+                ph["url"] = nil; ph["img"] = .num(Double(i))
+                post["photo"] = .object(ph); o["post"] = .object(post)
+            }
             return .object(o)
         })
+        b["photos"] = photos.isEmpty ? nil : .array(photos.map { .string($0) })
         return .object(b)
     }
 
@@ -651,6 +659,7 @@ extension Document {
         s.lookRest = LookRest(bounces: l.bounces, bloom: l.bloom, spread: l.spread, aberration: l.aberration, floorShadow: floorShadow,
                               dispersion: Double(r.lookWord(44)))
         s.exMode = ExplodreMode(feel: ex.motion.feel, order: ex.motion.order, pattern: ex.pattern)
+        s.photo = photo
         s.labels = labels; s.labelTime = labelTime; s.volTime = volTime
         s.section = SectionSnap(on: sectionOn, axis: sectionAxis, slice: sectionSlice, sign: sectionSign)
         s.placements = placements
@@ -917,6 +926,7 @@ extension Document {
             for pi in 0 ..< min(v.count, r.scene.partCount) where pi != r.scene.groundPart { showPart(pi, v[pi]) }
         }
         if let bg = s.bg, bg != bgColor { applyBackground(bg) }
+        if s.photo != photo && !Self.mutated("batchDropsPhoto") { let old = photo; photo = s.photo; applyPhoto(from: old) }
         // Transparent background keeps the Floor out whatever the look recorded
         if let f = s.floorVisible { exSetFloorVisible(f && !stillSettings.transparent) }
         applyPlacements(s.placements)
@@ -1096,6 +1106,7 @@ extension Document {
             case .success(let out) where out.saved:
                 if BatchTest.armed("written", nth) { BatchTest.crash("written") }
                 batchItems[j].status = .done; batchItems[j].resultURL = out.url
+                if let n = out.note { batchItems[j].note = n }
                 batchItems[j].out = BatchFile.outRecord(out.url) ?? BatchOut(name: out.url.lastPathComponent, os: "mac")
             case .success:
                 batchItems[j].status = .pending; batchItems[j].out = nil
@@ -1340,6 +1351,12 @@ extension Document {
             o["opts"] = .object(opts)
         }
         if o["rendreSnap"] == nil, let s = it.snapshot { o["rendreSnap"] = .object(rendreSnapRecord(s)) }
+        // the photo rides the item's `post` block, where the web reads it
+        if let s = it.snapshot {
+            var post = o["post"]?.object ?? JSONObject()
+            post["photo"] = s.photo.map { .object($0.json) }
+            o["post"] = post.count == 0 ? nil : .object(post)
+        }
         if let ls = it.lights { o["lightsSnap"] = LightRig.json(ls) }
         o["geomKey"] = docJSON(["name": it.geomKey.name, "tris": it.geomKey.tris] as [String: Any])
         if let t = it.thumbDataURL { o["thumb"] = .string(t) }
@@ -1355,7 +1372,7 @@ extension Document {
 
     /// rtBatchRestore for one record: pending with a fresh id, held when its model is not the stage's; the look is
     /// rebuilt from rendreSnap (each part by index when the name agrees, else by name; its swatch by name).
-    func batchItem(fromFile o: JSONObject) -> BatchItem? {
+    func batchItem(fromFile o: JSONObject, photos: [JSON] = []) -> BatchItem? {
         let kind = BatchItem.Kind(rawValue: o["type"]?.string ?? "still") ?? .still
         let edge = 1 ... StillSettings.maxLongEdge
         let W = o["W"]?.int(in: edge) ?? 1920, H = o["H"]?.int(in: edge) ?? 1080, spp = o["SPP"]?.int(in: 1 ... 1 << 20) ?? 256
@@ -1403,6 +1420,14 @@ extension Document {
             return it
         }
         it.snapshot = snapshot(fromRecord: Self.snapRecord(o["rendreSnap"]?.object, post: Self.mutated("postNotRead") ? nil : o["post"]?.object))
+        // the picture back into the item's own record, so it no longer depends on its number in this file
+        if var post = o["post"]?.object, var ph = post["photo"]?.object {
+            if ph["url"] == nil, let i = ph["img"]?.int(in: 0 ... max(0, photos.count - 1)), i < photos.count { ph["url"] = photos[i] }
+            ph["img"] = nil
+            post["photo"] = .object(ph)
+            it.raw["post"] = .object(post)
+            it.snapshot?.photo = PhotoRecord(json: .object(ph))
+        }
         if kind == .film {
             it.filmKeys = (o["filmKeys"]?.array ?? []).compactMap { $0.object.flatMap(filmKey(fromRecord:)) }
             it.anim = o["anim"]?.object.map { AnimSettings(json: $0, keys: it.filmKeys, film: { var f = FilmSettings(); f.loop = it.filmLoop; return f }()) }

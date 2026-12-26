@@ -68,7 +68,7 @@ enum ControlIndex {
         "denoise": "noise grain oidn clean",
         "denoise preview": "noise grain oidn clean",
         "frame rate": "fps",
-        "format": "file type png exr jpeg jpg tiff tif psd",
+        "format": "file type png exr jpeg jpg heic hdr tiff tif psd",
         "bounces": "light bounces depth glass",
         "quality": "draft studio final lighting preset",
         "model size": "units scale real size scene units millimeters set units model scale",

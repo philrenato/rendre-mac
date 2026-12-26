@@ -232,6 +232,7 @@ extension Document {
         let g = GumballView(frame: vp.bounds)
         g.autoresizingMask = [.width, .height]
         g.doc = self
+        vp.rigOverlay.doc = self
         // off until turned on (rt.gumballOn starts false); a script run starts from the default, never the person's setting
         g.on = TestScript.path != nil ? false : UserDefaults.standard.object(forKey: Self.gumballDefaultsKey) as? Bool ?? false
         vp.addSubview(g, positioned: .below, relativeTo: vp.controls)
@@ -490,6 +491,7 @@ extension Document {
         if lightPick != nil, let vp = viewport, vp.selectedPart >= 0 { vp.selectedPart = -1; selectionChanged(-1) }
         refreshParts()
         gumball?.sync()
+        viewport?.rigOverlay.needsDisplay = true
     }
 
     /// The eye on a light row, or on the folder for every light (rtLightSetOn 'all').
@@ -508,6 +510,11 @@ extension Document {
         }
         if i < lights.count {
             add(i < 0 ? "Edit Light Rig…" : "Edit Light…", id: "edit") { [weak self] in self?.editLight(i) }
+            if i >= 0 {
+                add("Aim at…", id: "aim") { [weak self] in self?.armAim(i) }
+                add("Aim at the subject", id: "aimSubject") { [weak self] in self?.armAim(nil); self?.aimLight(i, at: nil) }
+                if aimedPart(i) == nil { menu.items.last?.action = nil }
+            }
             menu.addItem(.separator())
         }
         if i < 0 {

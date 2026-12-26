@@ -1,0 +1,29 @@
+RENDRE FOR MAC: DISCLAIMER
+===========================================================
+
+Rendre is RESEARCH SOFTWARE: a research artifact published for
+study and teaching, not a commercial product. It is authored
+through Iterative LLM Co-Authorship (ILCA), a collaboration
+between Phil Renato and Claude (Anthropic), as an ongoing design
+inquiry. It is provided AS IS, without warranty of any kind,
+express or implied. Use it at your own risk.
+
+NOT FOR CONSEQUENTIAL WORK. Rendre is not warranted, supported or
+validated for production, safety-critical, regulated or
+professional work. It may contain bugs, broken features, or
+outputs that look plausible but are wrong.
+
+RENDERS ARE PREVISUALIZATION. A render simulates light on the
+bundled materials and studios. It is not a color-managed proof:
+check color in a managed pipeline before print or production.
+
+IMPORTS. Files are read as faithfully as Rendre can, and a part
+that cannot be read is named. Check any import before relying on
+its shape or its size.
+
+THIRD-PARTY MATERIAL. Every third-party component Rendre includes
+is named, with its license, in NOTICES.txt and under Open-source
+licenses in About. No IP clearance has been performed beyond that.
+
+If any of the above is a problem for your use, do not use the
+software for that purpose.

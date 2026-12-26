@@ -79,8 +79,12 @@ final class StillSheet: NSObject {
         mattesBox.target = self; mattesBox.action = #selector(changed(_:))
         tip(mattesBox, "The beauty plus one cutout per part, in a folder beside the still")
         formatPop.addItems(withTitles: StillFormat.allCases.map(\.title))
+        formatPop.autoenablesItems = false
+        for (i, f) in StillFormat.allCases.enumerated() where !f.available {
+            formatPop.item(at: i)?.isEnabled = false; formatPop.item(at: i)?.toolTip = HDRPhoto.needs
+        }
         formatPop.target = self; formatPop.action = #selector(changed(_:))
-        tip(formatPop, "PNG or TIFF for print, JPEG for the web; EXR keeps the light unclipped")
+        tip(formatPop, "PNG or TIFF for print, JPEG for the web; HDR photo glows on an HDR screen; EXR keeps the light unclipped")
         renderButton.keyEquivalent = "\r"; renderButton.bezelStyle = .rounded
         renderButton.target = self; renderButton.action = #selector(render(_:))
         tip(renderButton, "Choose where to save, then render")

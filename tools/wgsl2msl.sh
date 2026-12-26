@@ -29,7 +29,15 @@ import re, sys
 src_path, msl_path, out_path = sys.argv[1:4]
 wgsl = open(src_path).read()
 msl = open(msl_path).read()
-wgsl_nc = re.sub(r'//[^\n]*', '', wgsl)
+# comments dropped, block comments nesting as WGSL's do: a form's declarations can sit commented out
+def uncomment(s):
+    out, depth = [], 0
+    for tok in re.split(r'(/\*|\*/|//[^\n]*)', s):
+        if tok == '/*': depth += 1
+        elif tok == '*/' and depth: depth -= 1
+        elif not depth and not tok.startswith('//'): out.append(tok)
+    return ''.join(out)
+wgsl_nc = uncomment(wgsl)
 
 # Module-scope vars in declaration order (naga global handle order).
 glob = []   # (name, group, binding, kind)

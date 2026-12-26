@@ -2,7 +2,7 @@ import Foundation
 import simd
 
 extension Mesh {
-    /// KHR_texture_transform is applied to TEXCOORD_0 at import; false reads the UVs as stored (a gate's red run).
+    /// KHR_texture_transform is applied to a part's UVs at import; false reads the UVs as stored (a gate's red run).
     nonisolated(unsafe) public static var applyTextureTransform = true
 
     /// GLB: 12-byte header, JSON chunk, optional BIN chunk. The BIN chunk is read in place from
@@ -36,7 +36,7 @@ extension Mesh {
             throw MeshImportError.malformed("gltf: top level is not an object")
         }
         var buffers: [Data] = []
-        for b in (json["buffers"] as? [[String: Any]]) ?? [] {
+        for b in GX.objs(json["buffers"]) {
             guard let uri = b["uri"] as? String else { buffers.append(Data()); continue }
             if uri.hasPrefix("data:") {
                 guard let comma = uri.firstIndex(of: ","), let d = Data(base64Encoded: String(uri[uri.index(after: comma)...])) else {
@@ -75,17 +75,28 @@ extension Mesh {
     /// renormalized; primitives without NORMAL get flat normals when any primitive has them.
     /// No axis swap (glTF is Y-up), no winding change under a mirroring transform (as the web).
     /// Every index, count, offset and size read from the file is checked (non-negative, in range, overflow-checked)
-    /// before a read or an allocation: a malformed file throws, it never traps.
+    /// before a read or an allocation: a malformed file throws, it never traps. An empty entry in a list reads as one that says
+    /// nothing, and what names it is refused.
     static func gltfMesh(_ json: [String: Any], buffers: [Data], name: String, baseURL: URL?) throws -> Mesh {
-        let accessors = (json["accessors"] as? [[String: Any]]) ?? []
-        let views = (json["bufferViews"] as? [[String: Any]]) ?? []
-        let meshes = (json["meshes"] as? [[String: Any]]) ?? []
-        let nodes = (json["nodes"] as? [[String: Any]]) ?? []
-        let materials = (json["materials"] as? [[String: Any]]) ?? []
-        let textures = (json["textures"] as? [[String: Any]]) ?? []
-        let images = (json["images"] as? [[String: Any]]) ?? []
-        let skins = (json["skins"] as? [[String: Any]]) ?? []
-        let animations = (json["animations"] as? [[String: Any]]) ?? []
+        if let packed = GX.arr(json["extensionsRequired"]).compactMap({ $0 as? String })
+            .first(where: { ["KHR_draco_mesh_compression", "EXT_meshopt_compression", "KHR_meshopt_compression"].contains($0) }) {
+            throw MeshImportError.packed(packed.contains("draco") ? "Draco" : "meshopt")
+        }
+        let asset = GX.obj(json["asset"]), assetExtras = GX.obj(asset["extras"])
+        let marked = GX.number(assetExtras["round_trip"]) == 1, own = marked || (asset["generator"] as? String)?.hasPrefix("RENDRE") == true
+        var extras = GLTFExtras()
+        extras.variants = GX.arr(GX.obj(GX.obj(json["extensions"])["KHR_materials_variants"])["variants"]).prefix(256).enumerated()
+            .map { GX.name(GX.obj($1)["name"]) ?? "Variant \($0 + 1)" }
+        extras.environment = marked ? GX.number(GX.obj(assetExtras["environment"])["intensity"]).map { min(10, max(0, $0)) } : nil
+        let accessors = GX.objs(json["accessors"])
+        let views = GX.objs(json["bufferViews"])
+        let meshes = GX.objs(json["meshes"])
+        let nodes = GX.objs(json["nodes"])
+        let materials = GX.objs(json["materials"])
+        let textures = GX.objs(json["textures"])
+        let images = GX.objs(json["images"])
+        let skins = GX.objs(json["skins"])
+        let animations = GX.objs(json["animations"])
 
         func num(_ a: Any?) -> Double? { (a as? NSNumber)?.doubleValue }
         func int(_ a: Any?) -> Int? { (a as? NSNumber)?.intValue }
@@ -194,20 +205,26 @@ extension Mesh {
             }
         }
 
+        var notes: [String] = []
+        func leftOut(_ s: String) { if !notes.contains(s) { notes.append(s) } }
+        /// The image a texture stands for: the plain one, else the WebP one (the system reads both).
+        func source(_ ti: Int) -> Int? {
+            int(textures[ti]["source"]) ?? int(GX.obj(GX.obj(textures[ti]["extensions"])["EXT_texture_webp"])["source"])
+        }
+        var read: [Int: MeshMaterial] = [:]
         func material(_ mi: Int?) -> MeshMaterial? {
             guard let mi, mi >= 0, mi < materials.count else { return nil }
+            if let done = read[mi] { return done }
             let m = materials[mi]
             let pb = (m["pbrMetallicRoughness"] as? [String: Any]) ?? [:]
-            var out = MeshMaterial(name: m["name"] as? String)
-            if let f = pb["baseColorFactor"] as? [NSNumber], f.count >= 4 {
-                out.baseColor = SIMD4(f[0].floatValue, f[1].floatValue, f[2].floatValue, f[3].floatValue)
-            }
-            if let v = num(pb["metallicFactor"]) { out.metallic = Float(v) }
-            if let v = num(pb["roughnessFactor"]) { out.roughness = Float(v) }
+            var out = MeshMaterial(gltf: m, own: own, marked: marked)
             // a picture by texture slot, from a bufferView or a data: URI
             func picture(_ ref: Any?) -> (data: Data, mime: String, name: String?)? {
-                guard let ti = int((ref as? [String: Any])?["index"]), ti >= 0, ti < textures.count,
-                      let si = int(textures[ti]["source"]), si >= 0, si < images.count else { return nil }
+                guard let ti = int((ref as? [String: Any])?["index"]), ti >= 0, ti < textures.count else { return nil }
+                guard let si = source(ti), si >= 0, si < images.count else {
+                    leftOut(GX.obj(textures[ti]["extensions"])["KHR_texture_basisu"] != nil ? Self.ktx2LeftOut : Self.pictureLeftOut)
+                    return nil
+                }
                 let im = images[si]
                 var data: Data?, mime = im["mimeType"] as? String ?? "image/png"
                 if let bvi = int(im["bufferView"]) {
@@ -221,31 +238,61 @@ extension Mesh {
                     data = try? Data(contentsOf: u)
                     if im["mimeType"] == nil { mime = ["jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"][u.pathExtension.lowercased()] ?? "image/png" }
                 }
+                if mime == "image/ktx2" || data?.starts(with: [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB]) == true { leftOut(Self.ktx2LeftOut); return nil }
+                if data == nil { leftOut(Self.pictureLeftOut) }
                 return data.map { ($0, mime, im["name"] as? String) }
             }
-            if let p = picture(pb["baseColorTexture"]) { out.image = p.data; out.imageMime = p.mime; out.imageName = p.name ?? out.name ?? "texture" }
+            if let p = picture(pb["baseColorTexture"]) { out.image = p.data; out.imageMime = p.mime; out.imageName = p.name ?? out.name ?? "texture"
+                out.look?.picture = int(GX.obj(pb["baseColorTexture"])["index"]).flatMap(source) }
             if let p = picture(pb["metallicRoughnessTexture"]) { out.roughImage = p.data; out.roughMime = p.mime }
             if let p = picture(m["normalTexture"]) { out.normalImage = p.data; out.normalMime = p.mime }
+            read[mi] = out
             return out
+        }
+
+        /// KHR_materials_variants: the material a primitive wears in each variant that names one.
+        func variantMaterials(_ prim: [String: Any]) -> [Int: MeshMaterial] {
+            guard !extras.variants.isEmpty else { return [:] }
+            var by: [Int: MeshMaterial] = [:]
+            for mp in GX.arr(GX.obj(GX.obj(prim["extensions"])["KHR_materials_variants"])["mappings"]) {
+                guard let g = material(GX.index(GX.obj(mp)["material"])) else { continue }
+                for v in GX.arr(GX.obj(mp)["variants"]).compactMap(GX.index) where v < extras.variants.count && by[v] == nil { by[v] = g }
+            }
+            return by
+        }
+
+        /// COLOR_0 at each triangle corner; empty when it is all white or cannot be read.
+        func colors(_ attrs: [String: Any], vertices: Int, corners: Int, _ vertex: (Int) -> Int) -> [Float] {
+            guard let ai = GX.index(attrs["COLOR_0"]), let A = try? readAccessor(ai), A.ncomp == 3 || A.ncomp == 4, A.count >= vertices else { return [] }
+            // whole numbers without the flag are still fractions of their range
+            let whole = (accessors[ai]["normalized"] as? Bool) != true, k: Float = [5121: 255, 5123: 65535][int(accessors[ai]["componentType"]) ?? 5126].flatMap { whole ? 1 / $0 : nil } ?? 1
+            var out = [Float](repeating: 1, count: corners * 4), white = true
+            for c in 0 ..< corners {
+                let o = vertex(c) * A.ncomp
+                for j in 0 ..< A.ncomp { let v = A.data[o + j] * k; out[c * 4 + j] = v > 0 ? min(1, v) : 0; if j < 3, !(out[c * 4 + j] > 0.996) { white = false } }
+            }
+            return white && !marked ? [] : out
         }
 
         /// KHR_texture_transform of a material's pictures, as uv' = offset + R(rotation) (scale * uv): the base color's,
         /// else the roughness map's, else the normal map's. The rendered pictures share one UV layout, so one transform
-        /// serves them all; a transform naming another texCoord set is not ours to apply.
-        func uvTransform(_ mi: Int?) -> ((Float, Float) -> (Float, Float))? {
-            guard applyTextureTransform, let mi, mi >= 0, mi < materials.count else { return nil }
+        /// serves them all, on the UV set that picture names.
+        func uvTransform(_ mi: Int?) -> (set: Int, f: ((Float, Float) -> (Float, Float))?) {
+            guard let mi, mi >= 0, mi < materials.count else { return (0, nil) }
             let m = materials[mi], pb = (m["pbrMetallicRoughness"] as? [String: Any]) ?? [:]
             let refs = [pb["baseColorTexture"], pb["metallicRoughnessTexture"], m["normalTexture"]].compactMap { $0 as? [String: Any] }
-            guard let ref = refs.first, let x = (ref["extensions"] as? [String: Any])?["KHR_texture_transform"] as? [String: Any] else { return nil }
-            if (int(x["texCoord"]) ?? int(ref["texCoord"]) ?? 0) != 0 { return nil }
+            guard let ref = refs.first else { return (0, nil) }
+            let named = GX.index(ref["texCoord"]) ?? 0
+            guard applyTextureTransform, let x = (ref["extensions"] as? [String: Any])?["KHR_texture_transform"] as? [String: Any] else { return (named, nil) }
+            let set = GX.index(x["texCoord"]) ?? named
             let o = (x["offset"] as? [NSNumber])?.map(\.floatValue) ?? [0, 0]
             let s = (x["scale"] as? [NSNumber])?.map(\.floatValue) ?? [1, 1]
             let r = Float(num(x["rotation"]) ?? 0), c = cos(r), sn = sin(r)
-            guard o.count >= 2, s.count >= 2 else { return nil }
-            return { u, v in
+            guard o.count >= 2, s.count >= 2 else { return (set, nil) }
+            return (set, { u, v in
                 let su = u * s[0], sv = v * s[1]
                 return (o[0] + c * su + sn * sv, o[1] - sn * su + c * sv)
-            }
+            })
         }
 
         func local(_ node: [String: Any]) -> simd_float4x4 {
@@ -260,8 +307,9 @@ extension Mesh {
                 return f.allSatisfy(\.isFinite) ? f : d
             }
             let t = vec("translation", 3, [0, 0, 0]), r = vec("rotation", 4, [0, 0, 0, 1]), s = vec("scale", 3, [1, 1, 1])
-            let q = simd_quatf(ix: r[0], iy: r[1], iz: r[2], r: r[3])
-            var m = simd_float4x4(simd_normalize(q))
+            let q = SIMD4<Double>(Double(r[0]), Double(r[1]), Double(r[2]), Double(r[3])), l = simd_length(q)
+            // a rotation of no length is no rotation
+            var m = l > 0 && l.isFinite ? simd_float4x4(simd_quatf(vector: SIMD4<Float>(q / l))) : matrix_identity_float4x4
             m.columns.0 *= s[0]; m.columns.1 *= s[1]; m.columns.2 *= s[2]
             m.columns.3 = SIMD4(t[0], t[1], t[2], 1)
             return m
@@ -276,17 +324,12 @@ extension Mesh {
         var rigSettings: RigSettings?
         let rigId = "r" + String((0 ..< 7).map { _ in "0123456789abcdefghijklmnopqrstuvwxyz".randomElement()! })
 
-        // A node has one parent (the node graph is a forest): each is walked once, so shared or cyclic children
-        // cannot multiply the walk.
-        var walked = [Bool](repeating: false, count: nodes.count)
-        func walk(_ ni: Int, _ parent: simd_float4x4, _ depth: Int) throws {
-            guard ni >= 0, ni < nodes.count, depth < 256, !walked[ni] else { return }
-            walked[ni] = true
-            let node = nodes[ni]
-            let world = parent * local(node)
-            if let mi = int(node["mesh"]), mi >= 0, mi < meshes.count {
-                let mesh = meshes[mi]
-                let prims = (mesh["primitives"] as? [[String: Any]]) ?? []
+        func primitives(_ mesh: [String: Any]) -> [[String: Any]] { GX.objs(mesh["primitives"]) }
+        func place(_ node: [String: Any], _ world: simd_float4x4) throws {
+            if node["camera"] != nil { extras.addCamera(node, json, world) }
+            if GX.obj(node["extensions"])["KHR_lights_punctual"] != nil { extras.addLight(node, json, world) }
+            if let mi = int(node["mesh"]) {
+                let mesh = meshes[mi], prims = primitives(mesh)
                 let upper = simd_float3x3(SIMD3(world.columns.0.x, world.columns.0.y, world.columns.0.z),
                                           SIMD3(world.columns.1.x, world.columns.1.y, world.columns.1.z),
                                           SIMD3(world.columns.2.x, world.columns.2.y, world.columns.2.z))
@@ -298,8 +341,10 @@ extension Mesh {
                     let P = try readAccessor(pi)
                     guard P.ncomp == 3 else { throw bad("POSITION accessor \(pi) is not VEC3") }
                     let N = try int(attrs["NORMAL"]).map(readAccessor).flatMap { $0.ncomp == 3 ? $0 : nil }
-                    let TC = try int(attrs["TEXCOORD_0"]).map(readAccessor)
-                    let xf = TC == nil ? nil : uvTransform(int(prim["material"]))
+                    var layout = uvTransform(int(prim["material"]))
+                    if layout.set > 0, attrs["TEXCOORD_\(layout.set)"] == nil { layout = (0, nil) }   // without that set the first stands as stored
+                    let TC = try int(attrs["TEXCOORD_\(layout.set)"]).map(readAccessor)
+                    let xf = layout.f
                     // a skinned primitive: the skinned node's own transform is ignored (the joints place it); it lands in the
                     // first frame of its clip, and plays the file's animations
                     if let si = int(node["skin"]), si >= 0, si < skins.count, let ji = int(attrs["JOINTS_0"]), let wi = int(attrs["WEIGHTS_0"]) {
@@ -331,6 +376,8 @@ extension Mesh {
                             let base = (node["name"] as? String) ?? (mesh["name"] as? String) ?? "mesh \(mi)"
                             var part = MeshPart(name: base + (prims.count > 1 ? " /\(pj + 1)" : ""),
                                                 firstTriangle: first, triangleCount: nT, material: material(int(prim["material"])), hasUV: TC != nil)
+                            part.variants = variantMaterials(prim)
+                            part.colors = colors(attrs, vertices: P.count, corners: geo.tri.count) { Int(geo.tri[$0]) }
                             if !rig.anims.isEmpty, let rigSettings { part.rig = RigAttachment(clip: clip, settings: rigSettings) }
                             parts.append(part)
                             partHasN.append(geo.restN != nil)
@@ -364,25 +411,40 @@ extension Mesh {
                     }
                     if N != nil { anyN = true }
                     let base = (node["name"] as? String) ?? (mesh["name"] as? String) ?? "mesh \(mi)"
-                    parts.append(MeshPart(name: base + (prims.count > 1 ? " /\(pj + 1)" : ""),
-                                          firstTriangle: first, triangleCount: nT, material: material(int(prim["material"])), hasUV: TC != nil))
+                    var part = MeshPart(name: base + (prims.count > 1 ? " /\(pj + 1)" : ""),
+                                        firstTriangle: first, triangleCount: nT, material: material(int(prim["material"])), hasUV: TC != nil)
+                    part.variants = variantMaterials(prim)
+                    part.colors = colors(attrs, vertices: P.count, corners: nT * 3) { c in idx.map { $0[c] } ?? c }
+                    parts.append(part)
                     partHasN.append(N != nil)
                 }
             }
-            for c in (node["children"] as? [NSNumber]) ?? [] { try walk(c.intValue, world, depth + 1) }
         }
 
-        let scenes = (json["scenes"] as? [[String: Any]]) ?? []
-        let roots: [Int]
-        if !scenes.isEmpty {
-            let si = max(0, min(int(json["scene"]) ?? 0, scenes.count - 1))
-            roots = ((scenes[si]["nodes"] as? [NSNumber]) ?? []).map { $0.intValue }
-        } else {
-            var child = [Bool](repeating: false, count: nodes.count)
-            for n in nodes { for c in (n["children"] as? [NSNumber]) ?? [] where c.intValue >= 0 && c.intValue < nodes.count { child[c.intValue] = true } }
-            roots = (0..<nodes.count).filter { !child[$0] }
+        let scenes = GX.objs(json["scenes"])
+        let stand = try placements(nodes: nodes, list: scenes.isEmpty ? nil : scenes[max(0, min(int(json["scene"]) ?? 0, scenes.count - 1))]["nodes"] ?? [Any](), local: local)
+        // what every place asks for, added up before any of it is made: a small file can name one mesh any number of times. What
+        // the file gets wrong is left for the reading to report.
+        var tris = 0, count = 0, zeros = 0, costs: [Int: (tris: Int, parts: Int, zeros: Int)] = [:]
+        for s in stand {
+            guard let v = nodes[s.node]["mesh"], !(v is NSNull) else { continue }
+            guard let mi = GX.index(v), mi < meshes.count, meshes[mi]["primitives"] != nil else { throw bad("a mesh is missing") }
+            if costs[mi] == nil {
+                var c = (tris: 0, parts: 0, zeros: 0)
+                for p in primitives(meshes[mi]) where (int(p["mode"]) ?? 4) == 4 {
+                    guard let pi = int(GX.obj(p["attributes"])["POSITION"]), let L = try? layout(pi) else { continue }
+                    let n = int(p["indices"]).map { (try? layout($0))?.count ?? 0 } ?? L.count
+                    c.tris += n / 3; c.parts += 1; if L.src == nil { c.zeros += L.count * L.ncomp }
+                }
+                costs[mi] = c
+            }
+            let c = costs[mi]!
+            tris += c.tris; count += c.parts; zeros += c.zeros
+            if count > maxParts { throw bad("more than \(maxParts) parts") }
+            if tris > maxTriangles { throw bad("more than \(maxTriangles) triangles") }
+            if zeros > max(1 << 16, bufferBytes) { throw bad("accessors with no bufferView name more elements than the file holds") }
         }
-        for r in roots { try walk(r, matrix_identity_float4x4, 0) }
+        for s in stand { try place(nodes[s.node], s.world) }
 
         if !anyN { nrm = [] } else {
             pos.withUnsafeBufferPointer { pb in
@@ -397,6 +459,55 @@ extension Mesh {
         m.parts = parts
         if parts.contains(where: \.hasUV) { m.uv = uv }
         m.metersPerUnit = 1
+        m.gltf = extras
+        m.notes = notes
         return m
+    }
+
+    public static let pictureLeftOut = "A picture could not be read and was left out."
+    static let ktx2LeftOut = "Its KTX2 pictures were left out."
+    /// More than this is refused: the renderer's bindings end there, and parts without triangles still cost.
+    static let maxTriangles = Int(Int32.max) / 48, maxParts = 1 << 20
+
+    /// Every place a node stands in, with its world transform: a node several others share stands in each. `list`: the
+    /// scene's nodes, nil for every node without a parent; one that also stands under another of the list is placed there alone. A
+    /// loop has no place, and nodes that multiply without end are refused.
+    private static func placements(nodes: [[String: Any]], list: Any?, local: ([String: Any]) -> simd_float4x4) throws -> [(node: Int, world: simd_float4x4)] {
+        func bad(_ m: String) -> MeshImportError { .malformed("gltf: " + m) }
+        func named(_ v: Any?) throws -> [Int] {
+            try GX.arr(v).filter { !($0 is NSNull) }.map { e in
+                guard let i = GX.index(e), i < nodes.count else { throw bad("a node is missing") }
+                return i
+            }
+        }
+        let kids = try nodes.map { try named($0["children"]) }, roots = try list.map { try named($0) }
+        var child = [Bool](repeating: false, count: nodes.count)
+        if roots == nil { for k in kids { for c in k { child[c] = true } } }
+        let from = roots ?? nodes.indices.filter { !child[$0] }
+        if roots == nil, from.isEmpty, !nodes.isEmpty { throw bad("its nodes form a loop") }
+        // down from every root once: a node met again while still open is a loop
+        var state = [UInt8](repeating: 0, count: nodes.count), under = [Bool](repeating: false, count: nodes.count)
+        for r in from where state[r] == 0 {
+            var open = [(node: r, next: 0)]; state[r] = 1
+            while let (n, k) = open.last {
+                guard k < kids[n].count else { state[n] = 2; open.removeLast(); continue }
+                open[open.count - 1].next += 1
+                let c = kids[n][k]; under[c] = true
+                if state[c] == 1 { throw bad("its nodes form a loop") }
+                if state[c] == 0 { state[c] = 1; open.append((c, 0)) }
+            }
+        }
+        let most = max(50_000, nodes.count * 4)
+        var out: [(node: Int, world: simd_float4x4)] = [], seen = Set<Int>()
+        for r in from where !under[r] && seen.insert(r).inserted {
+            var todo = [(r, matrix_identity_float4x4)]
+            while let (n, parent) = todo.popLast() {
+                let world = parent * local(nodes[n])
+                out.append((n, world))
+                if out.count + todo.count + kids[n].count > most { throw bad("its nodes repeat without end") }
+                for c in kids[n].reversed() { todo.append((c, world)) }
+            }
+        }
+        return out
     }
 }

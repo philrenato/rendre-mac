@@ -227,6 +227,16 @@ extension Document {
     var animExplodePossible: Bool { ex.solved != nil || partBoxes.compactMap { $0 }.count >= 2 }
     var animKeysHaveEx: Bool { filmKeys.contains { $0.look.ex != nil } }
 
+    /// Video labels on show whose picture changes while the film runs.
+    var animVideoLabels: Int {
+        if Self.mutated("videoLabelStill") { return 0 }
+        let D = film.duration
+        return labels.all.filter { L in
+            guard !L.hidden, L.video != nil, let first = videoMoment(L, at: 0) else { return false }
+            return (1 ... 16).contains { videoMoment(L, at: D * Double($0) / 16) != first }
+        }.count
+    }
+
     /// Does anything move: the camera has a source that moves, or a type that is on has something to play.
     var animDoesMove: Bool {
         let a = anim
@@ -237,6 +247,7 @@ extension Document {
         if a.explodre && animExplodePossible { return true }
         if a.look && filmKeys.count >= 2 { return true }
         if a.tracks != nil { return true }
+        if animVideoLabels > 0 { return true }
         return false
     }
 
@@ -254,6 +265,8 @@ extension Document {
         if a.motion && nc > 0 { parts.append("Motion (\(nc) part\(nc == 1 ? "" : "s"))") }
         if a.look && nk >= 2 { parts.append("Lights & materials") }
         if a.tracks != nil { parts.append("Tracks") }
+        let nv = animVideoLabels
+        if nv > 0 { parts.append(nv == 1 ? "Video label" : "\(nv) video labels") }
         return Self.animFormatSeconds(film.duration) + " · " + (parts.isEmpty ? "nothing moves yet" : parts.joined(separator: " + "))
     }
 

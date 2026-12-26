@@ -29,6 +29,8 @@ struct BatchSnapshot {
     var style = ImageStyle()
     /// The rest of the look the preview draws with (bounces, bloom, its spread, aberration, the Floor's shadow, advanced dispersion), when the look carries them.
     var lookRest: LookRest? = nil
+    /// The photo behind the model; nil renders without one.
+    var photo: PhotoRecord? = nil
     /// The Explodre feel, order and pattern behind `ex`.
     var exMode: ExplodreMode? = nil
     /// Every label (its picture, and a video's mode, offset, rate and keys) and the scene clock the video labels follow.

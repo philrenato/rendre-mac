@@ -10,6 +10,12 @@ extension Document {
         ed.onFloorShadow = { [weak self] v, f in self?.setFloorShadow(v, final: f) }
         ed.onFloorReflection = { [weak self] v, f in self?.setFloorReflection(v, final: f) }
         ed.onBackplate = { [weak self] in self?.backplatePressed() }
+        ed.onPhotoChoose = { [weak self] in self?.choosePhoto() }
+        ed.onPhotoClear = { [weak self] in self?.clearPhoto() }
+        ed.onPhotoLock = { [weak self] on in self?.editPhoto(final: true, "Lock Photo") { $0.lock = on } }
+        ed.onPhotoBlur = { [weak self] v, f in self?.editPhoto(final: f, "Photo Blur") { $0.far = v } }
+        ed.onPhotoFit = { [weak self] in self?.editPhoto(final: true, "Fit Photo") { $0.x = 0; $0.y = 0; $0.s = 1; $0.r = 0 } }
+        ed.onPhotoMatch = { [weak self] in self?.openPhotoMatch() }
     }
 
     var floorShadow: Double { viewport?.renderer.map { 1 - Double($0.lookWord(189)) } ?? 1 }
@@ -22,7 +28,9 @@ extension Document {
     }
 
     func showFloorRows() {
-        envDrawer?.showFloor(shadow: floorShadow, reflection: floorReflection, whiteFloor: floorIsBackdrop)
+        // over a photo the floor is the photo's: its own reflection, and no white background painting it
+        let shot = photo.flatMap { $0.on ? $0 : nil }
+        envDrawer?.showFloor(shadow: floorShadow, reflection: shot?.refl ?? floorReflection, whiteFloor: shot == nil && floorIsBackdrop)
         envDrawer?.showBackplate(stillSettings.backplate)
     }
 
@@ -47,6 +55,7 @@ extension Document {
 
     /// The Floor's roughness as 1 − v, written as the editor writes it (an override, or the scene's floor row).
     func setFloorReflection(_ v: Double, final: Bool) {
+        if photo?.on == true { editPhoto(final: final, "Floor Reflection") { $0.refl = v }; showFloorRows(); return }
         guard let r = viewport?.renderer, r.scene.groundPart >= 0 else { return }
         let g = r.scene.groundPart
         guard var m = editableRecord(g) else { return }

@@ -35,6 +35,10 @@ struct ShotPreset: Equatable {
     var dist: Double?
     /// A saved camera view (CAMERA › Views): the exact camera, put back as it was rather than solved from the framing.
     var cam: CameraView?
+    /// A saved view that holds the camera while it is the one picked (`lock` in the file, only when on).
+    var lock = false
+    /// "gltf": a view an imported file brought; the next fresh import takes its place.
+    var from: String?
 
     static func == (a: ShotPreset, b: ShotPreset) -> Bool { a.id == b.id && a.az == b.az && a.el == b.el && a.fov == b.fov && a.rad == b.rad && a.dolly == b.dolly }
 
@@ -104,12 +108,22 @@ struct ShotPreset: Equatable {
         floor = o["floor"] as? String
         dist = (o["dist"] as? Double).flatMap { $0 > 0 ? $0 : nil }
         cam = (o["cam"] as? [String: Any]).flatMap(CameraView.init(json:))
+        from = o["from"] as? String
+        lock = o["lock"] as? Bool ?? false
     }
 
     init(id: String, kind: String = "still", name: String, tags: String, az: [Double], el: [Double], fov: [Double]? = nil,
          rad: Double? = nil, dolly: [Double]? = nil, aspect: Double? = nil, wantsPart: Bool = false) {
         self.id = id; self.kind = kind; self.name = name; self.tags = tags; self.az = az; self.el = el
         self.fov = fov; self.rad = rad; self.dolly = dolly; self.aspect = aspect; self.wantsPart = wantsPart
+    }
+
+    /// A saved view: a still that keeps the exact camera.
+    static func view(_ name: String, _ cam: CameraView) -> ShotPreset {
+        let id = "custom_" + String((0 ..< 7).map { _ in "0123456789abcdefghijklmnopqrstuvwxyz".randomElement()! })
+        var e = ShotPreset(id: id, kind: "still", name: name, tags: "camera view", az: [0, 0], el: [cam.elevation, cam.elevation], fov: [cam.fov, cam.fov])
+        if !Document.mutated("viewDropsCamera") { e.cam = cam }
+        return e
     }
 
     var json: [String: Any] {
@@ -135,6 +149,8 @@ struct ShotPreset: Equatable {
         if let floor { o["floor"] = floor }
         if let dist, dist != 1 { o["dist"] = dist }
         if let cam { o["cam"] = cam.json }
+        if let from { o["from"] = from }
+        if lock && !Document.mutated("lockNotSaved") { o["lock"] = true }
         return o
     }
 }
@@ -142,6 +158,8 @@ struct ShotPreset: Equatable {
 /// The exact camera a saved view keeps: eye, target, vertical field of view in degrees, lens shift in frame heights.
 struct CameraView: Equatable {
     var pos: SIMD3<Double>, tgt: SIMD3<Double>, fov: Double, shift: SIMD2<Double>
+
+    init(pos: SIMD3<Double>, tgt: SIMD3<Double>, fov: Double) { self.pos = pos; self.tgt = tgt; self.fov = fov; shift = .zero }
 
     init(_ c: OrbitCamera) { pos = c.position; tgt = c.target; fov = c.fovDegrees; shift = c.shift }
 

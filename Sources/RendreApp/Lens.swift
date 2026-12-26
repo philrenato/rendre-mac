@@ -137,8 +137,8 @@ final class LensSession {
 
     private func rebuild(_ r: LiveRenderer, _ g: LensGeometry) {
         guard let lr = renderer else { return }
-        _ = lr.ensureTargets(width: g.d, height: g.d)
         lr.adopt(r)
+        _ = lr.ensureTargets(width: g.d, height: g.d)
         lr.bufferOverrides = [:]; lr.textureOverrides = [:]; lr.filterBitsOverride = nil
         if let m = material, target >= 0, target < r.scene.partCount {
             var pm = r.scene.partMatsData
@@ -192,6 +192,14 @@ final class LensSession {
         let t = vf?.viewTan(tc) ?? tc, o = vf?.axisOffset(tc) ?? .zero, a = Double(g.W) / Double(max(g.H, 1))
         let sx = (2 * g.centerX / Double(g.W) - 1) * a * t + o.x, sy = (1 - 2 * g.centerY / Double(g.H)) * t + o.y
         let m = Document.mutated("lensMagIgnored") ? 1 : g.magnify
+        if renderer!.photoShown {   // the photo's frame as the stage has it, seen through the square
+            let k = Double(g.W) / Double(vf?.view.width ?? CGFloat(g.W))
+            let fx = vf.map { Double($0.rect.midX) * k } ?? Double(g.W) / 2, fy = vf.map { Double($0.view.height - $0.rect.midY) * k } ?? Double(g.H) / 2
+            let fh = vf.map { Double($0.rect.height) * k } ?? Double(g.H)
+            renderer!.photoPlace = PhotoPlacement(camera: c, tanFov: tc, cx: Double(g.d) / 2 + (fx - Double(g.centerX)) * m,
+                                                  cy: Double(g.d) / 2 + (fy - Double(g.centerY)) * m, fh: fh * m,
+                                                  aspect: vf.map { Double($0.rect.width / $0.rect.height) } ?? a)
+        }
         return renderer!.uniform(camera: c, width: g.d, height: g.d, tanFov: Double(g.d) * t / (m * Double(g.H)),
                                  forwardShift: sy, rightShift: sx, frame: frame, spp: Float(s), selected: -1)
     }

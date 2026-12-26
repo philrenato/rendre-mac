@@ -67,6 +67,8 @@ public struct SceneLight: Equatable, Sendable {
     public var color: [Double] = [1, 1, 1]
     public var intensity = 1.5
     public var breakup: LightBreakup?
+    /// The uid of the part the disk is turned toward (the file's `aim: {mode: "part", uid}`); nil, and no key, the subject.
+    public var aim: String?
     /// The record as read, so keys this edition does not model (audioReact, …) are written back.
     public var raw = JSONObject()
     /// An emitter light (EmitterLights): a glowing part's fitted face. Not a record of the file; nil for every rig light.
@@ -85,6 +87,8 @@ public struct SceneLight: Equatable, Sendable {
         if let c = o["color"]?.doubles, c.count >= 3 { color = Array(c.prefix(3)) }
         intensity = o["intensity"]?.double ?? 0
         if let b = o["breakup"]?.object { breakup = LightBreakup(json: b) }
+        // another mode's record stays in `raw`, unread
+        if let a = o["aim"]?.object, a["mode"]?.string == "part", let u = a["uid"]?.string { aim = u; raw["aim"] = nil }
     }
 
     /// rtLightApplyPreset / rtLightAdd's record order: on, az, el, dist, radius, color, intensity, then breakup.
@@ -93,8 +97,12 @@ public struct SceneLight: Equatable, Sendable {
         o["on"] = .bool(on); o["az"] = .num(az); o["el"] = .num(el); o["dist"] = .num(dist); o["radius"] = .num(radius)
         o["color"] = .array(color.map { .num($0) }); o["intensity"] = .num(intensity)
         if let b = breakup { o["breakup"] = .object(b.json) }
+        if let u = aim { var a = JSONObject(); a["mode"] = .string("part"); a["uid"] = .string(u); o["aim"] = .object(a) }
         return o
     }
+
+    /// Points the disk at the part `uid`; nil, at the subject again.
+    public mutating func aim(at uid: String?) { aim = uid; raw["aim"] = nil }
 
     var breakupActive: Bool { breakup.map { $0.on && !$0.kind.isEmpty && $0.kind != "none" } ?? false }
 }
@@ -189,6 +197,41 @@ public enum LightRig {
         l.az = atan2(u.x, u.z) * 180 / .pi
     }
 
+    /// The environment a file's lights are seen against when it states none.
+    public static let importEnvDim = 0.25
+    /// A file's lights as the rig, each by what it gives at the model's center: E = candela / distance², or a sun's lux; a
+    /// rig disk gives intensity · lightScale · π(radius/dist)². Lights that all state their size come back as they were;
+    /// any other file's units are its app's own, so they are scaled together until they add up to a studio rig. The
+    /// brightest are kept when there are more than the rig holds, and lights that give nothing are no rig. `mm`: millimeters per stage unit.
+    public static func imported(_ ls: [ImportedLight], _ b: Bounds, mm: Double) -> [SceneLight] {
+        guard !ls.isEmpty else { return [] }
+        let m = mm / 1000, exact = ls.allSatisfy { $0.radius > 0 }
+        var rig = ls.map { s -> (l: SceneLight, e: Double, lum: Double, r: Double) in
+            let p = s.sun ? b.c - s.dir * (3 * b.r) : s.pos
+            let d = max(0.05 * b.r, simd_length(p - b.c)) * m
+            var l = SceneLight(az: 0, el: 30, dist: 2.4, radius: 0.5, color: s.color, intensity: 0)
+            l.on = !s.off
+            setWorldPos(&l, p, b)
+            return (l, s.sun ? s.power : s.power / (d * d), s.color.max() ?? 1, s.radius / b.r)
+        }
+        if rig.count > addMax {
+            let best = rig.indices.sorted { a, b in
+                let x = rig[a].e * rig[a].lum, y = rig[b].e * rig[b].lum
+                return x == y ? a < b : x > y
+            }.prefix(addMax).sorted()
+            rig = best.map { rig[$0] }
+        }
+        let sum = rig.reduce(0) { $0 + $1.e * $1.lum }, k = exact || !(sum > 0) ? 1 : 12 / sum
+        guard exact || sum > 0 else { return [] }
+        return rig.map { x in
+            var l = x.l
+            if exact { l.radius = x.r } else { l.dist = min(6, max(1, l.dist)); l.radius = 0.1 * l.dist }
+            let q = l.radius / l.dist
+            l.intensity = x.e * k / (lightScale * .pi * q * q)
+            return l
+        }
+    }
+
     /// The mirror direction of a view ray `d` about a unit normal `n` (rtHighlightReflect): where a light must lie, seen
     /// from the surface, for its specular highlight to show along `d`.
     public static func reflect(_ d: SIMD3<Double>, _ n: SIMD3<Double>) -> SIMD3<Double> {
@@ -206,10 +249,33 @@ public enum LightRig {
         setWorldPos(&l, p + r * s, b)
     }
 
+    /// Where the disk at `pos` is turned to: its aimed part's center (`aims`, by uid), else the subject's. A part no
+    /// longer in the scene reads as the subject, and so does one sitting on the light, which gives no direction.
+    public static func target(_ l: SceneLight, from pos: SIMD3<Double>, _ b: Bounds, aims: [String: SIMD3<Double>]) -> SIMD3<Double> {
+        guard let at = l.aim.flatMap({ aims[$0] }), simd_length(at - pos) >= 1e-6 * b.r else { return b.c }
+        return at
+    }
+
+    /// The centers of the parts `lights` aim at, as `doc` holds them.
+    public static func aimPoints(_ lights: [SceneLight], _ doc: RendreDocument) -> [String: SIMD3<Double>] {
+        let wanted = Set(lights.compactMap(\.aim))
+        var out: [String: SIMD3<Double>] = [:]
+        guard !wanted.isEmpty else { return out }
+        for p in doc.parts where p.src == "import" {
+            guard let u = p.raw["uid"].flatMap({ $0.string ?? $0.int(in: Int.min ... Int.max).map { String($0) } }), wanted.contains(u),
+                  let v = p.mesh?.positions.values, v.count >= 9 else { continue }
+            var mn = SIMD3<Double>(repeating: .infinity), mx = SIMD3<Double>(repeating: -.infinity)
+            for i in stride(from: 0, to: v.count - 2, by: 3) { let q = SIMD3(Double(v[i]), Double(v[i + 1]), Double(v[i + 2])); mn = simd_min(mn, q); mx = simd_max(mx, q) }
+            out[u] = (mn + mx) / 2
+        }
+        return out
+    }
+
     /// rtUploadLights(t): 8 lights × 4 vec4 (pos+radius, normal+kind, scaleU/scaleV/rot/contrast, softness/phaseU/
     /// phaseV/seed), the U floats 48…175. `t` is film seconds; drift and spin are folded in here, never in the kernel.
     /// A disk under the floor lights nothing and shows through it as a hot patch, so it is placed at shownPos.
-    public static func uniformBlock(_ lights: [SceneLight], bounds b: Bounds, time t: Double = 0, floorY: Double? = nil) -> [Float] {
+    public static func uniformBlock(_ lights: [SceneLight], bounds b: Bounds, time t: Double = 0, floorY: Double? = nil,
+                                    aims: [String: SIMD3<Double>] = [:]) -> [Float] {
         var f = [Float](repeating: 0, count: kernelMax * 16)
         for i in 0 ..< min(lights.count, kernelMax) {
             let l = lights[i], o = i * 16
@@ -221,7 +287,8 @@ public enum LightRig {
                 continue
             }
             let pos = shownPos(l, b, floorY: floorY), rad = diskRadius(l, b)
-            let n = SIMD3(b.c.x - pos.x, b.c.y - pos.y, b.c.z - pos.z)
+            let at = target(l, from: pos, b, aims: aims)
+            let n = SIMD3(at.x - pos.x, at.y - pos.y, at.z - pos.z)
             var nl = hypot([n.x, n.y, n.z]); if nl == 0 { nl = 1 }
             let bu = l.breakup
             f[o] = Float(pos.x); f[o + 1] = Float(pos.y); f[o + 2] = Float(pos.z); f[o + 3] = Float(rad)
@@ -268,9 +335,10 @@ public enum LightRig {
 
     /// Writes the rig's words into a uniform block: lights (48…175 and 192…319), numLights (43), lightK (180…187 and 320…327),
     /// stage.z (190) the emitter lights in the rig.
-    public static func write(_ lights: [SceneLight], active: Int, bounds b: Bounds, time t: Double = 0, into u: inout [UInt32]) {
+    public static func write(_ lights: [SceneLight], active: Int, bounds b: Bounds, time t: Double = 0, aims: [String: SIMD3<Double>] = [:],
+                             into u: inout [UInt32]) {
         let floorY: Double? = u[32] != UInt32.max ? Double(Float(bitPattern: u[23])) : nil
-        let block = uniformBlock(lights, bounds: b, time: t, floorY: floorY)
+        let block = uniformBlock(lights, bounds: b, time: t, floorY: floorY, aims: aims)
         for i in 0 ..< 128 { u[48 + i] = block[i].bitPattern }
         for i in 0 ..< 128 { u[192 + i] = block[128 + i].bitPattern }
         u[43] = Float(active).bitPattern

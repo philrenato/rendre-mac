@@ -655,7 +655,8 @@ extension Document {
             fileFrame = nil
         }
         // one aspect: a file written with it carries it under both keys; an older file's film aspect is dropped for the still's
-        if let a = f?["stillAspect"]?.double, a > 0, abs(a - (f?["aspect"]?.double ?? a)) < 1e-9 { stillSettings.aspect = a }
+        // a scene with a photo names the photo's shape and size in its frame
+        if let a = f?["stillAspect"]?.double, a > 0, abs(a - (f?["aspect"]?.double ?? a)) < 1e-9, photo == nil || frame == nil { stillSettings.aspect = a }
         // a file made by another of our apps names its own picture shape: this window's, never the one new windows start from
         else if let a = frame?["aspect"]?.double, a > 0.05, a < 20 {
             let v = frame?["long"]?.double ?? 0, long = v >= 1 ? Int(min(max(v, 64), 8192)) : 2000

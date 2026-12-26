@@ -10,7 +10,8 @@ import RendreShared
 /// The view cut : exact parts cut again for the camera once it settles, and for a still at the
 /// still's own height, at Preferences › Surface accuracy pixels (chord = px · distance / focal length per face, the
 /// solve cut's chord the floor, 8° in the frame, 4° on glass). A face within 2× of what is drawn is not cut again.
-/// Over the triangle budget every chord grows together until the estimate fits. The scene is repacked from the
+/// A refine only ever makes a part finer: over the triangle budget the smallest asks are served first, each up to an
+/// even share, no face coarser than the import's cut, and a part that does not fit keeps what is drawn. The scene is repacked from the
 /// geometry packed at load (RecutBase), the exact parts' cuts in place of their meshes and every placement applied,
 /// and swapped in; Explodre, Settle and the labels keep reading the solve cut (GPUScene.solveRest), and an exact
 /// part's paint is its dab log replayed on whatever is drawn.
@@ -233,12 +234,12 @@ extension Document {
         }
         guard let cutter = recut.cutter else { done?(); return }
         if Self.mutated("chordNotPixels") && recut.count > 0 { done?(); return }
-        struct Ask { let pi: Int; let body: RecutBase.Body; let view: ViewCutter.View; let glass: Bool; let current: [Double]?; let tris: Int }
+        struct Ask { let pi: Int; let body: RecutBase.Body; let view: ViewCutter.View; let glass: Bool; let current: (chord: [Double], angle: [Double])?; let tris: Int }
         var asks: [Ask] = []
         for (pi, body) in base.exact.sorted(by: { $0.key < $1.key }) where pi < r.scene.partCount && !recutBlocked(pi) && !recut.refused.contains(body.key) {
             let view = recutView(pi, body, camera: cam, height: H, aspect: A)
             let glass = (effectiveRecord(pi)?.or("trans", 0) ?? 0) > 0
-            asks.append(Ask(pi: pi, body: body, view: view, glass: glass, current: Self.mutated("recutEveryFrame") ? nil : recut.drawn[pi]?.chord,
+            asks.append(Ask(pi: pi, body: body, view: view, glass: glass, current: recut.drawn[pi],
                             tris: r.scene.paintCorners(part: pi).tris.count))
         }
         guard !asks.isEmpty else { done?(); return }
@@ -246,9 +247,13 @@ extension Document {
         recut.running = recut.waiting + (done.map { [$0] } ?? [])
         recut.waiting = []
         let gen = recut.generation, px = Prefs.surfacePx, budget = still ? recutBudget : min(recutBudget, 2_000_000)
-        let others = r.scene.triangleCount - asks.reduce(0) { $0 + $1.tris }
+        let others = r.scene.triangleCount - asks.reduce(0) { $0 + $1.tris } + (Self.mutated("heavyMesh") ? 3_000_000 : 0)   // heavyMesh: a gate's stand-in for a mesh over the whole budget
         let snapPlacements = placements
-        let t0 = Date()
+        let everyFrame = Self.mutated("recutEveryFrame"), coarsens = Self.mutated("refineCoarsens")
+        // room for the exact parts: what the rest of the scene leaves, at least a quarter of the budget (a heavy mesh
+        // must not leave them nothing). A part whose import cut alone is over the budget cannot be made finer inside it.
+        let room = max(budget / 4, budget - max(0, others))
+let t0 = Date()
         recut.checks += 1; recut.cutId += 1
         let cutId = recut.cutId
         // the pill waits for a face that needs cutting; a check that finds none shows nothing
@@ -268,9 +273,9 @@ extension Document {
             func refuse(_ a: Ask, _ e: Error) { refusedKeys.insert(a.body.key); if failure == nil { failure = "part \(a.pi): \(e)" } }
             var tols: [Int: ViewCutter.Tolerance] = [:]
             if RecutState.scriptDelay > 0 { Thread.sleep(forTimeInterval: RecutState.scriptDelay) }
-            for a in asks {
+            for a in asks where a.current != nil || a.tris <= room {
                 do {
-                    let t = try cutter.tolerances(key: a.body.key, body: a.body.json, view: a.view, px: px, glass: a.glass, current: a.current)
+                    let t = try cutter.tolerances(key: a.body.key, body: a.body.json, view: a.view, px: px, glass: a.glass, current: everyFrame ? nil : a.current?.chord)
                     if t.recut { tols[a.pi] = t }
                 } catch { refuse(a, error) }
             }
@@ -279,13 +284,24 @@ extension Document {
                     MainActor.assumeIsolated { if let self, self.recut.inFlight, self.recut.cutId == cutId, self.recut.pill == nil { startPill() } }
                 }
                 if RecutState.scriptDelay > 0 { Thread.sleep(forTimeInterval: RecutState.scriptDelay) }
-                var ests: [Int] = []
-                for a in asks where tols[a.pi] != nil {
-                    do { ests.append(try cutter.estimate(key: a.body.key, body: a.body.json, tol: tols[a.pi]!)) } catch { tols[a.pi] = nil; refuse(a, error) }
-                }
                 let kept = asks.filter { tols[$0.pi] == nil }.reduce(0) { $0 + $1.tris }
-                scale = cutter.budgetScale(ests, budget: max(10_000, budget - max(0, others) - kept))
-                for a in asks { if let t = tols[a.pi] { do { cuts[a.pi] = try cutter.cut(key: a.body.key, body: a.body.json, tol: t, scale: scale) } catch { refuse(a, error) } } }
+                let wanted = asks.filter { tols[$0.pi] != nil }
+                do {
+                    if coarsens {   // red: the budget grows every chord together, past the import's
+                        for a in wanted { cuts[a.pi] = try cutter.cut(key: a.body.key, body: a.body.json, tol: tols[a.pi]!, scale: 6889) }
+                    } else {
+                        let r = try cutter.fit(wanted.map { .init(key: $0.body.key, json: $0.body.json, tol: tols[$0.pi]!, tris: $0.tris, drawn: $0.current) },
+                                               room: max(budget / 4, room - kept))
+                        scale = r.scale
+                        for (a, c) in zip(wanted, r.cuts) {
+                            switch c {
+                            case .cut(let c): cuts[a.pi] = c
+                            case .keep: break
+                            case .refused(let why): refusedKeys.insert(a.body.key); if failure == nil { failure = "part \(a.pi): \(why)" }
+                            }
+                        }
+                    }
+                } catch { failure = "\(error)" }
                 cutter.keep(Set(asks.map(\.body.key)))
             }
             var lean: LeanPack?

@@ -58,6 +58,7 @@ enum MainMenu {
             item("file.close", "Close", #selector(NSWindow.performClose(_:)), "w"),
             item("file.save", "Save", #selector(NSDocument.save(_:)), "s"),
             item("file.saveAs", "Save As…", #selector(NSDocument.saveAs(_:)), "s", [.command, .shift]),
+            item("file.saveVersion", "Save as New Version", #selector(D.saveAsNewVersion(_:)), "s", [.command, .option]),
             item("file.duplicate", "Duplicate", #selector(NSDocument.duplicate(_:))),
             RevertMenuSource.submenu(),
             .separator(),

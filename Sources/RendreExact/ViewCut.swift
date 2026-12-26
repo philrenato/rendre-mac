@@ -1,5 +1,5 @@
-// The view cut : an exact part's body cut again at the chord the camera asks for, by the bundle's
-// viewTolerances / estimateCut / budgetScale / cutAt (centina/exact_entry.mjs), the same code the web runs. One
+// The view cut: an exact part's body cut again at the chord the camera asks for, by the bundle's
+// viewTolerances / cutToFit (centina/exact_entry.mjs), the same code the web runs. One
 // JSContext lives for the cutter's life and holds each body parsed once, by its record's hash; every call runs on
 // the cutter's own serial queue.
 import Foundation
@@ -19,7 +19,7 @@ public final class ViewCutter: @unchecked Sendable {
     /// Per face, the chord (body units) and angle (degrees) asked for; `recut` false while every face is within 2× of
     /// the cut now drawn.
     public struct Tolerance: Sendable {
-        public var faceChord: [Double], faceAngle: [Double], recut: Bool, inFrame: Int
+        public var faceChord: [Double], faceAngle: [Double], recut: Bool, inFrame: Int, outOfFrame: [Bool] = []
     }
 
     /// A cut: float32 soup, Y-up, file units (the frame still to apply), per-corner exact normals.
@@ -77,29 +77,54 @@ public final class ViewCutter: @unchecked Sendable {
             throw ExactImport.Failure.bundle(exception ?? "viewTolerances came back unreadable")
         }
         return Tolerance(faceChord: fc, faceAngle: fa, recut: r.objectForKeyedSubscript("recut")?.toBool() ?? true,
-                         inFrame: Int(r.objectForKeyedSubscript("inFrame")?.toInt32() ?? 0))
+                         inFrame: Int(r.objectForKeyedSubscript("inFrame")?.toInt32() ?? 0),
+                         outOfFrame: (typedBytes(r.objectForKeyedSubscript("outOfFrame")) ?? []).map { $0 != 0 })
     }
 
     private func tolValue(_ t: Tolerance) -> JSValue {
         let v = JSValue(newObjectIn: ctx)!
         v.setObject(t.faceChord, forKeyedSubscript: "faceChord" as NSString)
         v.setObject(t.faceAngle, forKeyedSubscript: "faceAngle" as NSString)
+        v.setObject(t.outOfFrame, forKeyedSubscript: "outOfFrame" as NSString)
         return v
     }
 
-    /// The triangle count Centina expects of a cut at `tol`.
-    public func estimate(key: String, body json: @autoclosure () -> String?, tol: Tolerance) throws -> Int {
-        exception = nil
-        let b = try body(key, json)
-        guard let r = api.invokeMethod("estimateCut", withArguments: [b, tolValue(tol)]), exception == nil else {
-            throw ExactImport.Failure.bundle(exception ?? "estimateCut threw")
+    /// One part's ask for `fit`: its tolerances, the triangles drawn now, and the cut drawn (nil while it is the import's).
+    public struct Item {
+        public var key: String, json: String, tol: Tolerance, tris: Int, drawn: (chord: [Double], angle: [Double])?
+        public init(key: String, json: String, tol: Tolerance, tris: Int, drawn: (chord: [Double], angle: [Double])?) {
+            self.key = key; self.json = json; self.tol = tol; self.tris = tris; self.drawn = drawn
         }
-        return Int(r.toDouble())
     }
+    public enum Fitted { case cut(Cut), keep, refused(String) }
 
-    /// The budget's chord multiplier for these estimates (1 when they fit).
-    public func budgetScale(_ estimates: [Int], budget: Int) -> Double {
-        api.invokeMethod("budgetScale", withArguments: [estimates, budget])?.toDouble() ?? 1
+    /// The parts' cuts inside `room` triangles, none coarser than the import's cut (the bundle's cutToFit): a part that
+    /// cannot be made finer in its share keeps what is drawn. `scale` is the worst chord against the one asked for.
+    public func fit(_ items: [Item], room: Int) throws -> (cuts: [Fitted], scale: Double) {
+        exception = nil
+        var list: [JSValue] = []
+        for it in items {
+            let v = JSValue(newObjectIn: ctx)!
+            v.setObject(try body(it.key) { it.json }, forKeyedSubscript: "body" as NSString)
+            v.setObject(tolValue(it.tol), forKeyedSubscript: "tol" as NSString)
+            v.setObject(it.tris, forKeyedSubscript: "tris" as NSString)
+            if let d = it.drawn {
+                let o = JSValue(newObjectIn: ctx)!
+                o.setObject(d.chord, forKeyedSubscript: "faceChord" as NSString)
+                o.setObject(d.angle, forKeyedSubscript: "faceAngle" as NSString)
+                v.setObject(o, forKeyedSubscript: "drawn" as NSString)
+            }
+            list.append(v)
+        }
+        guard let r = api.invokeMethod("cutToFit", withArguments: [list, room]), exception == nil, let cuts = r.objectForKeyedSubscript("cuts"), cuts.isObject else {
+            throw ExactImport.Failure.bundle(exception ?? "cutToFit threw")
+        }
+        let out: [Fitted] = items.indices.map { i in
+            guard let c = cuts.objectAtIndexedSubscript(i), c.isObject else { return .refused("no answer") }
+            if c.objectForKeyedSubscript("keep")?.toBool() == true { return .keep }
+            do { return .cut(try read(c)) } catch { return .refused("\(error)") }
+        }
+        return (out, r.objectForKeyedSubscript("scale")?.toDouble() ?? 1)
     }
 
     public func cut(key: String, body json: @autoclosure () -> String?, tol: Tolerance, scale k: Double = 1) throws -> Cut {
@@ -108,6 +133,10 @@ public final class ViewCutter: @unchecked Sendable {
         guard let r = api.invokeMethod("cutAt", withArguments: [b, tolValue(tol), k]), exception == nil else {
             throw ExactImport.Failure.bundle(exception ?? "cutAt threw")
         }
+        return try read(r)
+    }
+
+    private func read(_ r: JSValue) throws -> Cut {
         guard r.objectForKeyedSubscript("ok")?.toBool() == true else {
             throw ExactImport.Failure.cut(r.objectForKeyedSubscript("reason")?.toString() ?? "refused")
         }
@@ -169,6 +198,13 @@ public final class ViewCutter: @unchecked Sendable {
     private func doubles(_ v: JSValue?) -> [Double]? {
         if let t: [Double] = typed(v) { return t }
         return v?.toArray()?.compactMap { ($0 as? NSNumber)?.doubleValue }
+    }
+
+    private func typedBytes(_ v: JSValue?) -> [UInt8]? {
+        guard let v, let o = JSValueToObject(ctx.jsGlobalContextRef, v.jsValueRef, nil),
+              JSValueGetTypedArrayType(ctx.jsGlobalContextRef, v.jsValueRef, nil) == kJSTypedArrayTypeUint8Array,
+              let p = JSObjectGetTypedArrayBytesPtr(ctx.jsGlobalContextRef, o, nil) else { return nil }
+        return Array(UnsafeBufferPointer(start: p.assumingMemoryBound(to: UInt8.self), count: JSObjectGetTypedArrayByteLength(ctx.jsGlobalContextRef, o, nil)))
     }
 
     /// A Float32Array or Float64Array's elements, copied.

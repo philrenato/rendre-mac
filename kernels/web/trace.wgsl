@@ -2460,6 +2460,153 @@ fn whiteFloorShare(hp0: vec3f, rng: ptr<function, u32>) -> vec3f {
   return select(vec3f(1.0), clamp(vis / max(tot, 1e-12), vec3f(0.0), vec3f(1.0)), tot > 0.0);
 }
 
+/* THE PHOTO FORM of this kernel (rtPhotoForm) compiles the text inside the PHOTO markers, and leaves out what a PLAIN
+   marker opens. A camera path then ends in one of three ways, kept apart per sample: the model's light and its
+   coverage, or the share of the photo that shows there. The share is per color channel: 1 where nothing stands
+   between the floor and its lights, less under the model, tinted where one colored light of several is blocked.
+   accum holds the light at [0, WH) and, at [WH, 2WH), the share with the coverage in w. */
+/*@PHOTO
+struct PhotoT { opt: vec4f, light: array<vec4f, 16> }   // opt.x: floor reflection 0-1, opt.y: the share of paths that leave a Filigrana cage out; light: each light's color x intensity
+@group(0) @binding(29) var<uniform> ph: PhotoT;
+/* THE ROOM THE PHOTO SHOWS, as light on the model. A direction inside the photo's view is the photo itself; a ray that
+   goes down is followed to the floor, and that point is found in the photo from the camera. Outside the view the photo is
+   folded back on itself (phFold); over it is pl.fill, a soft map of the sphere made from the photo's own colors. The
+   studio adds only its lights: what is brighter than its own average (pl.sky.w). */
+struct PhotoP { frame: vec4f, uv: vec4f, org: vec4f, sky: vec4f, edge: array<vec4f, 5>, fill: array<vec4f, 2048> }
+@group(0) @binding(26) var<uniform> pl: PhotoP;
+@group(0) @binding(27) var roomTex: texture_2d<f32>;
+@group(0) @binding(28) var roomSamp: sampler;
+const PH_FILL_W = 64; const PH_FILL_H = 32;
+/* the scene light the display transform shows as this photo color: agx() run backward, or pbrNeutral() with True color */
+fn phScene(disp: vec3f) -> vec3f {
+  if (pl.edge[4].z > 0.5) {
+    var c = select(pow((disp + 0.055) / 1.055, vec3f(2.4)), disp / 12.92, disp <= vec3f(0.04045));
+    let p = max(c.r, max(c.g, c.b));
+    if (p > 0.76) {
+      let lo = min(c.r, min(c.g, c.b));   // past the second bound a strong color would turn gray, so it is shown less bright
+      let peak = max(p, min(0.0576 / max(1.0 - p, 1e-3) + 0.52, p + lo / (0.15 * max(p - lo, 1e-4))));
+      let g = 1.0 - 1.0 / (0.15 * (peak - p) + 1.0);
+      c = max((c - p * g) / (1.0 - g), vec3f(0.0)) * (peak / p);
+    }
+    let m = min(c.r, min(c.g, c.b));
+    return c + select(0.04, 0.4 * sqrt(m) - m, m < 0.04);
+  }
+  let M = mat3x3f(vec3f(0.842479062253094, 0.0423282422610123, 0.0423756549057051),
+                  vec3f(0.0784335999999992, 0.878468636469772, 0.0784336),
+                  vec3f(0.0792237451477643, 0.0791661274605434, 0.879142973793104));
+  let Mi = mat3x3f(vec3f(1.196879005120174, -0.052896851757456, -0.052971635514444),
+                   vec3f(-0.098020881140137, 1.151903129904173, -0.098043450117124),
+                   vec3f(-0.099029744079720, -0.098961176844843, 1.151073672641161));
+  let y = M * disp;
+  var lo = vec3f(0.0); var hi = vec3f(1.0);
+  for (var i = 0; i < 12; i++) { let m = (lo + hi) * 0.5; let up = agxContrast(m) < y; lo = select(lo, m, up); hi = select(m, hi, up); }
+  return max(Mi * exp2((lo + hi) * 0.5 * 16.499999 - 12.47393), vec3f(0.0));
+}
+fn phSpline(t: f32) -> vec4f {
+  let a = 1.0 - t; let t2 = t * t; let t3 = t2 * t;
+  return vec4f(a * a * a, 3.0 * t3 - 6.0 * t2 + 4.0, 1.0 + 3.0 * t + 3.0 * t2 - 3.0 * t3, t3) / 6.0;
+}
+fn phFill(d: vec3f) -> vec3f {
+  let g = vec2f((atan2(d.z, d.x) / (2.0 * PI) + 0.5) * f32(PH_FILL_W), acos(clamp(d.y, -1.0, 1.0)) / PI * f32(PH_FILL_H)) - 0.5;
+  let c0 = floor(g); let wx = phSpline(g.x - c0.x); let wy = phSpline(g.y - c0.y);
+  var c = vec3f(0.0);
+  for (var j = 0; j < 4; j++) {
+    let y = clamp(i32(c0.y) + j - 1, 0, PH_FILL_H - 1);
+    for (var i = 0; i < 4; i++) { c += pl.fill[y * PH_FILL_W + (i32(c0.x) + i - 1 + PH_FILL_W) % PH_FILL_W].rgb * (wx[i] * wy[j]); }
+  }
+  return c;
+}
+/* A place the photo does not show is folded back into it over the photo's own edges (pl.edge: each one's plane through the
+   eye, as a line on the floor), the way a pattern repeats in mirrors: boards and tiles go on with no seam. p: across the
+   floor from under the eye, y: down to it; at y = 0 p is a direction along the horizon. */
+fn phFold(p0: vec2f, y: f32, which: u32) -> vec2f {
+  var p = p0;
+  for (var i = 0; i < 6; i++) {
+    var held = true;
+    for (var k = 0; k < 4; k++) {
+      let e = pl.edge[k];
+      if ((u32(e.w) & which) == 0u) { continue; }
+      let m = dot(e.xy, p) + e.z * y;
+      if (m < 0.0) { p -= 2.0 * m * e.xy; held = false; }
+    }
+    if (held) { break; }
+  }
+  return p;
+}
+/* where the photo shows what lies along r from the eye (0-1 inside it) */
+fn phUv(r: vec3f) -> vec2f {
+  let z = max(dot(normalize(r), camAxis()), 1e-3) * length(r);
+  let t = vec2f(dot(r, u.camRight), dot(r, u.camUp)) / z - vec2f(dot(u.camFwd, u.camRight), dot(u.camFwd, u.camUp));
+  let px = vec2f(t.x / (u.aspect * u.tanFov) + 1.0, 1.0 - t.y / u.tanFov) * 0.5 * vec2f(f32(u.w), f32(u.h));
+  let q = (px - pl.frame.xy) * pl.frame.z;
+  return pl.org.xy + vec2f(dot(pl.uv.xy, q), dot(pl.uv.zw, q));
+}
+/* 0 where the photo shows this direction, 1 well outside it: clear glass shows the studio's lights only there, never laid over the photo */
+fn phOutside(d: vec3f) -> f32 {
+  if (dot(d, camAxis()) < 0.02) { return 1.0; }
+  let uv = phUv(d);
+  return smoothstep(0.0, 0.3, max(max(-uv.x, uv.x - 1.0), max(-uv.y, uv.y - 1.0)));
+}
+/* the room along d0 from the eye, floor: d0 ends on the floor. Away from the view the photo softens and its lamps turn
+   into pale walls; high over it only its tones are left (pl.fill). sharp: a mirror or clear glass looks, else it is light */
+fn phRoomFrom(d0: vec3f, floorHit: bool, sharp: bool) -> vec3f {
+  let d = normalize(d0);
+  if (floorHit && pl.edge[4].y < 0.5) { return phFill(d); }
+  let flat = max(length(d.xz), 1e-5);
+  let p0 = select(d.xz / flat, d.xz, floorHit);
+  let p = phFold(p0, select(0.0, d.y, floorHit), select(2u, 1u, floorHit));
+  let r = vec3f(p.x, select(d.y / flat, d.y, floorHit), p.y);
+  let away = smoothstep(0.0, 1.2, length(p - p0));
+  var uv = phUv(r);
+  let over = max(max(-uv.x, uv.x - 1.0), max(-uv.y, uv.y - 1.0));   // past the photo's top, or an edge the fold leaves
+  let gone = smoothstep(0.0, 0.5, over);
+  if (gone >= 1.0) { return phFill(d); }
+  let band = max(pl.edge[4].x, 0.02);
+  let back = band * (1.0 - exp(-max(over, 0.0) / band));   // over the top the walls turn back, never down to the floor
+  uv = select(select(uv, vec2f(1.0 - back), uv > vec2f(1.0)), vec2f(back), uv < vec2f(0.0));
+  let soft = max(away, gone);
+  let lod = max(select(abs(pl.org.w) - 7.0, pl.org.z, sharp), 0.0);
+  let c = min(phScene(textureSampleLevel(roomTex, roomSamp, uv, mix(lod, max(lod, abs(pl.org.w) - 5.5), soft)).rgb), vec3f(mix(select(8.0, 16.0, sharp), 1.0, soft)));
+  return mix(c, phFill(d), gone);
+}
+fn phRoom(ro: vec3f, rd: vec3f, sharp: bool) -> vec3f {
+  if (rd.y < -1e-4 && ro.y > u.groundY) { return phRoomFrom(ro + rd * ((u.groundY - ro.y) / rd.y) - u.camPos, true, sharp); }
+  return phRoomFrom(rd, false, sharp);
+}
+fn phStudio(rd: vec3f) -> vec3f {
+  let c = envEval(rd);
+  return c * smoothstep(0.5 * pl.sky.w, 1.5 * pl.sky.w, rtLumT(c));
+}
+/* How much of the light that falls on the floor here gets past the model. The light is the room's and the studio's
+   together (its sum over an open floor is pl.sky.rgb) and each rig light's. Turning the environment down turns the room's part
+   down with it, so a lamp of the rig can throw a deep shadow. Two estimates of one number: seen adds up
+   what arrives, else 1 less what is blocked, which is exactly 1 where nothing stands in the way. */
+fn photoFloorShare(hp0: vec3f, n: u32, seen: bool, rng: ptr<function, u32>) -> vec3f {
+  var got = vec3f(0.0); var lost = vec3f(0.0); var tot = pl.sky.rgb;
+  for (var k = 0u; k < 2u * n; k++) {
+    var d: vec3f; var pe = 0.0;
+    if ((k & 1u) == 0u) { let es = envSample(rng); if (es.pdf <= 0.0) { continue; } d = es.dir; pe = es.pdf; }
+    else { let r = rnd(rng); let a = 2.0 * PI * rnd(rng); d = vec3f(sqrt(r) * cos(a), sqrt(1.0 - r), sqrt(r) * sin(a)); pe = envPdfDir(d); }
+    if (d.y <= 1e-4) { continue; }
+    let tr = transmittanceTo(hp0, d, 1e30);
+    if (!seen && all(tr >= vec3f(1.0))) { continue; }
+    let w = (phRoom(hp0, d, false) * clamp(u.envInt, 0.01, 1.0) + phStudio(d)) * (d.y / (pe + d.y / PI) / f32(n));
+    got += w * tr; lost += w * (1.0 - tr);
+  }
+  let nLw = min(u32(u.numLights), 16u);
+  for (var li = 0u; li < nLw; li++) {
+    let lt = getLight(li);
+    let ls = sampleLight(lt, hp0, rng);
+    if (ls.pdf > 0.0 && ls.dir.y > 0.0) {
+      let w = ph.light[li].rgb * ls.dir.y / ls.pdf * breakupFactor(lt, hp0);
+      let tr = transmittanceTo(hp0, ls.dir, lightShadowT(lt, hp0, ls));
+      tot += w; got += w * tr; lost += w * (1.0 - tr);
+    }
+  }
+  tot = max(tot, vec3f(1e-9));
+  return select(1.0 - lost / tot, got / tot, seen);
+}
+PHOTO@*/
 @compute @workgroup_size(8, 8)
 fn trace(@builtin(global_invocation_id) gid: vec3u) {
   /* TDR-SAFE ROW-BAND CHUNKING (ported from glisten ): rendreTick dispatches a full-width
@@ -2499,6 +2646,11 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
   var medIor = 1.0; var outPartId = 0xffffffffu; var outAbsorb = vec3f(0.0); var outIor = 1.0; var outScatter = false; var outField = false;
   var glassHits = 0u;
   var wbFloor = false; var wbL = vec3f(0.0);   // white floor: the lit share, environment + every light
+/*@PHOTO
+  var phShare = vec3f(0.0); var phCov = 1.0;
+  var phThru = true;     // no event yet but clear glass let through: the photo lies behind, bent, and no studio light hangs in it
+  var phMirror = 0.0;    // the floor's reflectance while a path that left the floor looks for the model
+PHOTO@*/
   var lightAcc: array<vec3f, 16>;   // LIGHT RIG — zero-initialized per WGSL's var-default rule; one running sum per light across every bounce this sample, written to accumLights ONCE at the end (avoids N storage read-modify-writes per bounce, which would be N× the memory traffic for no benefit)
   /* V4: a VOLUME SCATTER must not spend a surface bounce. rt.bounces ships at 2 and a scattering medium
      at 2 events is a gray blob (§1.2), which is exactly why max_scatter_events is a separate budget on
@@ -2562,7 +2714,7 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
     if (isPrimary && hh.t > 0.0 && hh.triId != VOL_SHELL_TRI) { firstId = hh.mp + 1u; }
     /* A WHITE BACKDROP IS WHITE WHERE NOTHING SHADOWS IT: a camera ray's first hit on the floor, with the
        white floor on, records the floor's lit share (whiteFloorShare) and ends the path. */
-    if (isPrimary && hh.t > 0.0 && hh.mp == u.groundPart && u.backdrop.x > 0.5) {
+    if (/*@PHOTO false && PHOTO@*/isPrimary && hh.t > 0.0 && hh.mp == u.groundPart && u.backdrop.x > 0.5) {
       if (inMed) { T *= exp(-medAbsorb * hh.t); }   // a camera that starts inside an absorbing medium sees the floor through it
       wbL = T * whiteFloorShare(ro + rd * hh.t + vec3f(0.0, 2e-4, 0.0), &rng);
       wbFloor = true;
@@ -2719,6 +2871,32 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
       let legT = select(hh.t, 1e30, hh.t <= 0.0);              // a miss means the span runs to infinity
       if (medRemain < legT) { medHitT = medRemain; } else { medRemain -= legT; }
     }
+/*@PHOTO
+    if (medHitT < 0.0) {
+      let past = hh.t <= 0.0 || hh.mp == u.groundPart;
+      if (phMirror > 0.0) {   // off the floor: the model's reflection covers the photo by the floor's reflectance, anything else leaves it alone
+        if (past) { break; }
+        phCov = phMirror; phShare *= 1.0 - phMirror; phMirror = 0.0;
+      } else if (past && !wasPrimary && hh.t > 0.0) {   // the model sees the floor
+        if (inMed) { T *= exp(-medAbsorb * hh.t); }
+        L += T * phRoom(ro, rd, lastDelta) * photoFloorShare(ro + rd * hh.t + vec3f(0.0, 2e-4, 0.0), 1u, true, &rng);
+        break;
+      } else if (past && wasPrimary) {
+        phCov = 0.0;
+        if (hh.t <= 0.0) { phShare = T; break; }
+        if (inMed) { T *= exp(-medAbsorb * hh.t); }
+        let fp = ro + rd * hh.t + vec3f(0.0, 2e-4, 0.0);
+        phShare = T * photoFloorShare(fp, 2u, false, &rng);
+        if (ph.opt.x <= 0.0) { break; }
+        let fr = ph.opt.x * mix(0.04 + 0.96 * pow(1.0 - clamp(abs(rd.y), 0.0, 1.0), 5.0), 1.0, ph.opt.x);
+        let soft = 0.12 * (1.0 - ph.opt.x) * (vec3f(rnd(&rng), rnd(&rng), rnd(&rng)) - 0.5);
+        T *= fr; phMirror = fr; phThru = false; inMed = false; medScatterOn = false;
+        ro = fp; rd = normalize(vec3f(rd.x, abs(rd.y), rd.z) + soft); rd.y = max(rd.y, 1e-4);
+        lastDelta = true; lastNee = false;
+        continue;
+      }
+    }
+PHOTO@*/
     /* THE WHITE FLOOR BEHIND A CROSSING. The branch at the top of this loop sees only a camera ray's FIRST
        hit, so a camera ray that first crossed something it passes through (a field's shell or mesh, a
        medium boundary, a phantom or isolate skip) reached the floor here instead and was shaded as an
@@ -2786,6 +2964,9 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
       {
         var es = envSample(&rng);
         if (es.pdf > 0.0) {
+/*@PHOTO
+          es.rad = phRoom(sp, es.dir, false) + phStudio(es.dir);
+PHOTO@*/
           let sh = transmittance(sp, es.dir, true, medSig, medField);            // the scatter happened INSIDE this medium, so the span it starts in is a field span whenever the medium has one
           if (any(sh > vec3f(0.0))) {
             let ph = hgPhase(medG, dot(rd, es.dir));            // phase value == its own pdf, so MIS weights against it directly
@@ -2824,7 +3005,7 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
          SECONDARY and shadow rays still read the environment, because that is LIGHTING rather than
          backdrop - erase the distinction and every reflection goes flat. */
       if (wasPrimary) { L += T * u.bgColor; break; }
-      var c = envEval(rd);
+      var c = /*@PLAIN*/envEval(rd)/*@PHOTO phRoom(ro, rd, lastDelta) + phStudio(rd) * select(1.0, phOutside(rd), phThru && lastDelta) PHOTO@*/;
       if (!lastDelta) { c *= lastPdf / (lastPdf + envPdfDir(rd)); }
       L += T * c;
       break;
@@ -2892,6 +3073,9 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
            volume above it. The volume-scatter NEE a few lines up always passed the real extinction; the
            surface path did not, and the two had to agree. Absorbing media were unaffected, which is why
            the analytic shadow gate (albedo 0) never saw it. */
+/*@PHOTO
+        es.rad = phRoom(hp, es.dir, false) + phStudio(es.dir);
+PHOTO@*/
         let sh = transmittance(hp + gn * 2e-4, es.dir, inMed, medSpanSigma(medAbsorb, medSigS, medScatterOn), medField);   // a surface can sit INSIDE a medium; passing the live span state — INCLUDING whether that span is field-driven — stops its own shadow rays from inverting or from reading a tapered field as a solid one
         if (any(sh > vec3f(0.0))) {
           let fp = evalBSDF(m, n, v, es.dir);
@@ -2939,6 +3123,9 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
     T *= bs.tput;
     lastPdf = bs.pdf; lastDelta = bs.delta;
     lastNee = !bs.delta && (m.trans < 0.5 || m.rough >= RT_DELTA_ROUGH) && dot(bs.dir, n) > 0.0;
+/*@PHOTO
+    phThru = phThru && bs.glass && (atInner || dot(bs.dir, gn) < 0.0);
+PHOTO@*/
     if (bs.glass && glassHits < 12u) { bStep = 0u; glassHits++; }   // clear glass spends its own budget first: a path through a wall and back out is 4 events, and one cut off inside is black
     /* Which side the path is on follows the ray it leaves with, not the event: a shading normal can bend a reflection
        below the true surface or a refraction back above it, and the next hit has to agree with where the ray is. */
@@ -2969,6 +3156,11 @@ fn trace(@builtin(global_invocation_id) gid: vec3u) {
   if (wbFloor) { L = select(wbL, vec3f(1.0), any(wbL != wbL)); }
   if (u.spp < 0.5) { accum[idx] = vec4f(L, 1.0); idBuf[idx] = firstId; }
   else { accum[idx] += vec4f(L, 1.0); }
+/*@PHOTO
+  let WHph = u.w * u.h;
+  let phS = vec4f(clamp(select(phShare, vec3f(0.0), phShare != phShare), vec3f(-60.0), vec3f(4.0)), phCov);   // one sample can block more than its even part; the sum cannot
+  if (u.spp < 0.5) { accum[idx + WHph] = phS; } else { accum[idx + WHph] += phS; }
+PHOTO@*/
   /* LIGHT RIG — one write per light per pixel per SAMPLE (not per bounce), same reset-via-overwrite-at-
      spp<0.5 trick the main accum buffer above already uses, so rtReset() (just rt.spp=0, no GPU clear)
      works identically for both. Same NaN scrub + firefly clamp as L above, same reasoning. */

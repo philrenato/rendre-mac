@@ -50,6 +50,7 @@ extension Document {
         p.onBloom = { [weak self] v, f in self?.editLook(final: f, "Bloom") { $0.bloom = v } }
         p.onBloomSpread = { [weak self] v, f in self?.editLook(final: f, "Bloom Spread") { $0.spread = v } }
         p.onAberration = { [weak self] v, f in self?.editLook(final: f, "Chromatic Aberration") { $0.aberration = v } }
+        p.onTone = { [weak self] t in self?.editLook(final: true, "Tone") { $0.style.trueColor = t } }
         p.onWhiteBalance = { [weak self] v, f in self?.editLook(final: f, "White Balance") { $0.style.wb = v } }
         p.onContrast = { [weak self] v, f in self?.editLook(final: f, "Contrast") { $0.style.contrast = v } }
         p.onSaturation = { [weak self] v, f in self?.editLook(final: f, "Saturation") { $0.style.saturation = v } }
@@ -61,9 +62,11 @@ extension Document {
         vp.controls.onRegion = { [weak self] in self?.toggleRegion(nil) }
         vp.controls.onGuides = { [weak self] id in self?.setSafeGuides(id) }
         wireSection(vp)
-        vp.onEscapeKey = { [weak self] in self?.highlightEscape() ?? false }
+        vp.photoLoose = { [weak self] in self?.photo.map { $0.on && !$0.lock } ?? false }
+        vp.onPhotoPlace = { [weak self] m, k, turn, t, final in self?.placePhoto(about: m, scale: k, turn: turn, by: t, final: final) }
+        vp.onEscapeKey = { [weak self] in (self?.aimEscape() ?? false) || (self?.highlightEscape() ?? false) }
         let prev = vp.onClickPoint
-        vp.onClickPoint = { [weak self] pt in (self?.highlightClick(pt) ?? false) || (self?.focusClick(pt) ?? false) || (self?.measureClick(pt) ?? false) || (prev?(pt) ?? false) }
+        vp.onClickPoint = { [weak self] pt in (self?.aimClick(pt) ?? false) || (self?.highlightClick(pt) ?? false) || (self?.focusClick(pt) ?? false) || (self?.measureClick(pt) ?? false) || (prev?(pt) ?? false) }
     }
 
     /// A look control moved: live while held, one undo step on release (from where the drag began).
@@ -111,6 +114,7 @@ extension Document {
             || old.focusBias != s.focusBias || old.focusAbs != s.focusAbs
             || (old.exposure != s.exposure && Self.mutated("exposureResetsAccum"))
             || (old.style != s.style && Self.mutated("imageStyleResetsAccum"))
+            || (old.style.trueColor != s.style.trueColor && r.photoShown)   // glass and mirrors show the photo through the tone map
         if traced { vp.materialChanged() } else { vp.remixChanged() }
         showLook()
     }
@@ -278,6 +282,7 @@ extension Document {
     /// rtSetLens: the focal length (35 mm equivalent: fov = 2·atan(24 / 2f)) with the fit kept, so the perspective
     /// changes and the subject holds its size. Live while dragged, one undo step on release.
     func setLens(_ mm: Double, final: Bool) {
+        if viewport?.viewRests() == true { return }
         guard let vp = viewport, var c = vp.camera else { return }
         let fov = 2 * atan(24 / (2 * max(mm, 8))) * 180 / .pi
         // a typed value commits on Return and again as its field ends editing: the same lens is no new step
@@ -299,6 +304,7 @@ extension Document {
 
     /// Shift ↕ (axis 1) or ↔ (axis 0), in frame heights: live while dragged, one undo step on release.
     func setShift(_ axis: Int, _ v: Double, final: Bool) {
+        if viewport?.viewRests() == true { return }
         guard let vp = viewport, var c = vp.camera else { return }
         let s = max(-OrbitCamera.shiftRange, min(OrbitCamera.shiftRange, RendreCamera.round4(v)))
         if final, shiftDragStart == nil, c.shift[axis] == s { return }

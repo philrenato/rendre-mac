@@ -19,6 +19,7 @@ three.js r160 (Three.js Authors) — MIT License — https://threejs.org
   Used by: Wriggler (Contents/Resources/wriggler, same author as Rendre), its 3D view; text in Contents/Resources/wriggler/vendor/three/LICENSE.txt
 IBM Plex Mono and Syne Bold — SIL Open Font License 1.1 — Wriggler's own fonts (Contents/Resources/wriggler/vendor/font); the notices of both are in Contents/Resources/wriggler/vendor/font/LICENSE.txt
 Shaders in kernels/ are translated from the Rendre web edition (renato.design/rendre), same author.
+  Tone maps written from published work: AgX (Troy Sobotka; polynomial fit by Benjamin Wrensch) and, for True color, the Khronos PBR Neutral tone mapper.
 Syne Bold — SIL Open Font License 1.1, © 2019 The Syne Project Authors — https://gitlab.com/bonjour-monde/fonderie/syne-typeface
   The Rendre wordmark's face; assets/fonts/syne-700.woff2, unmodified; license text in licenses/OFL-Syne.txt (bundled beside the font).
 Poly Haven HDRIs (Sergej Majboroda, Adrian Kubasa) — CC0 1.0 Universal — https://polyhaven.com

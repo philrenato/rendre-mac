@@ -212,6 +212,7 @@ extension Document {
 
     /// The Roll control: the camera turned about its sight line; one undo step on release.
     func setCameraRoll(_ deg: Double, final: Bool) {
+        if undoManager?.isUndoing != true, undoManager?.isRedoing != true, viewport?.viewRests() == true { return }
         guard let vp = viewport, var c = vp.camera else { return }
         let from = rollDragStart ?? c.roll
         if rollDragStart == nil { rollDragStart = c.roll }

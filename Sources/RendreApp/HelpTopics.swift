@@ -85,11 +85,13 @@ enum HelpTopics {
             .web("Wide · Fit · Tight sets how much of the frame the model fills — keeping your angle, changing the crop (Tight for a hero product shot)."),
             .web("Poster sizes the model to 72% of the frame’s short side, for a print or a wall."),
             .web("Lens is focal length (35mm equivalent): the model stays the same size and the perspective changes — long flattens, short exaggerates depth."),
+            .mac("Common lenses sit under it."),
         ], commands: ["view.frameAll"], control: "look.angles",
            aliases: ["front", "top", "side", "hero", "fit", "tight", "wide", "poster", "lens", "focal length", "mm", "angle", "preset", "orthographic", "ortho", "elevation"]),
         HelpTopic(id: "revert", title: "Saving and going back", parts: [
             .mac("⌘S makes a history point: File › Revert To lists Last Opened, Last Saved and your recent saves, and Browse All Versions shows them all."),
-        ], commands: ["file.save", "file.revert"], aliases: ["revert", "history", "versions", "undo save", "go back", "restore", "last saved", "last opened"]),
+            .mac("Save as New Version (⌥⌘S) keeps this file as it was last saved and carries on in the next one: Hero, Hero_v02, Hero_v03."),
+        ], commands: ["file.save", "file.saveVersion", "file.revert"], aliases: ["new version", "increment", "v02", "revert", "history", "versions", "undo save", "go back", "restore", "last saved", "last opened"]),
         HelpTopic(id: "views", title: "Saved camera views", parts: [
             .mac("CAMERA › Views keeps cameras by name: + Save view stores the camera exactly, lens and shift included, and picking a view puts it back in one undo step."),
             .mac("The same views are tiles in Shots › Stills, and they save with the scene. The Views menu renames or deletes the current one."),
@@ -330,6 +332,10 @@ enum HelpTopics {
             .mac("Render › Contact Sheet… shows the model in six studios, six finishes, every look or every mood on one labeled grid."),
         ], commands: ["render.still", "render.denoise", "render.stop", "file.saveImage", "render.contactSheet"], control: "stage.render",
            aliases: ["still", "png", "exr", "image", "picture", "oidn", "noise", "grain", "resolution", "print", "poster", "shadow catcher", "matte", "cutout", "contact sheet", "crit", "jpeg", "jpg", "tiff", "tif", "psd", "format", "screenshot", "save image", "include alpha"]),
+        HelpTopic(id: "hdrPhoto", title: "HDR photo", parts: [
+            .mac("Render › Still… › Format › HDR photo saves a HEIC any screen shows as the normal picture; an HDR screen shows its highlights brighter than white. It needs macOS 15 or later."),
+        ], commands: ["render.still"], control: "stage.render",
+           aliases: ["hdr", "heic", "gain map", "highlights", "glow", "bright", "photo"]),
         HelpTopic(id: "passes", title: "Render passes", parts: [
             .mac("Render › Render Passes… writes one layered EXR: the beauty, one layer per Light Rig light (they add up to the beauty), albedo, normal, depth, object and material ids, and the denoised beauty."),
         ], commands: ["render.passes"], control: "stage.render",
@@ -356,6 +362,9 @@ enum HelpTopics {
             .web("Stills, films, turntables, batch frames and the contact sheet all get the same grade; EXR files and render passes stay scene-linear and ungraded."),
         ], control: "look.styleFold",
            aliases: ["white balance", "kelvin", "temperature", "contrast", "saturation", "vignette", "sharpen", "grade", "image style"]),
+        HelpTopic(id: "trueColor", title: "True color", parts: [
+            .mac("AgX softens bright colors toward white the way film does. True color keeps a product’s colors as chosen. Switch between them in LOOK › Image Style; neither re-renders."),
+        ], control: "look.styleFold", aliases: ["agx", "true color", "tone", "tone map", "product color", "washed out"]),
         HelpTopic(id: "export", title: "Export & save", parts: [
             .web("↓ Save scene… writes the whole setup to one re-editable .rendre file"), .mac("."),
             .web("↓ To Rhino / Blender… hands the scene off as a GLB — named parts at real scale, every material in Cycles’ PBR vocabulary, plus the camera and the lighting setup as a cited reference."),
@@ -435,7 +444,7 @@ enum HelpTopics {
         HelpTopic(id: "about", title: "How it renders", parts: [
             .web("Rendre is a real path tracer, running on your GPU"), .mac("through Metal."),
             .web("The image starts noisy and refines as it accumulates samples; that live, converging preview is the final render."),
-            .web("The display transform is AgX, for filmic highlights."),
+            .web("The display transform is AgX, for filmic highlights."), .mac(" True color uses the Khronos PBR Neutral tone map."),
         ], aliases: ["path tracer", "gpu", "metal", "agx", "physics", "how"]),
     ]
 

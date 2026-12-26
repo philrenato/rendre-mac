@@ -221,7 +221,7 @@ final class ControlsPanel: StagePanel {
         rows.orientation = .vertical; rows.alignment = .leading; rows.spacing = 6
         rows.setCustomSpacing(10, after: viewBox)
         rows.setCustomSpacing(10, after: sceneBox); rows.setCustomSpacing(8, after: sep0)
-        rows.setCustomSpacing(10, after: look.lens); rows.setCustomSpacing(8, after: sep1); rows.setCustomSpacing(8, after: sep3)
+        rows.setCustomSpacing(4, after: look.lens); rows.setCustomSpacing(10, after: look.lensChips); rows.setCustomSpacing(8, after: sep1); rows.setCustomSpacing(8, after: sep3)
         rows.setCustomSpacing(10, after: lookDrawer)
         rows.setCustomSpacing(10, after: look.viewsRow)
         rows.setCustomSpacing(3, after: look.angleKey); rows.setCustomSpacing(3, after: look.cropKey); rows.setCustomSpacing(3, after: look.dofKey); rows.setCustomSpacing(3, after: look.qualityKey); rows.setCustomSpacing(10, after: look.focusPick); rows.setCustomSpacing(10, after: look.angles)
@@ -258,7 +258,7 @@ final class ControlsPanel: StagePanel {
         addSubview(collapseButton)   // over the rows' scroller, on the SCENE line
         addSubview(workStrip)
         for v in [lookDrawer, animBox, sep3, sceneBox, viewBox, sceneSize, measureButton, markupButton, regionButton, guidesSeg, sectionButton, sectionRow!, moods, looks, sep0, importButton, clearButton, sep1, sepL] + lookRows
-            + [look.angles, look.fit, look.lens, look.shiftV, look.shiftH, look.quality, look.bounceRow!, look.aperture, look.focus, look.focusPick, look.exposure,
+            + [look.angles, look.fit, look.lens, look.lensChips, look.shiftV, look.shiftH, look.quality, look.bounceRow!, look.aperture, look.focus, look.focusPick, look.exposure,
                look.bloom, look.bloomSpread, look.aberration, look.whiteBalance, look.contrast, look.saturation, look.vignette,
                look.sharpen, look.viewsRow!, look.image.aspect, look.image.sizeRow!, look.image.readout] as [NSView] { v.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true }
         for v in [sep2, stillRow, animRow, animSummary, exportButton, status] { v.widthAnchor.constraint(equalTo: foot.widthAnchor).isActive = true }

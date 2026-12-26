@@ -280,6 +280,17 @@ public struct RendreEnvironment: Sendable {
     public var hdriRecipe: JSON? { get { raw["hdriRecipe"] } set { raw["hdriRecipe"] = newValue } }
 }
 
+/// A light an imported file brings, in stage units (`power` stays candela, or lux for a sun).
+public struct ImportedLight: Sendable, Equatable {
+    public var sun: Bool, pos: SIMD3<Double>, dir: SIMD3<Double>, color: [Double], power: Double
+    /// The disk's radius when the file states one, else 0.
+    public var radius: Double
+    public var off: Bool
+    public init(sun: Bool, pos: SIMD3<Double>, dir: SIMD3<Double>, color: [Double], power: Double, radius: Double, off: Bool) {
+        self.sun = sun; self.pos = pos; self.dir = dir; self.color = color; self.power = power; self.radius = radius; self.off = off
+    }
+}
+
 /// look.cam — in the normalized stage space (longest span 1.6); fov in DEGREES.
 public struct RendreCamera: Sendable {
     public var raw: JSONObject
@@ -367,6 +378,7 @@ public final class RendreDocument: @unchecked Sendable {
         let d = RendreDocument(root: root, wrapped: wrapped, scene: scene, parts: parts)
         d.importNote = importNote
         d.importFrame = importFrame
+        d.importLights = importLights; d.importEnvironment = importEnvironment
         return d
     }
 
@@ -452,6 +464,10 @@ public final class RendreDocument: @unchecked Sendable {
     public var importNote: String?
     /// The import's placement, never saved: [s, cx, by, cz], normalized = (p − c) · s in the Y-up file frame.
     public var importFrame: [Double]?
+    /// The lights an imported file holds, on the stage, never saved: the rig is made from them where the model lands.
+    public var importLights: [ImportedLight] = []
+    /// The studio's strength under those lights.
+    public var importEnvironment: Double?
     /// What Save, Save Image and Batch name their output after (rendreSerializeFile `importedName`).
     public var importedName: String? { get { scene["importedName"]?.string } set { scene["importedName"] = newValue.map { .string($0) } } }
     /// rtApplyFile's reading: `importedName`, else an older file's first imported part's name.

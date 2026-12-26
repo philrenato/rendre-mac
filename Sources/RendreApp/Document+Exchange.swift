@@ -187,6 +187,7 @@ extension Document {
             if case .object(var dc)? = sc["decal"] { dc["img"] = .string(""); sc["decal"] = .object(dc) }
             sc["labelImages"] = nil
             sc["labelVideos"] = nil
+            if case .object(var look)? = sc["look"] { look["photo"] = nil; sc["look"] = .object(look) }   // a heavy photo rides the .rendre
             light["rendre"] = .object(sc)
         }
         if let f = flagIn, case .object(var r)? = light[f] { r["_geomStripped"] = .bool(true); light[f] = .object(r) }

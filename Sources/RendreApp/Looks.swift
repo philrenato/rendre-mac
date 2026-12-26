@@ -17,12 +17,15 @@ struct SavedLook: Equatable {
     }
     var name: String
     var parts: [Part]
+    /// "gltf": it came with a model, and the next one takes its place.
+    var from: String?
 
     init(name: String, parts: [Part]) { self.name = name; self.parts = parts }
 
     init?(json j: JSON) {
         guard let o = j.object, let ps = o["parts"]?.array else { return nil }
         name = o["name"]?.string ?? "Look"
+        from = o["from"]?.string == "gltf" ? "gltf" : nil
         parts = ps.compactMap { pj in
             guard let p = pj.object, let n = p["name"]?.string else { return nil }
             let uid: String? = p["uid"]?.string ?? p["uid"]?.double.map { String(Int($0)) }
@@ -42,6 +45,7 @@ struct SavedLook: Equatable {
             e["visible"] = .bool(p.visible)
             return .object(e)
         })
+        if let from { o["from"] = .string(from) }
         return .object(o)
     }
 
@@ -201,7 +205,7 @@ extension Document {
     func renameLook(_ i: Int, _ name: String) {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard i >= 0, i < looks.count, !n.isEmpty else { refreshLooks(); return }
-        var l = looks; l[i].name = n
+        var l = looks; l[i].name = n; l[i].from = nil   // renamed, it is the person's own
         setLooks(l, actionName: "Rename Look")
     }
 

@@ -11,6 +11,9 @@ extension Document {
         p.onSaveView = { [weak self] in self?.saveViewPressed() }
         p.onRenameView = { [weak self] in self?.renameViewPressed() }
         p.onDeleteView = { [weak self] in self?.deleteCurrentView() }
+        p.onLockView = { [weak self] on in guard let self, let id = self.currentViewId else { return }; self.lockView(id, on) }
+        vp.onTwistTake = { [weak self] in self?.takeTwist() ?? false }
+        vp.onTwist = { [weak self] turn, over in self?.twistStudio(by: turn, over: over) }
         p.image.show(stillSettings)
         refreshViews()
     }
@@ -33,16 +36,57 @@ extension Document {
     var cameraViews: [ShotPreset] { customShots.filter { $0.cam != nil } }
 
     func refreshViews() {
-        viewport?.controls.look.showViews(cameraViews.map { ($0.id, $0.name) }, current: currentViewId)
+        let locked = cameraViews.first { $0.id == currentViewId && $0.lock }
+        viewport?.lockedView = locked?.name
+        viewport?.controls.look.showViews(cameraViews.map { ($0.id, $0.lock ? $0.name + " · locked" : $0.name) }, current: currentViewId,
+                                          name: cameraViews.first { $0.id == currentViewId }?.name, locked: locked != nil)
     }
 
     /// A view picked: the camera exactly as it was saved, one undo step.
     func pickView(_ id: String) {
         guard let v = cameraViews.first(where: { $0.id == id }), let cam = v.cam else { return }
+        if v.lock, match != nil { closePhotoMatch(keep: false) }
         currentViewId = id
-        setCamera(cam.camera(groundY: groundY), actionName: "Camera View")
+        setCamera(cam.camera(groundY: groundY), actionName: "Camera View", toView: true)
         refreshViews()
         viewport?.flash("“\(v.name)”", seconds: 1.4)
+    }
+
+    /// Lock Camera: the camera goes back to the view and rests there. One undo step.
+    func lockView(_ id: String, _ on: Bool) {
+        guard let v = cameraViews.first(where: { $0.id == id }), let cam = v.cam, v.lock != on else { refreshViews(); return }
+        guard let um = undoManager else { return }
+        if on, match != nil { closePhotoMatch(keep: false) }   // it moves the camera
+        flushPendingEnvUndo()
+        let own = um.groupingLevel == 0, byEvent = um.groupsByEvent
+        if own { um.groupsByEvent = false; um.beginUndoGrouping() }
+        if on { setCamera(cam.camera(groundY: groundY), actionName: "Lock Camera", toView: true) }
+        putLock(id, on)
+        if own { um.endUndoGrouping(); um.groupsByEvent = byEvent }
+    }
+
+    private func putLock(_ id: String, _ on: Bool) {
+        guard let i = customShots.firstIndex(where: { $0.id == id }) else { return }
+        undoManager?.registerUndo(withTarget: self) { doc in MainActor.assumeIsolated { doc.putLock(id, !on) } }
+        undoManager?.setActionName(on ? "Lock Camera" : "Unlock Camera")
+        customShots[i].lock = on
+        autosaveSoon()
+    }
+
+    // MARK: twist
+
+    /// Whether a twist on the trackpad may turn the studio now; a locked view does not stop it.
+    private func takeTwist() -> Bool {
+        viewport?.renderer != nil && !jobRunning && viewport?.cameraLocked != true && aimArmed == nil && !paintOn && match == nil
+    }
+
+    private func twistStudio(by turn: Double, over: Bool) {
+        let from = twistFrom ?? env.rot
+        twistFrom = over ? nil : from
+        var s = env
+        s.rot = ((from + turn).rounded().truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+        envEdited(s, final: over)
+        viewport?.flash("studio \(Int(s.rot))°", seconds: 1)
     }
 
     /// A script run's answer to the name prompt.
@@ -74,12 +118,9 @@ extension Document {
     /// The camera as it stands, kept as a still in this scene's shots with its exact camera.
     func saveView(named name: String) {
         guard let c = viewport?.camera else { return }
-        let id = "custom_" + String((0 ..< 7).map { _ in "0123456789abcdefghijklmnopqrstuvwxyz".randomElement()! })
-        let cv = CameraView(c)
-        var e = ShotPreset(id: id, kind: "still", name: name, tags: "camera view", az: [0, 0], el: [cv.elevation, cv.elevation], fov: [c.fovDegrees, c.fovDegrees])
-        if !Self.mutated("viewDropsCamera") { e.cam = cv }
+        let e = ShotPreset.view(name, CameraView(c))
         customShots.append(e)
-        currentViewId = id
+        currentViewId = e.id
         updateChangeCount(.changeDone)
         shotsCard?.rebuildTiles(); shotsCard?.sync()
         refreshViews()

@@ -22,7 +22,7 @@
 // body, the chord and angle it was cut at, and the tessellator's report.
 import { exchangeBodyFromRhinoBrep } from 'centina/io3dm.mjs';
 import { validateExchangeBody } from 'centina/kernel/exchange.mjs';
-import { tessellateBrep, estimateBrepTriangles } from 'centina/kernel/brepmesh.mjs';
+import { tessellateBrep } from 'centina/kernel/brepmesh.mjs';
 import { solveTolerance, faceBounds, distanceToBox } from 'centina/kernel/exactbounds.mjs';
 import { curvePoint } from 'centina/kernel/curve.mjs';
 import { surfacePointAndPartials } from 'centina/kernel/surface.mjs';
@@ -215,7 +215,7 @@ export function cut(m, opts = {}) {
   const sol = solveTolerance(body);
   const chord = sol.chord * (opts.chordScale > 0 ? opts.chordScale : 1), angle = sol.angle;
   let mesh;
-  try { mesh = tessellateBrep(body, { chord, angle, refit: opts.refit !== false }); } catch (e) { return fail(msg(e)); }
+  try { mesh = tess(body, { chord, angle, refit: opts.refit !== false }); } catch (e) { return fail(msg(e)); }
   const rep = mesh.report;
   if (rep.refusedFaces.length) return fail(`face ${rep.refusedFaces[0].face}: ${rep.refusedFaces[0].reason}`);
   const nT = mesh.triangles.length / 3;
@@ -232,6 +232,22 @@ function positiveZeros(o) {
   if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const v = o[i]; if (v === 0) o[i] = 0; else if (v && typeof v === 'object') positiveZeros(v); } return; }
   if (ArrayBuffer.isView(o)) { if (o instanceof Float64Array || o instanceof Float32Array) for (let i = 0; i < o.length; i++) if (o[i] === 0) o[i] = 0; return; }
   if (o && typeof o === 'object') for (const k in o) { const v = o[k]; if (v === 0) o[k] = 0; else if (v && typeof v === 'object') positiveZeros(v); }
+}
+
+// Centina's cut, with a face that refines for ever stopped early. Where a surface folds on itself its normals never
+// settle: no split brings the angle down, and the cutter goes on to its cap of 2,000,000 vertices at any tolerance.
+// A face that reaches the first cap is cut again with three times the vertices; when its worst angle has not come
+// down it is such a face, and the small cut stands. A face that only needs many triangles gets them all.
+const RUNAWAY_VERTICES = 40000;
+function tess(body, opts) {
+  const m = tessellateBrep(body, { ...opts, maxFaceVertices: RUNAWAY_VERTICES });
+  const at = (r) => r.report.faces.flatMap((f, i) => (f.capped ? [i] : []));
+  const hit = at(m);
+  if (!hit.length) return m;
+  const n = tessellateBrep(body, { ...opts, maxFaceVertices: 3 * RUNAWAY_VERTICES });
+  if (!at(n).length) return n;
+  const settles = at(n).some((f) => n.report.faces[f].maxAngleDeg < 0.8 * m.report.faces[f].maxAngleDeg);
+  return settles ? tessellateBrep(body, opts) : m;
 }
 
 // A mesh as float32 soup, Y-up, with per-corner exact normals, and its FNV-1a hash.
@@ -276,7 +292,7 @@ const solveFaces = new Map();
 function facesOf(body, key) {
   if (key && solveFaces.has(key)) return solveFaces.get(key);
   const sol = solveTolerance(body);
-  const mesh = tessellateBrep(body, { chord: sol.chord, angle: sol.angle });
+  const mesh = tess(body, { chord: sol.chord, angle: sol.angle });
   const nF = body.faces.length, counts = new Uint32Array(nF);
   const nT = mesh.triangles.length / 3, TF = mesh.triangleFace, T = mesh.triangles, VP = mesh.vertexPosition, P = mesh.positions;
   for (let t = 0; t < nT; t++) counts[TF[t]]++;
@@ -337,7 +353,7 @@ function faceDistance(eye, F, boxD) {
  */
 export function solveCut(body, chord, angle) {
   let mesh;
-  try { mesh = tessellateBrep(body, { chord, angle }); } catch (e) { return { ok: false, reason: msg(e) }; }
+  try { mesh = tess(body, { chord, angle }); } catch (e) { return { ok: false, reason: msg(e) }; }
   const nT = mesh.triangles.length / 3;
   if (!nT) return { ok: false, reason: 'the cut has no triangles' };
   const { pos, nrm, hash } = soup(mesh);
@@ -402,7 +418,7 @@ export function measureView(body, view, opts = {}) {
   if (opts.drawn) { faceChord = Float64Array.from(opts.drawn.faceChord); faceAngle = Float64Array.from(opts.drawn.faceAngle); }
   else for (let f = 0; f < nF; f++) { faceChord[f] = tol.faceChord[f] * k; const x = tol.faceAngle[f] * rk; faceAngle[f] = x < 60 ? x : 60; }
   let mesh;
-  try { mesh = tessellateBrep(body, { faceChord, faceAngle }); } catch (e) { return { ok: false, reason: msg(e) }; }
+  try { mesh = tess(body, { faceChord, faceAngle }); } catch (e) { return { ok: false, reason: msg(e) }; }
   const eye = toBody(view.frame, view.eye);
   const T = mesh.triangles, VP = mesh.vertexPosition, P = mesh.positions, UV = mesh.uvs, nT = T.length / 3;
   const stride = Math.max(1, Math.ceil(nT / (opts.samples || 20000)));
@@ -432,23 +448,6 @@ export function measureView(body, view, opts = {}) {
   return { ok: true, worstPx, worstChord, samples, triangles: nT };
 }
 
-/** The triangle count a cut at these per-face tolerances is expected to have (Centina's estimate). */
-export function estimateCut(body, tol) {
-  return estimateBrepTriangles(body, { faceChord: tol.faceChord, faceAngle: tol.faceAngle });
-}
-
-/**
- * The budget's chord multiplier for several parts' requested cuts, from their estimates: the smallest power of
- * 2^(1/4) at which the estimated total fits (chord scales by k, angle by sqrt(k), so the count falls about as 1/k).
- * Returns 1 when the request fits.
- */
-export function budgetScale(estimates, budget) {
-  const total = estimates.reduce((a, b) => a + b, 0);
-  let k = 1;
-  for (let i = 0; i < 80 && total > budget * k; i++) k *= 1.189207115002721;
-  return k;
-}
-
 /**
  * A body cut at per-face tolerances (viewTolerances' output), with an optional budget scale k: chord x k,
  * angle x sqrt(k) (capped at 60). Returns { ok, triangles, pos, nrm (float32 soup, Y-up, file units), hash,
@@ -464,13 +463,77 @@ export function cutAt(body, tol, k = 1) {
     faceAngle[f] = x < 60 ? x : 60;
   }
   let mesh;
-  try { mesh = tessellateBrep(body, { faceChord, faceAngle }); } catch (e) { return fail(msg(e)); }
+  try { mesh = tess(body, { faceChord, faceAngle }); } catch (e) { return fail(msg(e)); }
   const rep = mesh.report;
   if (rep.refusedFaces.length) return fail(`face ${rep.refusedFaces[0].face}: ${rep.refusedFaces[0].reason}`);
   const nT = mesh.triangles.length / 3;
   if (!nT) return fail('the cut has no triangles');
   const { pos, nrm, hash } = soup(mesh);
   return { ok: true, triangles: nT, pos, nrm, hash, faceChord, faceAngle, nakedEdges: rep.nakedEdges, maxChord: rep.maxChord, maxAngleDeg: rep.maxAngleDeg };
+}
+
+/**
+ * Several parts' view cuts held to a triangle budget. The rule: a refine may only make a part finer. No face is cut
+ * coarser than the import's cut, or than what is drawn now where the camera asks for more than that; a part that
+ * cannot be made finer inside its share keeps what is drawn ({ keep: true }).
+ * items: [{ body, tol (viewTolerances' output), tris (drawn now), drawn (faceChord, faceAngle as cutAt returned them;
+ * absent while the import's cut is drawn) }]. room: triangles left for these parts after everything else drawn.
+ * The smallest ask is served first, each up to an even share of what is left, so one heavy part takes nothing from
+ * the others. Counts come from real cuts, coarse to fine, so no trial is far over the share.
+ * Returns { cuts, scale }: per item cutAt's result, { keep: true } or { ok: false, reason }; scale is the worst
+ * chord in the frame against the one asked for (1 when every part fit).
+ */
+export function cutToFit(items, room) {
+  const plans = items.map((it, at) => {
+    const sol = solveTolerance(it.body), nF = it.body.faces.length, T = it.tol;
+    const D = it.drawn && it.drawn.faceChord.length === nF ? it.drawn : null;
+    const capC = new Float64Array(nF), capA = new Float64Array(nF);
+    let top = 1, more = 1;
+    for (let f = 0; f < nF; f++) {
+      const c = D ? D.faceChord[f] : sol.chord, a = D ? D.faceAngle[f] : sol.angle;
+      capC[f] = Math.max(T.faceChord[f], Math.min(c, sol.chord));
+      capA[f] = Math.max(T.faceAngle[f], Math.min(a, sol.angle));
+      const rc = capC[f] / T.faceChord[f], ra = capA[f] / T.faceAngle[f];
+      top = Math.max(top, rc, ra * ra); more = Math.max(more, c / T.faceChord[f], (a / T.faceAngle[f]) ** 2);
+    }
+    return { it, at, capC, capA, top, ask: Math.max(1, it.tris) * more };
+  }).sort((a, b) => a.ask - b.ask || a.at - b.at);
+  const cuts = new Array(items.length);
+  let left = Math.max(0, room), scale = 1;
+  plans.forEach((p, i) => {
+    const share = left / (plans.length - i), T = p.it.tol;
+    const tolAt = (k) => ({ faceChord: T.faceChord.map((c, f) => Math.min(c * k, p.capC[f])), faceAngle: T.faceAngle.map((a, f) => Math.min(a * Math.sqrt(k), p.capA[f])) });
+    const keep = () => { cuts[p.at] = { keep: true }; };
+    // the import's cut, or one coarser than asked for, is already over: anything finer is too
+    if (!p.it.drawn && p.it.tris > share) return keep();
+    let k = 1, c = null;
+    if (p.ask > share) {
+      k = p.top; c = cutAt(p.it.body, tolAt(k));
+      while (c.ok && k > 1 && c.triangles * 4 <= share) {
+        const j = Math.max(1, k / 4), d = cutAt(p.it.body, tolAt(j));
+        if (!d.ok || d.triangles > share) break;
+        c = d; k = j;
+      }
+      if (c.ok && c.triangles > share) return keep();
+      // the count falls about as 1/k: one more step to what the share has room for
+      const fine = c.ok ? Math.max(1, k * c.triangles / (0.9 * share)) : k;
+      if (fine < 0.8 * k) { const d = cutAt(p.it.body, tolAt(fine)); if (d.ok && d.triangles <= share) { c = d; k = fine; } }
+      if (c.ok && k > 1) {
+        const D = p.it.drawn, sol = solveTolerance(p.it.body);
+        let finer = false, asked = 1;
+        for (let f = 0; f < c.faceChord.length; f++) {
+          if (T.outOfFrame && T.outOfFrame[f]) continue;
+          if (c.faceChord[f] < 0.75 * (D ? D.faceChord[f] : sol.chord) || c.faceAngle[f] < 0.75 * (D ? D.faceAngle[f] : sol.angle)) finer = true;
+          asked = Math.max(asked, c.faceChord[f] / T.faceChord[f]);
+        }
+        if (!finer) return keep();
+        scale = Math.max(scale, asked);
+      }
+    } else c = cutAt(p.it.body, tolAt(1));
+    cuts[p.at] = c;
+    if (c.ok) left = Math.max(0, left - c.triangles);
+  });
+  return { cuts, scale };
 }
 
 /**

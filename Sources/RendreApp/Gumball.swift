@@ -42,7 +42,7 @@ final class GumballView: NSView {
     /// Follows the selection: the gumball sits at the selected part's centroid (its group moves with it).
     func sync() {
         guard grab == nil else { return }
-        if on, let d = doc, d.lightPick != nil, let p = d.lightPivot() {
+        if on, let d = doc, d.lightPick != nil, d.aimArmed == nil, let p = d.lightPivot() {
             lightMode = true; parts = []; pivot = p; needsDisplay = true; return
         }
         lightMode = false

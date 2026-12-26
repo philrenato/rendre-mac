@@ -22,7 +22,7 @@ extension Rig {
         guard let jointList = (skin["joints"] as? [NSNumber])?.map(\.intValue), !jointList.isEmpty,
               jointList.allSatisfy({ $0 >= 0 && $0 < nodes.count }) else { return nil }
         var parentOf = [Int](repeating: -1, count: nodes.count)
-        for (i, nd) in nodes.enumerated() { for c in (nd["children"] as? [NSNumber]) ?? [] where c.intValue >= 0 && c.intValue < nodes.count { parentOf[c.intValue] = i } }
+        for (i, nd) in nodes.enumerated() { for c in GX.arr(nd["children"]).compactMap(GX.index) where c < nodes.count { parentOf[c] = i } }
         var need = Set<Int>()
         for j in jointList {
             var k = j
@@ -33,7 +33,7 @@ extension Rig {
         func visit(_ i: Int) {
             guard seen.insert(i).inserted else { return }
             if need.contains(i) { map[i] = order.count; order.append(i) }
-            for c in (nodes[i]["children"] as? [NSNumber]) ?? [] where c.intValue >= 0 && c.intValue < nodes.count { visit(c.intValue) }
+            for c in GX.arr(nodes[i]["children"]).compactMap(GX.index) where c < nodes.count { visit(c) }
         }
         for i in nodes.indices where parentOf[i] < 0 { visit(i) }
         let n = order.count

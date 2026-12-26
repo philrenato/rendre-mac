@@ -276,6 +276,10 @@ final class Document: NSDocument {
     /// Click for a Highlight (Document+Highlight.swift): armed, and its target (false: a Light Rig light; true: an
     /// HDRI Edit strobe). Neither is saved.
     var highlightArmed = false, highlightStrobe = false
+    /// The light whose menu's Aim at… waits for a part.
+    var aimArmed: Int?
+    /// The studio's turn when the twist under way was taken.
+    var twistFrom: Double?
     /// Highlights placed (a script waits on it: a strobe's lands once its dome is read).
     var highlightsPlaced = 0
     /// Measure (Document+Look.swift): on, and the points placed (two make a distance).
@@ -464,9 +468,16 @@ final class Document: NSDocument {
         fileType = typeName
     }
 
+    /// An unsaved window is named for the model on its stage (the default object, then whatever was imported), a cleared
+    /// one Untitled; a copy (File › Duplicate) keeps the name it was given.
+    private var givenName: String?
     override var displayName: String! {
-        get { fileURL == nil && sourceURL == AppPaths.defaultObject ? "default object" : super.displayName }
-        set { super.displayName = newValue }
+        get {
+            guard fileURL == nil, givenName == nil else { return super.displayName }
+            if sourceURL == AppPaths.defaultObject { return "default object" }
+            return hasImports ? importedName ?? super.displayName : super.displayName
+        }
+        set { givenName = newValue; super.displayName = newValue }
     }
 
     override func read(from url: URL, ofType typeName: String) throws {
@@ -554,6 +565,8 @@ final class Document: NSDocument {
         vp.controls.onCompare = { [weak self] in self?.compareAB(nil) }
         vp.controls.onExport = { [weak self] in self?.openExport(nil) }
         vp.parts.onSelect = { [weak self] pi in self?.partRowClicked(pi) }
+        vp.parts.takeRow = { [weak self] pi in self?.aimRow(pi) ?? false }
+        vp.parts.onEscape = { [weak self] in self?.aimEscape() ?? false }
         vp.parts.onDoubleClick = { [weak self] pi in self?.openEditor(pi) }
         vp.parts.onRename = { [weak self] pi, n in self?.renamePart(pi, n) }
         vp.parts.menuFor = { [weak self] pi in self?.partMenu(pi) }
@@ -664,7 +677,7 @@ final class Document: NSDocument {
                 let gs = try GPUScene(k, scene: &prep)
                 let lr = LiveRenderer(k, scene: gs, prepared: prep)
                 let pos = prep.shade.cameraPosition
-                let cam = OrbitCamera(position: pos, target: prep.target, fovDegrees: prep.fovDegrees, groundY: prep.groundY, shift: prep.shift)
+                let cam = OrbitCamera(position: pos, target: prep.target, fovDegrees: prep.fovDegrees, groundY: prep.groundY, shift: prep.shift, roll: prep.roll)
                 let secs = Date().timeIntervalSince(t0)
                 let r = Unchecked(lr)
                 let name = prep.importedName
@@ -674,8 +687,8 @@ final class Document: NSDocument {
                 let labelState = Unchecked((LabelState(parts: prep.shade.labels, world: prep.shade.worldLabels), prep.shade.labelImages, prep.shade.labelPacked))
                 let labelClips = Unchecked(prep.shade.labelVideos)
                 let envState = prep.shade.environment
-                let rig = prep.shade.lights, audio = AudioBake(json: prep.audioBake)
-                let bg = prep.bgColor, floorWhite = prep.floorCanWhite
+                let rig = prep.shade.lights, before = rig.isEmpty ? nil : prep.envBeforeRig, audio = AudioBake(json: prep.audioBake)
+                let bg = prep.bgColor, floorWhite = prep.floorCanWhite, shot = prep.photo
                 let queue = Unchecked(QueueSeed(prep))
                 let skeleton = prep.skeleton
                 let fili = prep.fili
@@ -715,7 +728,7 @@ final class Document: NSDocument {
                         doc.envDragStart = nil
                         EnvLibrary.shared.remember(envState, envPacked.value)
                         doc.envDrawer?.show(envState)
-                        doc.lights = rig; doc.envBeforeRig = nil; doc.rigDragStart = nil
+                        doc.lights = rig; doc.envBeforeRig = before; doc.rigDragStart = nil
                         doc.audioBake = audio; doc.envDrawer?.rig.showAudio(audio)
                         vp.showProgress(nil)
                         vp.orbitHeld = 0
@@ -731,7 +744,11 @@ final class Document: NSDocument {
                         doc.floorCanWhite = floorWhite
                         doc.bgEditStart = nil; doc.bgCommitTimer?.invalidate()
                         doc.applyBackground(bg)
+                        doc.photo = shot; doc.photoDragStart = nil
                         doc.adoptQueue(queue.value)
+                        // the uids are this scene's own only now: the lights find their parts by them
+                        r.value.partUids = doc.partUids
+                        vp.materialChanged()
                         doc.exAdopt(queue.value.explodre, answers: queue.value.exAnswers)
                         doc.skeleton = skeleton
                         doc.adoptFili(fili)
@@ -739,6 +756,7 @@ final class Document: NSDocument {
                             let n = doc.filmKeys.count
                             doc.openFilm(note: "Reproduced this movie’s keyed scene — \(n) key\(n == 1 ? "" : "s") ready.")
                         }
+                        doc.applyPhoto(from: nil)
                         vp.showHint(queue.value.importTriangles == 0)
                         if let importNote, !Self.mutated("openNoteDropped") { vp.flash(importNote, seconds: 6) }
                         else if k.backend == .bvh, !Self.mutated("openNoteDropped") {
@@ -903,6 +921,7 @@ final class Document: NSDocument {
             var cam = doc.camera ?? RendreCamera()
             cam.position = c.position; cam.target = c.target; cam.fovDegrees = c.fovDegrees
             cam.shift = Self.mutated("shiftNotSaved") ? .zero : c.shift
+            cam.raw["roll"] = c.roll == 0 ? nil : .num(c.roll)
             doc.camera = cam
         }
         if let n = importedName { doc.importedName = n }
@@ -913,7 +932,8 @@ final class Document: NSDocument {
         writeNames(into: doc)
         writeEnvironment(into: doc)
         writeBackground(into: doc)
-        doc.lights = LightRig.json(lights)
+        doc.lights = LightRig.json(Self.mutated("aimNotSaved") ? lights.map { var l = $0; l.aim(at: nil); return l } : lights)
+        doc.scene[RigState.beforeKey] = lights.isEmpty ? nil : envBeforeRig.map { .num($0) }
         doc.scene["audioBake"] = audioBake?.json
         // the scale in force (a scene that never had one, at the stage's own 16, stays without)
         if mmSource != "stage units" || mmPerUnit != ImportScale.stageMMPerUnit {
@@ -930,6 +950,7 @@ final class Document: NSDocument {
         writePlacements(into: doc)
         writeRigs(into: doc)
         writeLook(into: doc)
+        writePhoto(into: doc)
         writePaint(into: doc)
         composedOrder = orderParts(doc)
         if Self.mutated("labelKeepsIndex") { writeLabels(into: doc) }   // red: written after the reorder, by the old index
@@ -938,6 +959,7 @@ final class Document: NSDocument {
     override func prepareSavePanel(_ savePanel: NSSavePanel) -> Bool {
         if let t = UTType(filenameExtension: "rendre") { savePanel.allowedContentTypes = [t] }
         savePanel.nameFieldStringValue = proposedName("rendre")
+        if let u = fileURL, KeepFile.inTrash(u) { savePanel.directoryURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first }
         return true
     }
 
@@ -961,6 +983,52 @@ final class Document: NSDocument {
     /// A mesh file is never overwritten: Save on an imported model asks where to put the .rendre.
     override func save(_ sender: Any?) {
         if fileType != DocumentTypes.rendre { saveAs(sender) } else { super.save(sender) }
+    }
+
+    /// File › Save as New Version: the scene goes to the next free name beside its file (Hero, Hero_v02, Hero_v03) and the window
+    /// carries on there; the file it came from stays as it was last saved. A scene with no .rendre yet, or one in the Trash, asks where
+    /// to save. The name is claimed as an empty file before anything is written, so no other window or program can hold it.
+    @objc func saveAsNewVersion(_ sender: Any?) {
+        guard let from = fileURL, fileType == DocumentTypes.rendre,
+              FileManager.default.fileExists(atPath: from.deletingLastPathComponent().path), !KeepFile.inTrash(from) else { saveAs(sender); return }
+        guard !savingVersion else { return }
+        guard let to = try? Self.claimVersion(of: from) else {
+            viewport?.flash("Can’t save a new version in this folder. Use Save As.", seconds: 6); return
+        }
+        savingVersion = true
+        save(to: to, ofType: DocumentTypes.rendre, for: .saveAsOperation) { [weak self] e in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.savingVersion = false
+                if let e { KeepFile.unlinkIfEmpty(to); self.presentError(e) } else { self.viewport?.flash("Saved \(to.lastPathComponent)", seconds: 3) }
+            }
+        }
+    }
+
+    /// The name after `u`'s, claimed: its own number is replaced and is one past the highest beside it, two digits at least. The file
+    /// without a number is the first. Throws where the folder can't be read or written.
+    nonisolated static func claimVersion(of u: URL) throws -> URL {
+        let dir = u.deletingLastPathComponent(), ext = u.pathExtension
+        func split(_ stem: String) -> (name: String, n: Int, digits: Int) {
+            guard let r = stem.range(of: #"_v[0-9]{1,6}$"#, options: [.regularExpression, .caseInsensitive]), r.lowerBound > stem.startIndex else { return (stem, 1, 2) }
+            let d = stem[r].dropFirst(2)
+            return (String(stem[..<r.lowerBound]), Int(d) ?? 1, max(2, d.count))
+        }
+        let own = split(u.deletingPathExtension().lastPathComponent)
+        var top = own.n
+        if !mutated("versionOverwrites") {
+            let names = mutated("versionNoClaim") ? (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] : try FileManager.default.contentsOfDirectory(atPath: dir.path)
+            for f in names {
+                let s = split((f as NSString).deletingPathExtension)
+                if s.name.compare(own.name, options: .caseInsensitive) == .orderedSame { top = max(top, s.n) }
+            }
+        }
+        while true {
+            top += 1
+            let to = dir.appendingPathComponent("\(own.name)_v\(String(format: "%0\(own.digits)d", top)).\(ext)")
+            if mutated("versionOverwrites") || mutated("versionNoClaim") { return to }
+            do { try KeepFile.claim(to); return to } catch let e as POSIXError where e.code == .EEXIST {}
+        }
     }
 
     /// The file this window was opened from may be gone (moved to the Trash, a drive unplugged): AppKit's save reads the
@@ -1399,6 +1467,7 @@ final class Document: NSDocument {
         if c { a.isActive = false; b.isActive = true } else { b.isActive = false; a.isActive = true }
         tabs?.collapsed = c
         for v in [envDrawer, drawer, editor, batchDrawer] as [NSView?] { v?.isHidden = true }
+        viewport?.rigOverlay.needsDisplay = true
         if !c { showTab(tabs?.selected ?? 1) }
     }
 
@@ -1410,6 +1479,7 @@ final class Document: NSDocument {
         editor?.isHidden = i != 2
         batchDrawer?.isHidden = i != 3
         if i == 3 { batchDrawer?.refresh() }
+        viewport?.rigOverlay.needsDisplay = true
         viewport?.refreshDecalOutline()
         if TestScript.path == nil && i < 2 { UserDefaults.standard.set(i + 1, forKey: Self.tabKey) }
     }
@@ -1616,10 +1686,12 @@ final class Document: NSDocument {
     @objc func resetView(_ sender: Any?) { setCamera(home, actionName: "Reset View") }
 
     /// `undoing`: an undo or redo of a view step, which keeps its place in the history even while A/B holds the view.
-    func setCamera(_ c: OrbitCamera?, actionName: String, undoing: Bool = false) {
+    func setCamera(_ c: OrbitCamera?, actionName: String, undoing: Bool = false, toView: Bool = false) {
         guard let vp = viewport, let c, let old = vp.camera, old != c else { return }
         // A/B holds the view between its two renders (Reset View, Frame This)
         if vp.cameraLocked, !undoing, !Self.mutated("abCameraMenuMoves") { vp.flash("The view holds still while A/B compares.", seconds: 2.5); return }
+        // a locked view holds against every command but picking a view and Undo
+        if !undoing, !toView, vp.viewRests() { return }
         if viewHeldForJob, !undoing { vp.flash("The view holds still while this renders.", seconds: 2.5); return }
         registerCameraUndo(old, actionName: actionName)
         vp.camera = c
@@ -1731,6 +1803,8 @@ final class Document: NSDocument {
     }
 
     var stillSheetOpen: StillSheet? { stillSheet }
+    /// A new version is being written: its name is taken before its file is there.
+    var savingVersion = false
     /// A script run's answer to the still's save panel (a running NSSavePanel keeps the folder it opened in).
     nonisolated(unsafe) static var scriptStillURL: URL?
     /// A script run's gate outputs for the still the sheet starts.
@@ -1788,6 +1862,12 @@ final class Document: NSDocument {
     var floorHiddenByScene = false
     /// look.bgColor as the stage shows it, the color at the start of a color-well edit, and the timer that commits it.
     var bgColor: [Double] = [1, 1, 1]
+    /// look.photo as the stage shows it, and the state a live edit of it began from.
+    var photo: PhotoRecord?
+    var photoDragStart: PhotoState?
+    /// Match in progress and the lines over the stage.
+    var match: MatchState?
+    var matchView: MatchView?
     var bgEditStart: [Double]?
     var bgCommitTimer: Timer?
     /// rtWhiteFloor's floor half: the scene's floor is uncolored, so a near-white background turns it white.
@@ -1843,6 +1923,12 @@ final class Document: NSDocument {
         guard let vp = viewport, let r = vp.renderer, let cam = vp.camera, stillJob == nil else {
             completion?(.failure(StillJob.Failure(description: "a still is already rendering, or nothing is on the stage"))); return
         }
+        // an HDR photo is the 8-bit still first, to a hidden file, and then that picture with its highlights beside it
+        let hdr = st.format == .hdr
+        if hdr, !HDRPhoto.available {
+            if announce { vp.flash(HDRPhoto.needs, seconds: 6) }
+            completion?(.failure(StillJob.Failure(description: HDRPhoto.needs))); return
+        }
         // a still not remembered (a batch item, a contact cell) shows its transparency while it renders, then the
         // window's own comes back
         let ownTransparent = stillSettings.transparent
@@ -1854,11 +1940,11 @@ final class Document: NSDocument {
         // second pass only this Mac traces, so it stays off for such a still
         let helpers = pendingSplit == nil && Prefs.useOtherComputers ? Computers.load().filter(\.enabled) : []
         let envLayer = Prefs.embedAfterImageEnv && helpers.isEmpty
-        let ai: AfterImageOptions? = Prefs.embedAfterImage && (!lights.isEmpty || envLayer) ? AfterImageOptions(env: envLayer) : nil
+        let ai: AfterImageOptions? = !hdr && Prefs.embedAfterImage && (!lights.isEmpty || envLayer) ? AfterImageOptions(env: envLayer) : nil
         let recipe = Prefs.embedRecipe && !st.format.isEXR && !Self.mutated("recipeDropped") ? stillRecipe().map(Unchecked.init) : nil
         // the shadow catcher and mattes read the still's part ids; the catcher traces the floor even under Transparent
         // background, and Accurate a second time with every other part hidden (both jobs take the words at init)
-        let extras = (st.shadowCatcher || st.mattes || st.backplate != nil) && !st.format.isEXR && !Self.mutated("stillExtrasIgnored")
+        let extras = (st.shadowCatcher || (st.mattes && !hdr) || st.backplate != nil) && !st.format.isEXR && !Self.mutated("stillExtrasIgnored")
         // the catcher and mattes work on whole frames (the picture, its ids, the floor alone, a matte, the writer's copy:
         // about 36 bytes a pixel); past 40% of this Mac's memory they are refused before anything renders
         if extras {
@@ -1872,13 +1958,23 @@ final class Document: NSDocument {
             }
         }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("rendre-still-\(UUID().uuidString.prefix(8))")
-        var dbg = debug, jobSt = st
+        var dbg = debug
+        let base = { () -> StillSettings in
+            var s = st
+            if hdr, Self.mutated("hdrBaseDiffers") { s.denoise.toggle() }
+            // a cutout only as far as the backplate that fills it
+            if hdr { s.format = .png8; s.mattes = false; s.transparent = st.transparent && st.backplate != nil }
+            return s
+        }()
+        let target = hdr ? tmp.appendingPathExtension("base.png") : url
+        var jobSt = base
         let idsURL = extras ? (debug.idsPath.map { URL(fileURLWithPath: $0) } ?? tmp.appendingPathExtension("ids")) : nil
         if let idsURL { dbg.idsPath = idsURL.path }
         let g = r.scene.groundPart, hasFloor = g >= 0 && g < r.scene.partCount && !floorHiddenByScene
         let words = (0 ..< r.scene.renderPartCount).map { r.scene.partWord($0) }
         if st.shadowCatcher && hasFloor { jobSt.transparent = false; r.scene.setPartWord(g, words[g] & 0x7fff_ffff) }
-        let job = StillJob(renderer: r, camera: cam, viewAspect: A, settings: jobSt, url: url, debug: dbg, afterImage: ai)
+        let job = StillJob(renderer: r, camera: cam, viewAspect: A, settings: jobSt, url: target, debug: dbg, afterImage: ai)
+        if hdr { job.gain = debug.hdrFault == .room ? nil : try? RowFile(bytesPerRow: st.size.w * 4) }
         job.split = pendingSplit; pendingSplit = nil
         var siBuilt: SuperimputeRun?
         lastSuperimpute = nil
@@ -1886,6 +1982,7 @@ final class Document: NSDocument {
         // in its place): another computer would render the studio, so none is used
         let farmWhy = EnvLibrary.isDropped(env.slug)
             ? "the environment is a picture opened on this Mac, not in the scene file"
+            : r.photoShown && !st.transparent && !st.format.isEXR ? "a still with a photo renders on one computer"
             : labelFarmBlocker()
         if !helpers.isEmpty, let why = farmWhy {
             vp.machineLinesSeen = []
@@ -1925,7 +2022,7 @@ final class Document: NSDocument {
         var floorJob: StillJob?, floorURL: URL?
         if st.shadowCatcher && st.shadowAccurate && hasFloor && !Self.mutated("catcherOnePass") {
             for i in 0 ..< r.scene.renderPartCount where i != g { r.scene.setPartWord(i, words[i] | 0x8000_0000) }
-            var fs = jobSt; fs.mattes = false; fs.format = st.format.bits == 16 ? .png16 : .png8
+            var fs = jobSt; fs.mattes = false; fs.format = base.format.bits == 16 ? .png16 : .png8
             let fu = tmp.appendingPathExtension("floor.png")
             floorJob = StillJob(renderer: r, camera: cam, viewAspect: A, settings: fs, url: fu, debug: StillDebug(), afterImage: nil)
             floorURL = fu
@@ -1934,7 +2031,7 @@ final class Document: NSDocument {
         }
         for i in 0 ..< r.scene.renderPartCount where r.scene.partWord(i) != words[i] { r.scene.setPartWord(i, words[i]) }
         let follow = floorJob, followURL = floorURL
-        let matteParts = st.mattes ? (0 ..< r.scene.partCount).filter { $0 != g && words[$0] & 0x8000_0000 == 0 }.map { ($0, $0 < partNames.count ? partNames[$0] : "part \($0)") } : []
+        let matteParts = base.mattes ? (0 ..< r.scene.partCount).filter { $0 != g && words[$0] & 0x8000_0000 == 0 }.map { ($0, $0 < partNames.count ? partNames[$0] : "part \($0)") } : []
         stillJob = job
         if livePreview && !Self.mutated("livePreviewOff") {
             let v = Unchecked(vp)
@@ -1961,6 +2058,8 @@ final class Document: NSDocument {
                 }
             }
             var out = Result { try job.run(progress: report("")) }
+            // an HDR photo's picture is whole from here on, whatever becomes of the steps after it
+            let whole: StillResult? = if hdr, case .success(let r) = out, r.saved { r } else { nil }
             siRun?.finish()
             // a still stopped and saved keeps its catcher and mattes; one stopped before or during the accuracy pass
             // takes the fast shadow (the floor read off the still itself) and reads as stopped
@@ -1974,10 +2073,32 @@ final class Document: NSDocument {
                     if floor == nil, let f = followURL { try? FileManager.default.removeItem(at: f) }
                     if Document.mutated("catcherStopReturnsBeauty"), res.stopped { return res }
                     DispatchQueue.main.async { MainActor.assumeIsolated { box.value.1.showStill(lead + "Shadow and mattes…", fraction: 1, stop: nil) } }
-                    try Self.stillExtras(st, url: url, ids: idsURL!, floorId: hasFloor ? UInt32(g + 1) : 0, floorURL: floor, parts: matteParts,
+                    try Self.stillExtras(base, url: target, ids: idsURL!, floorId: hasFloor ? UInt32(g + 1) : 0, floorURL: floor, parts: matteParts,
                                          keepIds: debug.idsPath != nil)
                     return res
                 }
+            }
+            if hdr {
+                if case .success(var res) = out, res.saved {
+                    out = Result {
+                        DispatchQueue.main.async { MainActor.assumeIsolated { box.value.1.showStill(lead + "HDR photo…", fraction: 1, stop: nil) } }
+                        guard let gain = job.gain else { throw StillJob.Failure(description: "no room for the highlights") }
+                        let t = Date()
+                        if debug.hdrFault == .write { throw StillJob.Failure(description: "the writer refused") }
+                        try HDRPhoto.write(base: target, gain: gain, dpi: st.unit != .px ? st.dpi : nil, to: url)
+                        let s = Date().timeIntervalSince(t)
+                        res.url = url; res.writeSeconds += s; res.totalSeconds += s
+                        return res
+                    }
+                }
+                if let keep = debug.basePath { try? FileManager.default.copyItem(at: target, to: URL(fileURLWithPath: keep)) }
+                if case .failure = out, var res = whole, !Document.mutated("hdrLosesStill") {
+                    let kept = KeepFile.png(target, for: url)
+                    res.url = kept
+                    let apart = kept.deletingLastPathComponent().standardizedFileURL != url.deletingLastPathComponent().standardizedFileURL
+                    res.note = "HDR photo failed. Saved \(kept.lastPathComponent)" + (apart ? " in \(kept.deletingLastPathComponent().lastPathComponent)." : ".")
+                    out = .success(res)
+                } else { try? FileManager.default.removeItem(at: target) }
             }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -1989,7 +2110,7 @@ final class Document: NSDocument {
                     if !remember, !Self.mutated("stillKeepsItsTransparency") { doc.stillSettings.transparent = ownTransparent; doc.applyTransparency() }
                     vp.showStill(nil)
                     vp.showStillPreview(nil)
-                    if case .success(let res) = out, res.saved, let recipe { Self.embedRecipe(recipe.value, spp: res.samples, in: url) }
+                    if case .success(let res) = out, res.saved, res.url.pathExtension != "heic", let recipe { Self.embedRecipe(recipe.value, spp: res.samples, in: res.url) }
                     switch out {
                     case .success(let res) where !announce:
                         doc.lastStillResult = res
@@ -1999,7 +2120,7 @@ final class Document: NSDocument {
                         doc.lastStillResult = res
                         if res.saved {
                             RenderClock.shared.learnStill(doc.renderJob(st), scene: doc.clockScene, res: res, stageK: doc.stageK)
-                            vp.flash(si?.line ?? "Saved \(url.lastPathComponent) — \(W) × \(H) · \(res.samples)\(res.stopped ? "/\(res.requested)" : "") samples · \(Self.duration(res.totalSeconds))", seconds: si == nil ? 5 : 9)
+                            vp.flash(res.note ?? si?.line ?? "Saved \(url.lastPathComponent) — \(W) × \(H) · \(res.samples)\(res.stopped ? "/\(res.requested)" : "") samples · \(Self.duration(res.totalSeconds))", seconds: si == nil && res.note == nil ? 5 : 9)
                         } else {
                             vp.flash("Render stopped — nothing saved", seconds: 4)
                         }
@@ -2072,6 +2193,7 @@ final class Document: NSDocument {
         if let v = validateHistoryItem(item) { return v }
         switch item.action {
         case #selector(renderStill(_:)): return viewport?.renderer != nil && !stageBusy && stillSheet == nil
+        case #selector(saveAsNewVersion(_:)): return canSave && !savingVersion
         case #selector(resetView(_:)), #selector(saveImage(_:)): return viewport?.renderer != nil
         case #selector(save(_:)), #selector(saveAs(_:)), #selector(saveTo(_:)), #selector(duplicate(_:)): return canSave && super.validateUserInterfaceItem(item)
         default:

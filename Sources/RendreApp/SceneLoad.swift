@@ -109,7 +109,7 @@ enum SceneSource {
         var parts: [(name: String, positions: [Float])]
         // Per-part normals as the file carries them (glTF, OBJ vn); nil = flat, as the web marks STL nrmFlat.
         var normals: [[Float]?] = []
-        var uvs: [[Float]?] = [], mats: [MeshMaterial?] = [], sources: [SourceMaterial?] = [], layers: [String?] = []
+        var uvs: [[Float]?] = [], dress: [MeshPart] = [], extras: GLTFExtras?, sources: [SourceMaterial?] = [], layers: [String?] = []
         var exacts: [JSONObject?] = [], exactNote: String?, placements: [[Double]?] = [], rids: [String?] = [], layerPaths: [String?] = []
         var stated: ImportScale.Unit?
         var rigged: [RigAttachment?] = []
@@ -129,7 +129,8 @@ enum SceneSource {
             parts = ranges.map { r in (r.name, Array(m.positions[r.firstTriangle * 9 ..< (r.firstTriangle + r.triangleCount) * 9])) }
             normals = ranges.map { r in hasN ? Array(m.normals[r.firstTriangle * 9 ..< (r.firstTriangle + r.triangleCount) * 9]) : nil }
             uvs = ranges.map { r in r.hasUV && m.uv.count == m.triangleCount * 6 ? Array(m.uv[r.firstTriangle * 6 ..< (r.firstTriangle + r.triangleCount) * 6]) : nil }
-            mats = ranges.map { $0.material?.source == nil ? $0.material : nil }
+            if m.gltf != nil { dress = ranges; extras = m.gltf }
+            if !m.notes.isEmpty { exactNote = m.notes.joined(separator: " ") }
             rigged = ranges.map(\.rig)
             sources = ranges.map { r in
                 guard let g = r.material, let from = g.source else { return nil }
@@ -174,49 +175,13 @@ enum SceneSource {
             return part
         }
         doc.importNote = exactNote
-        applySourceMaterials(doc, mats)
+        var dresser = extras == nil ? nil : GLTFDresser(doc)
+        dresser?.materials(doc, dress)
         applySources(doc, sources: sources, layers: layers, layerPaths: layerPaths, rules: MaterialTemplates.rules)
+        dresser?.linksAndLooks(doc, dress, variants: extras?.variants ?? [])
+        if dresser?.unread == true, exactNote?.contains(Mesh.pictureLeftOut) != true { doc.importNote = [exactNote, Mesh.pictureLeftOut].compactMap { $0 }.joined(separator: " ") }
+        if let x = extras { gltfScene(doc, x, s: Double(frame.s), c: SIMD3(Double(frame.c.x), Double(frame.c.y), Double(frame.c.z))) }
         return doc
-    }
-
-    /// The web's import of a glTF's own materials: color, metal and rough as an override on the default swatch
-    /// (Chrome Mirrored), and its base-color picture into the texture library, on the part's UVs (Box without them).
-    static func applySourceMaterials(_ doc: RendreDocument, _ mats: [MeshMaterial?]) {
-        guard mats.contains(where: { $0 != nil }), let lib = try? SharedData.materials(in: AppPaths.shared) else { return }
-        let d = lib.materials.first { $0.name == "Chrome Mirrored" }?.savedRecord ?? JSONObject()
-        var textures = doc.scene["textures"]?.array ?? []
-        for (k, g) in mats.enumerated() where k < doc.parts.count {
-            guard let g else { continue }
-            var o = d
-            o["name"] = .string(g.name ?? d["name"]?.string ?? "material")
-            o["base"] = .array([.num(Double(g.baseColor.x)), .num(Double(g.baseColor.y)), .num(Double(g.baseColor.z))])
-            o["metallic"] = .num(Double(g.metallic)); o["rough"] = .num(max(0.02, Double(g.roughness)))
-            o["trans"] = .num(0); o["coat"] = .num(0); o["kind"] = .num(0)
-            func entry(_ img: Data?, _ mime: String?, _ name: String, map: Bool) -> String? {
-                guard let img, TextureLibrary.aspect(img) != nil else { return nil }
-                let data = TextureLibrary.dataURL(img, mime: mime)
-                if let same = textures.first(where: { $0.object?["data"]?.string == data && ($0.object?["map"]?.bool ?? false) == map })?.object?["id"]?.string { return same }
-                let id = TextureLibrary.newId()
-                textures.append(TextureEntry(id: id, name: name, data: data, aspect: TextureLibrary.aspect(img) ?? 1, mips: [], map: map).json)
-                return id
-            }
-            let base = g.name ?? "texture"
-            let id = entry(g.image, g.imageMime, g.imageName ?? "texture", map: false)
-            let maps = doc.parts[k].mesh?.uv != nil && !Document.mutated("gltfMapsIgnored")   // the maps ride the mesh's UVs
-            let rough = maps ? entry(g.roughImage, g.roughMime, base + " roughness", map: true) : nil
-            let normal = maps ? entry(g.normalImage, g.normalMime, base + " normal", map: true) : nil
-            if id != nil || rough != nil || normal != nil {
-                var t = JSONObject()
-                if let id { t["id"] = .string(id) }
-                if let rough { t["rough"] = .string(rough); t["metal"] = .bool(true) }
-                if let normal { t["normal"] = .string(normal) }
-                t["scale"] = .num(1); t["mode"] = .string(doc.parts[k].mesh?.uv != nil ? "uv" : "box")
-                o["tex"] = .object(t)
-            }
-            doc.parts[k].matOverride = o
-            doc.parts[k].raw[MaterialSource.key] = .string("gltf")
-        }
-        if !textures.isEmpty { doc.scene["textures"] = .array(textures) }
     }
 
     /// An incoming file's pictures joined to `cur`'s library: one already there (same data URL) keeps its id and the
@@ -231,10 +196,20 @@ enum SceneSource {
             else { lib.append(t) }
         }
         cur.scene["textures"] = .array(lib)
-        for k in parts.indices {
-            guard var o = parts[k].matOverride, var t = o["tex"]?.object else { continue }
+        guard !remap.isEmpty else { return }
+        func pointed(_ ov: JSONObject?) -> JSONObject? {
+            guard var o = ov, var t = o["tex"]?.object else { return ov }
             for key in ["id", "rough", "normal"] { if let id = t[key]?.string, let to = remap[id] { t[key] = .string(to) } }
-            o["tex"] = .object(t); parts[k].matOverride = o
+            o["tex"] = .object(t)
+            return o
+        }
+        for k in parts.indices { parts[k].matOverride = pointed(parts[k].matOverride) }
+        if let looks = incoming.scene["looks"] {
+            incoming.scene["looks"] = .array(SavedLook.list(looks).map { l in
+                var l = l
+                for i in l.parts.indices { l.parts[i].matOverride = pointed(l.parts[i].matOverride) }
+                return l.json
+            })
         }
     }
 
@@ -402,9 +377,13 @@ struct PreparedScene: @unchecked Sendable {
     var lookExposure: Double?, bounces: Double?
     /// The scene's audioBake record (a light's audio-reactive track).
     var audioBake: JSON?
+    /// The studio's strength before the scene's rig dimmed it.
+    var envBeforeRig: Double?
     /// look.bgColor (white when the file has none) and whether a near-white one turns the floor white.
     var bgColor: [Double] = [1, 1, 1]
     var floorCanWhite = false
+    var photo: PhotoRecord?
+    var roll = 0.0
     /// The scene's Filigrana block as read (nil without one) and, while it is on with lines, its lines.
     var fili: Filigrana?
     var filiLines: FiliLines?
@@ -460,7 +439,8 @@ struct PreparedScene: @unchecked Sendable {
                                  partNames: imports.enumerated().map { $1.name ?? "part \($0 + 1)" } + ["Floor"])
         prep.importNote = doc.importNote
         prep.recutBase = recutBase
-        if doc.camera?.position != nil { prep.shift = doc.camera?.shift ?? .zero }
+        if doc.camera?.position != nil { prep.shift = doc.camera?.shift ?? .zero; prep.roll = Document.clampedRoll(doc.camera?.raw["roll"]?.double) }
+        prep.photo = PhotoRecord(json: look["photo"])
         prep.partBoxes = imports.map { p in
             guard let v = p.mesh?.positions.values, v.count >= 9 else { return nil }
             var mn = SIMD3<Double>(repeating: .infinity), mx = SIMD3<Double>(repeating: -.infinity)
@@ -488,6 +468,7 @@ struct PreparedScene: @unchecked Sendable {
         prep.lookExposure = look["exposure"]?.double
         prep.style = ImageStyle(json: look["style"])
         prep.audioBake = doc.scene["audioBake"]
+        prep.envBeforeRig = doc.scene[RigState.beforeKey]?.double
         if let bg = look["bgColor"]?.doubles, bg.count == 3 { prep.bgColor = bg }
         prep.floorCanWhite = ShadingPack.whiteFloor(bg: [1, 1, 1], table: shade.materialTable, doc: doc)
         prep.bounces = doc.bounces

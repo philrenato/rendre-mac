@@ -2,7 +2,7 @@ import AppKit
 
 /// The web's look rows in the main panel: CAMERA (angle presets, Wide/Fit/Tight/Poster, the lens in mm, depth of field
 /// (Aperture, Focus, Focus on a clicked point), shift, saved Views), IMAGE (the still's size and shape, ImagePanel, and quality:
-/// Draft/Studio/Final, bounces, Denoise preview), and inside LOOK the fold EXPOSURE and the fold IMAGE STYLE (white balance,
+/// Draft/Studio/Final, bounces, Denoise preview), and inside LOOK the fold EXPOSURE and the fold IMAGE STYLE (the tone map, white balance,
 /// contrast, saturation, vignette, sharpen, bloom, bloom spread, chromatic aberration).
 @MainActor
 final class LookPanel {
@@ -11,6 +11,9 @@ final class LookPanel {
     let angles = NSSegmentedControl(labels: ["Front", "3/4", "Side", "Top", "Hero"], trackingMode: .momentary, target: nil, action: nil)
     let fit = NSSegmentedControl(labels: ["Wide", "Fit", "Tight", "Poster"], trackingMode: .selectOne, target: nil, action: nil)
     let lens = SliderRow(title: "Lens", unit: "mm", lo: 18, hi: 200, k: 1, digits: 0, tip: "Focal length, 35 mm equivalent: the lens, not the crop")
+    /// The lenses photographers name, in mm.
+    static let lensSteps: [Double] = [24, 35, 50, 85, 135]
+    let lensChips = NSSegmentedControl(labels: LookPanel.lensSteps.map { String(Int($0)) }, trackingMode: .selectOne, target: nil, action: nil)
     let shiftV = SliderRow(title: "Shift ↕", unit: "", lo: -OrbitCamera.shiftRange, hi: OrbitCamera.shiftRange, k: 100, digits: 2,
                            tip: "Moves the picture up or down without tilting")
     let shiftH = SliderRow(title: "Shift ↔", unit: "", lo: -OrbitCamera.shiftRange, hi: OrbitCamera.shiftRange, k: 100, digits: 2,
@@ -19,6 +22,7 @@ final class LookPanel {
     /// Views: the saved camera views (Shots › Stills keeps the same records) and + Save view.
     let views = NSPopUpButton(frame: .zero, pullsDown: false)
     let saveView = NSButton(title: "+ Save view", target: nil, action: nil)
+    let lockView = NSButton(title: "Lock Camera", target: nil, action: nil)
     private(set) var viewsRow: NSStackView!
     /// IMAGE (ImagePanel.swift).
     let image = ImagePanel()
@@ -38,6 +42,7 @@ final class LookPanel {
     let exposure = SliderRow(title: "Exposure", unit: "EV", lo: -2, hi: 2, k: 50, digits: 1, tip: "Image brightness: brighten the render or pull the highlights back")
 
     let styleFold = LookPanel.fold("IMAGE STYLE")
+    let tone = NSSegmentedControl(labels: ["AgX", "True color"], trackingMode: .selectOne, target: nil, action: nil)
     let whiteBalance = SliderRow(title: "White balance", unit: "K", lo: 3000, hi: 10000, k: 0.02, digits: 0, tip: "Color temperature: lower is cooler, higher warmer, 6500 neutral")
     let contrast = SliderRow(title: "Contrast", unit: "", lo: 0.5, hi: 2, k: 100, digits: 2, tip: "Spread the tones: above 1 punchier, below 1 flatter")
     let saturation = SliderRow(title: "Saturation", unit: "", lo: 0, hi: 2, k: 100, digits: 2, tip: "Color strength: 0 is black and white")
@@ -53,13 +58,14 @@ final class LookPanel {
     var onAperture: ((Double, Bool) -> Void)?, onFocus: ((Double, Bool) -> Void)?, onFocusPick: (() -> Void)?
     var onExposure: ((Double, Bool) -> Void)?
     var onBloom: ((Double, Bool) -> Void)?, onBloomSpread: ((Double, Bool) -> Void)?, onAberration: ((Double, Bool) -> Void)?
+    var onTone: ((Bool) -> Void)?
     var onWhiteBalance: ((Double, Bool) -> Void)?, onContrast: ((Double, Bool) -> Void)?, onSaturation: ((Double, Bool) -> Void)?
     var onVignette: ((Double, Bool) -> Void)?, onSharpen: ((Double, Bool) -> Void)?
     var onFold: (() -> Void)?
     /// A fold about to open, and just opened (its head).
     var onOpening: ((NSButton) -> Void)?, onOpened: ((NSButton) -> Void)?
     /// A saved view picked (its id), + Save view, or the popup's Rename… / Delete on the current view.
-    var onView: ((String) -> Void)?, onSaveView: (() -> Void)?, onRenameView: (() -> Void)?, onDeleteView: (() -> Void)?
+    var onView: ((String) -> Void)?, onSaveView: (() -> Void)?, onRenameView: (() -> Void)?, onDeleteView: (() -> Void)?, onLockView: ((Bool) -> Void)?
 
     static let angleIds = ["front", "three", "left", "top", "hero"]
     static let fitIds = ["2.6", "1.9", "1.45", "poster"]
@@ -72,8 +78,8 @@ final class LookPanel {
     private(set) var open: [Bool] = [false, true, true, true]
 
     /// The rows each fold shows when open.
-    var styleRows: [NSView] { [whiteBalance, contrast, saturation, vignette, sharpen, bloom, bloomSpread, aberration] }
-    var cameraRows: [NSView] { [angleKey, angles, cropKey, fit, lens, dofKey, aperture, focus, focusPick, shiftV, shiftH, straighten, viewsRow] }
+    var styleRows: [NSView] { [tone, whiteBalance, contrast, saturation, vignette, sharpen, bloom, bloomSpread, aberration] }
+    var cameraRows: [NSView] { [angleKey, angles, cropKey, fit, lens, lensChips, dofKey, aperture, focus, focusPick, shiftV, shiftH, straighten, viewsRow] }
     var qualityRows: [NSView] { [qualityKey, quality, bounceRow, denoise] }
     var imageRows: [NSView] { image.rows + qualityRows }
     private(set) var bounceRow: NSView!
@@ -88,14 +94,18 @@ final class LookPanel {
         for (seg, tips) in [(angles, ["Straight on", "Three-quarter view", "From the side", "From above", "A low hero angle"]),
                             (fit, ["Loose crop: room around the model", "Standard product fit", "Tight crop: fills the frame",
                                    "Poster: the model spans 72% of the frame’s short side"]),
+                            (lensChips, ["24 mm: wide, dramatic depth", "35 mm: a little wide", "50 mm: normal", "85 mm: product and portrait", "135 mm: long, flattened"]),
                             (quality, ["Fast: 2 bounces, 256 samples", "Balanced: 4 bounces, 512 samples", "Hero-clean: 8 bounces, 1024 samples"]),
+                            (tone, ["Film-like: bright colors soften toward white", "A product’s colors as chosen (Khronos PBR Neutral)"]),
                             (bounces, ["1 bounce: fast draft, glass goes dark", "2 bounces: default", "4 bounces: balanced", "8 bounces: glass and gems"])] {
             seg.controlSize = .small; seg.font = .systemFont(ofSize: 11); seg.segmentDistribution = .fillEqually
             seg.target = target; seg.action = #selector(Target.segment(_:))
             for (i, t) in tips.enumerated() { seg.setToolTip(Prefs.tooltips ? t : nil, forSegment: i) }
         }
         for seg in [angles, fit] { seg.segmentDistribution = .fillProportionally }   // "3/4" gives its slack to "Front"
-        fit.selectedSegment = 1; quality.selectedSegment = 1; bounces.selectedSegment = 1
+        fit.selectedSegment = 1; quality.selectedSegment = 1; bounces.selectedSegment = 1; tone.selectedSegment = 0
+        tone.setAccessibilityLabel("Tone"); tip(tone, "How light becomes screen color")
+        lensChips.setAccessibilityLabel("Lens length"); tip(lensChips, "Common lenses, in mm")
         quality.setAccessibilityLabel("Quality"); bounces.setAccessibilityLabel("Bounces")
         tip(angles, "Frame the model from a preset angle"); tip(fit, "How much of the frame the model fills; keeps your angle")
         tip(quality, "Quality preset: Draft is fast, Final is hero-clean"); tip(bounces, "Light bounces: 2 default, 4 balanced, more for glass and gems")
@@ -128,9 +138,12 @@ final class LookPanel {
         saveView.bezelStyle = .push; saveView.controlSize = .small
         saveView.target = target; saveView.action = #selector(Target.saveView(_:))
         tip(saveView, "Keep this camera as a named view")
+        lockView.setButtonType(.pushOnPushOff); lockView.bezelStyle = .push; lockView.controlSize = .small
+        lockView.target = target; lockView.action = #selector(Target.lockView(_:))
+        tip(lockView, "Holds the camera still at this view: no orbit, pan or zoom")
         let vl = NSTextField(labelWithString: "Views"); vl.font = .systemFont(ofSize: 11); vl.textColor = .quietText
         let pickRow = NSStackView(views: [vl, views]); pickRow.spacing = 4
-        viewsRow = NSStackView(views: [pickRow, saveView]); viewsRow.orientation = .vertical; viewsRow.alignment = .leading; viewsRow.spacing = 6
+        viewsRow = NSStackView(views: [pickRow, saveView, lockView]); viewsRow.orientation = .vertical; viewsRow.alignment = .leading; viewsRow.spacing = 6
         pickRow.widthAnchor.constraint(equalTo: viewsRow.widthAnchor).isActive = true
         views.setContentHuggingPriority(.defaultLow, for: .horizontal)
         views.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -198,15 +211,19 @@ final class LookPanel {
     }
 
     /// The saved views by name, then Rename… and Delete for the current one.
-    func showViews(_ list: [(id: String, name: String)], current: String?) {
+    func showViews(_ list: [(id: String, name: String)], current: String?, name: String? = nil, locked: Bool = false) {
+        lockView.isHidden = !list.contains { $0.id == current }
+        lockView.state = locked ? .on : .off
+        for c in [angles, fit, lensChips, straighten] as [NSControl] { c.isEnabled = !locked }
+        for r in [lens, shiftV, shiftH] { r.slider.isEnabled = !locked; r.textField.isEnabled = !locked }
         views.removeAllItems()
         views.superview?.isHidden = list.isEmpty   // the menu shows once there is a view to pick
         for v in list { views.addItem(withTitle: v.name); views.lastItem?.representedObject = v.id }
         let cur = list.first { $0.id == current }
         if let cur {
             views.menu?.addItem(.separator())
-            views.addItem(withTitle: "Rename “\(cur.name)”…"); views.lastItem?.representedObject = "rename"
-            views.addItem(withTitle: "Delete “\(cur.name)”"); views.lastItem?.representedObject = "delete"
+            views.addItem(withTitle: "Rename “\(name ?? cur.name)”…"); views.lastItem?.representedObject = "rename"
+            views.addItem(withTitle: "Delete “\(name ?? cur.name)”"); views.lastItem?.representedObject = "delete"
             views.selectItem(at: list.firstIndex { $0.id == current }!)
         } else if !list.isEmpty {
             views.insertItem(withTitle: "Pick a view", at: 0); views.item(at: 0)?.isEnabled = false
@@ -215,10 +232,17 @@ final class LookPanel {
         views.autoenablesItems = false
     }
 
+    /// The lens row and its steps at the camera's own lens, whatever set it (a step, Undo, a saved view).
+    func showLens(fov: Double) { showLens(min(200, max(18, (24 / (2 * tan(fov * .pi / 360))).rounded()))) }
+    private func showLens(_ mm: Double) {
+        lens.show(mm)
+        lensChips.selectedSegment = Self.lensSteps.firstIndex { abs($0 - mm) < 0.5 } ?? -1
+    }
+
     /// The rows as the look reads.
     func show(lensMM: Double, shift: SIMD2<Double>, fit f: String?, quality q: String?, bounces b: Int, denoise d: Bool, aperture a: Double, focus fo: Double,
               exposureEV: Double, bloom bl: Double, spread: Double, aberration ca: Double, style: ImageStyle) {
-        lens.show(lensMM)
+        showLens(lensMM)
         shiftV.show(shift.y); shiftH.show(shift.x)
         fit.selectedSegment = f.flatMap { Self.fitIds.firstIndex(of: $0) } ?? -1
         quality.selectedSegment = q.flatMap { Self.qualityIds.firstIndex(of: $0) } ?? -1
@@ -228,6 +252,7 @@ final class LookPanel {
         aperture.show(a); focus.show(fo)
         exposure.show(exposureEV)
         bloom.show(bl); bloomSpread.show(spread); aberration.show(ca)
+        tone.selectedSegment = style.trueColor ? 1 : 0
         whiteBalance.show(style.wb); contrast.show(style.contrast); saturation.show(style.saturation)
         vignette.show(style.vignette); sharpen.show(style.sharpen)
     }
@@ -244,7 +269,9 @@ final class LookPanel {
             guard let p = panel, s.selectedSegment >= 0 else { return }
             if s === p.angles { p.onAngle?(LookPanel.angleIds[s.selectedSegment]) }
             else if s === p.fit { p.onFit?(LookPanel.fitIds[s.selectedSegment]) }
+            else if s === p.lensChips { p.onLens?(LookPanel.lensSteps[Document.mutated("lensChipsShifted") ? (s.selectedSegment + 1) % 5 : s.selectedSegment], true) }
             else if s === p.quality { p.onQuality?(LookPanel.qualityIds[s.selectedSegment]) }
+            else if s === p.tone { p.onTone?(s.selectedSegment == 1) }
             else if s === p.bounces { p.onBounces?(LookPanel.bounceSteps[s.selectedSegment]) }
         }
         @MainActor @objc func bounceTyped(_ f: NSTextField) {
@@ -266,5 +293,6 @@ final class LookPanel {
             }
         }
         @MainActor @objc func saveView(_ b: NSButton) { panel?.onSaveView?() }
+        @MainActor @objc func lockView(_ b: NSButton) { panel?.onLockView?(b.state == .on) }
     }
 }

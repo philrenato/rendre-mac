@@ -59,8 +59,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/kernels/native" "$APP/Contents/Resources/kernels/msl" \
          "$APP/Contents/Resources/shared" "$APP/Contents/Resources/env"
 cp "$BIN" "$APP/Contents/MacOS/Rendre"
-cp kernels/native/trace_lean.metal "$APP/Contents/Resources/kernels/native/"
-cp kernels/msl/trace.metal kernels/msl/present.metal kernels/msl/present_alpha.metal kernels/msl/present_ca.metal kernels/msl/present_alpha_ca.metal kernels/msl/aov_mix.metal "$APP/Contents/Resources/kernels/msl/"
+cp kernels/native/trace_lean.metal kernels/native/trace_photo_lean.metal "$APP/Contents/Resources/kernels/native/"
+cp kernels/msl/trace.metal kernels/msl/present.metal kernels/msl/present_alpha.metal kernels/msl/present_ca.metal kernels/msl/present_alpha_ca.metal kernels/msl/aov_mix.metal kernels/msl/trace_photo.metal kernels/msl/present_photo.metal "$APP/Contents/Resources/kernels/msl/"
 cp shared/*.json "$APP/Contents/Resources/shared/"
 mkdir -p "$APP/Contents/Resources/centina" && cp centina/centina_exact.js "$APP/Contents/Resources/centina/"
 [[ -f "$WEB/default_object.glb" ]] && cp "$WEB/default_object.glb" "$APP/Contents/Resources/" || echo "warning: $WEB/default_object.glb missing; a new window opens empty"
@@ -121,7 +121,7 @@ cp vendor/opennurbs/src/LICENSE "$APP/Contents/Resources/licenses/openNURBS-LICE
 cp vendor/opennurbs/src/android_uuid/COPYING "$APP/Contents/Resources/licenses/android_uuid-COPYING.txt"
 # About › Open-source licenses: the list is built from NOTICES.txt and the texts copied above (fails if they disagree)
 cp LICENSE "$APP/Contents/Resources/licenses/Rendre-LICENSE.txt"
-cp DISCLAIMER.md "$APP/Contents/Resources/licenses/Rendre-DISCLAIMER.txt"
+cp DISCLAIMER.txt "$APP/Contents/Resources/licenses/Rendre-DISCLAIMER.txt"
 cp licenses/PolyHaven-CREDITS.txt "$APP/Contents/Resources/licenses/"
 python3 scripts/make_licenses_bundle.py --bundle "$APP/Contents/Resources" --out "$APP/Contents/Resources/OpenSourceLicenses.json" || exit 1
 

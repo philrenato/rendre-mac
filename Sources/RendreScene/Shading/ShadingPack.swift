@@ -42,6 +42,8 @@ public struct ShadingPack: Sendable {
     /// The glowing parts registered as area lights (EmitterLights), after the file's lights in the rig the kernel samples.
     public let emitLights: [SceneLight]
     public let subjectBounds: LightRig.Bounds
+    /// The centers of the parts the rig's lights aim at, by uid.
+    public let aimPoints: [String: SIMD3<Double>]
     /// The camera position the scene opens with (CameraBasis.settled), in Double: the uniforms hold it as Float.
     public let cameraPosition: SIMD3<Double>
     /// rgba8unorm, straight alpha (getImageData): the label atlas, or 1×1 transparent when no label is drawn.
@@ -230,7 +232,8 @@ public struct ShadingPack: Sendable {
         lights = rig; subjectBounds = rigBounds
         let glow = EmitterLights.lights(document: doc, table: table, limit: LightRig.kernelMax - rig.count)
         emitLights = glow
-        LightRig.write(rig + glow, active: rig.count + glow.count, bounds: rigBounds, into: &U)
+        aimPoints = LightRig.aimPoints(rig, doc)
+        LightRig.write(rig + glow, active: rig.count + glow.count, bounds: rigBounds, aims: aimPoints, into: &U)
         environment.write(into: &U, cdfWidth: aux.cw, cdfHeight: aux.ch)
         let aperture = look["aperture"]?.double ?? 0
         let focusBias = look["focusBias"]?.double ?? 0

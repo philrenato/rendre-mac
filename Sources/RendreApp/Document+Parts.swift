@@ -192,6 +192,10 @@ extension Document {
         for (pi, k) in imports.enumerated() where pi < partNames.count && doc.parts[k].name != partNames[pi] {
             doc.parts[k].name = partNames[pi]
         }
+        // a uid given here (a light aimed at a part that had none) is written; a part's own is left as the file has it
+        for (pi, k) in imports.enumerated() where pi < partUids.count && doc.parts[k].raw["uid"] == nil {
+            if let u = partUids[pi] { doc.parts[k].uid = u }
+        }
     }
 }
 

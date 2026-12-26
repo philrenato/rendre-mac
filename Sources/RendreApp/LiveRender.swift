@@ -58,6 +58,63 @@ final class Kernels: @unchecked Sendable {
         return p
     }
 
+    /// Linear and mip-filtered, held at the edge: the photo as both passes sample it.
+    let photoSampler: MTLSamplerState
+    /// present_photo's own bindings: the picture, its block, and the traced accumulation coverage is read from.
+    func bindPhoto(_ enc: MTLRenderCommandEncoder, image: PhotoImage, place: MTLBuffer, raw: MTLBuffer) {
+        enc.setFragmentTexture(image.texture, index: 6)
+        enc.setFragmentSamplerState(photoSampler, index: 0)
+        enc.setFragmentBuffer(place, offset: 0, index: 8)
+        enc.setFragmentBuffer(raw, offset: 0, index: 9)
+    }
+
+    /// The photo form's pipelines, compiled when a photo first shows.
+    final class Photo {
+        let trace: MTLComputePipelineState
+        let slots: TraceSlots
+        let present: MTLRenderPipelineState
+        let stillPresent: MTLRenderPipelineState
+        private let ctx: GPUContext
+        private let source: String
+        private var instancedPipe: MTLComputePipelineState?
+
+        init(_ ctx: GPUContext, backend: TraceIntersect) throws {
+            self.ctx = ctx
+            source = try String(contentsOf: backend == .lean ? AppPaths.photoTraceLeanKernel : AppPaths.photoTraceBVHKernel, encoding: .utf8)
+            trace = try ctx.makePipeline(try ctx.makeLibrary(source: source, label: "trace_photo"), function: "trace")
+            slots = try TraceSlots(msl: source)
+            let lib = try ctx.makeLibrary(source: try String(contentsOf: AppPaths.photoPresentKernel, encoding: .utf8), label: "present_photo")
+            let pd = MTLRenderPipelineDescriptor()
+            pd.vertexFunction = lib.makeFunction(name: "vsMain"); pd.fragmentFunction = lib.makeFunction(name: "fsMain")
+            pd.colorAttachments[0].pixelFormat = Kernels.format
+            present = try ctx.device.makeRenderPipelineState(descriptor: pd)
+            pd.colorAttachments[0].pixelFormat = StillPipelines.format
+            stillPresent = try ctx.device.makeRenderPipelineState(descriptor: pd)
+        }
+
+        /// The tracer over an instance structure; under Kernels' lock.
+        fileprivate func instanced() throws -> MTLComputePipelineState {
+            if let p = instancedPipe { return p }
+            let p = try ctx.makePipeline(try ctx.makeLibrary(source: "#define LEAN_INSTANCED 1\n" + source, label: "trace_photo.instanced"), function: "trace")
+            instancedPipe = p
+            return p
+        }
+    }
+    private var photoPipes: Photo?
+
+    func photo() throws -> Photo {
+        Self.lock.lock(); defer { Self.lock.unlock() }
+        if let p = photoPipes { return p }
+        let p = try Photo(ctx, backend: backend)
+        photoPipes = p
+        return p
+    }
+
+    func photoTraceInstanced(_ p: Photo) throws -> MTLComputePipelineState {
+        Self.lock.lock(); defer { Self.lock.unlock() }
+        return try p.instanced()
+    }
+
     static let format: MTLPixelFormat = .bgra8Unorm
     private static let lock = NSLock()
     nonisolated(unsafe) private static var cached: Kernels?
@@ -183,6 +240,8 @@ final class Kernels: @unchecked Sendable {
         let sd = MTLSamplerDescriptor()
         sd.minFilter = .linear; sd.magFilter = .linear; sd.sAddressMode = .clampToEdge; sd.tAddressMode = .clampToEdge
         blitSampler = dev.makeSamplerState(descriptor: sd)!
+        sd.mipFilter = .linear
+        photoSampler = dev.makeSamplerState(descriptor: sd)!
         compileSeconds = Date().timeIntervalSince(t0)
     }
 
@@ -249,6 +308,9 @@ final class GPUScene: @unchecked Sendable {
         u[179] = 0
     }
     private(set) var tracePipe: MTLComputePipelineState!
+    /// envTex's pixels, which the light of a photo's room is read from, and a count of the times they changed.
+    private(set) var studio: PhotoStudio
+    private(set) var studioVersion = 0
     var residentBytes = 0
     let kernels: Kernels
     /// The rest geometry and each part's vertices and normals, kept from the first part move (GPUScene+Explodre).
@@ -265,6 +327,7 @@ final class GPUScene: @unchecked Sendable {
     init(_ k: Kernels, scene: inout PreparedScene) throws {
         kernels = k
         let dev = k.ctx.device
+        studio = PhotoStudio(texels: scene.shade.envTex, width: scene.shade.envWidth, height: scene.shade.envHeight)
         triangleCount = scene.lean.triangleCount
         sphereCount = scene.lean.sphereCount
         sphereBoxesCPU = scene.lean.sphereBoxes.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
@@ -462,6 +525,8 @@ final class GPUScene: @unchecked Sendable {
         residentBytes += t.allocatedSize + b.length - (tex["envTex"]?.allocatedSize ?? 0) - (buf["envAux"]?.length ?? 0)
         tex["envTex"] = t
         buf["envAux"] = b; logical["envAux"] = n
+        studio = PhotoStudio(texels: p.texels, width: p.width, height: p.height)
+        studioVersion += 1
     }
 
     /// One packed environment as envTex and envAux, with envAux's logical size.
@@ -704,11 +769,33 @@ final class LiveRenderer: @unchecked Sendable {
     let k: Kernels
     let scene: GPUScene
     private var base: [UInt32]
+    /// The words of light `i` as bound: position and radius, normal and pattern (a script reads them).
+    func lightWords(_ i: Int) -> [Float] { (0 ..< 8).map { Float(bitPattern: base[48 + i * 16 + $0]) } }
     private(set) var width = 0, height = 0
     private(set) var accum: MTLBuffer?
     private(set) var idBuf: MTLBuffer?
     private(set) var image: MTLTexture?
     var aperture: Double, focusBias: Double, focusAbs: Double?
+    /// The photo behind the model; with its picture loaded the photo form traces and presents (photoShown).
+    var photo: PhotoRecord? {
+        didSet {
+            guard photo != oldValue else { return }
+            let was = photoImage != nil
+            photoImage = photo.flatMap { p in p.on ? PhotoImage.load(p.url, device: k.ctx.device) : nil }
+            photoPipes = photoImage == nil ? nil : try? k.photo()
+            if was != photoShown { accum = nil }   // the next frame makes the second block, or gives it back
+        }
+    }
+    private var photoImage: PhotoImage?
+    private var photoPipes: Kernels.Photo?
+    private let photoBlocks = PhotoBlocks()
+    /// Where the photo's frame lies in the picture being made; a renderer showing a crop of the stage (the lens) sets it.
+    var photoPlace: PhotoPlacement?
+    var photoShown: Bool { photoImage != nil && photoPipes != nil }
+    /// Blocks of accum: the model's light and, with a photo, its share; else the Filigrana classes.
+    var accumBlocks: Int { photoShown ? 2 : scene.accumBlocks }
+    /// Blocks of idBuf, accumLights and a layer like them.
+    var layerBlocks: Int { photoShown ? 1 : scene.accumBlocks }
     /// The image style the present pass grades with (binding 5); a change re-presents.
     var style = ImageStyle()
     /// The lens presents a crop of the stage: its picture takes no vignette of its own.
@@ -726,6 +813,10 @@ final class LiveRenderer: @unchecked Sendable {
     /// What the kernel samples: the file's lights, then the emitters, at most the kernel's 16.
     var rigLights: [SceneLight] { emitters.isEmpty ? lights : Array((lights + emitters).prefix(LightRig.kernelMax)) }
     private(set) var lightBounds = LightRig.Bounds.fallback
+    /// The imports' uids in part order (nil where a part has none): how a light's aim finds its part.
+    var partUids: [String?] = []
+    /// The centers of the parts the lights aim at, as the scene shows them.
+    private(set) var aimPoints: [String: SIMD3<Double>] = [:]
     /// Film seconds the breakup drift and spin are evaluated at (rtUploadLights(t)).
     private(set) var lightTime = 0.0
     /// One w·h layer per sampled light (accumLights), and color × intensity per light (lightMix).
@@ -743,6 +834,7 @@ final class LiveRenderer: @unchecked Sendable {
         style = prepared.style
         lightMix = k.ctx.device.makeBuffer(length: 16 * LightRig.kernelMax, options: .storageModeShared)!
         emitters = prepared.shade.emitLights
+        aimPoints = prepared.shade.aimPoints
         setLights(prepared.shade.lights, bounds: prepared.shade.subjectBounds)
     }
 
@@ -754,6 +846,7 @@ final class LiveRenderer: @unchecked Sendable {
         styleVignettes = false
         lightMix = k.ctx.device.makeBuffer(length: 16 * LightRig.kernelMax, options: .storageModeShared)!
         adopt(m)
+        photo = m.photo
     }
 
     /// Takes `m`'s uniform words (environment, exposure, background, lights) and light mix.
@@ -761,7 +854,9 @@ final class LiveRenderer: @unchecked Sendable {
         base = m.base
         aperture = m.aperture; focusBias = m.focusBias; focusAbs = m.focusAbs
         style = m.style
+        photo = m.photo
         emitters = m.emitters
+        partUids = m.partUids; aimPoints = m.aimPoints
         setLights(m.lights, bounds: m.lightBounds, time: m.lightTime)
     }
 
@@ -780,6 +875,24 @@ final class LiveRenderer: @unchecked Sendable {
         lights = ls; lightBounds = b; lightTime = t
         refreshLightWords()
         setMix(ls)
+    }
+
+    /// Each aimed-at part's center where it shows now (moved, exploded, posed). Before the uids are known, what the
+    /// load computed stands.
+    private func shownAims() -> [String: SIMD3<Double>] {
+        guard !partUids.isEmpty, !(Document.mutated("aimStays") && !aimPoints.isEmpty) else { return aimPoints }
+        var out: [String: SIMD3<Double>] = [:]
+        for u in lights.compactMap(\.aim) {
+            guard let i = partUids.firstIndex(of: u), i != scene.groundPart, i < scene.partCount, let b = scene.shownBounds(part: i) else { continue }
+            out[u] = (SIMD3(Double(b.mn[0]), Double(b.mn[1]), Double(b.mn[2])) + SIMD3(Double(b.mx[0]), Double(b.mx[1]), Double(b.mx[2]))) / 2
+        }
+        return out
+    }
+
+    /// The geometry may have changed: the lights turn to where their parts are now. The caller restarts accumulation.
+    func refreshAim() {
+        guard lights.contains(where: { $0.aim != nil }), shownAims() != aimPoints else { return }
+        refreshLightWords()
     }
 
     /// The glowing parts' faces (EmitterLights) as the scene shows them now; the caller restarts accumulation.
@@ -803,9 +916,10 @@ final class LiveRenderer: @unchecked Sendable {
     private func refreshLightWords() {
         let rig = rigLights
         let n = min(rig.count, LightRig.kernelMax)
-        activeLights = width > 0 ? LightRig.fit(width: width, height: height, count: n, limit: lightBufferLimit / scene.accumBlocks) : n
-        LightRig.write(rig, active: activeLights, bounds: lightBounds, time: lightTime, into: &base)
-        let need = max(width * height, 1) * 16 * max(activeLights, 1) * scene.accumBlocks
+        activeLights = width > 0 ? LightRig.fit(width: width, height: height, count: n, limit: lightBufferLimit / layerBlocks) : n
+        aimPoints = shownAims()
+        LightRig.write(rig, active: activeLights, bounds: lightBounds, time: lightTime, aims: aimPoints, into: &base)
+        let need = max(width * height, 1) * 16 * max(activeLights, 1) * layerBlocks
         if activeLights == 0 { accumLights = nil }
         else if accumLights == nil || accumLights!.length != need {
             accumLights = k.ctx.device.makeBuffer(length: need, options: .storageModePrivate)
@@ -837,8 +951,8 @@ final class LiveRenderer: @unchecked Sendable {
     func ensureTargets(width w: Int, height h: Int) -> Bool {
         if w == width && h == height && accum != nil { return false }
         let dev = k.ctx.device
-        accum = dev.makeBuffer(length: w * h * 16 * scene.accumBlocks, options: .storageModePrivate)
-        idBuf = dev.makeBuffer(length: w * h * 4 * scene.accumBlocks, options: .storageModeShared)   // read back by picking (block 0: the paths that saw the cage)
+        accum = dev.makeBuffer(length: w * h * 16 * accumBlocks, options: .storageModePrivate)
+        idBuf = dev.makeBuffer(length: w * h * 4 * layerBlocks, options: .storageModeShared)   // read back by picking (block 0: the paths that saw the cage)
         let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Kernels.format, width: w, height: h, mipmapped: false)
         td.usage = [.renderTarget, .shaderRead]; td.storageMode = GPUStorage.textureMode(dev)
         image = dev.makeTexture(descriptor: td)
@@ -854,6 +968,13 @@ final class LiveRenderer: @unchecked Sendable {
 
     func uniform(camera c: OrbitCamera, frame: UInt32, spp: Float) -> [UInt32] {
         let t = tan(c.fovDegrees * Double.pi / 360)
+        if photoShown, let vf = viewFrame {
+            let s = Double(width) / Double(vf.view.width)
+            photoPlace = PhotoPlacement(camera: c, tanFov: t, cx: Double(vf.rect.midX) * s, cy: Double(vf.view.height - vf.rect.midY) * s,
+                                        fh: Double(vf.rect.height) * s, aspect: Double(vf.rect.width / vf.rect.height))
+        } else {
+            photoPlace = .whole(c, tanFov: t, width: width, height: height)
+        }
         guard let vf = viewFrame else {
             return uniform(camera: c, width: width, height: height, tanFov: t, forwardShift: 0, frame: frame, spp: spp, selected: selectedPart)
         }
@@ -870,7 +991,7 @@ final class LiveRenderer: @unchecked Sendable {
     var baseWords: [UInt32] { base }
 
     func uniform(camera c: OrbitCamera, width w: Int, height h: Int, tanFov: Double, forwardShift: Double, rightShift: Double = 0,
-                 frame: UInt32, spp: Float, selected: Int, over words: [UInt32]? = nil) -> [UInt32] {
+                 frame: UInt32, spp: Float, selected: Int, over words: [UInt32]? = nil, photo: Bool = true) -> [UInt32] {
         var u = words ?? base
         func f(_ i: Int, _ v: Double) { u[i] = Float(v).bitPattern }
         let b = c.basis
@@ -888,8 +1009,30 @@ final class LiveRenderer: @unchecked Sendable {
         let d = max(0.1, c.distance)
         f(34, aperture * max(1, d / 3.3))
         f(35, aperture > 0 ? (focusAbs ?? d * (1 + focusBias)) : 0)
-        scene.writeBackdrop(&u, bits: (filterBitsOverride ?? scene.filterBits) | (scene.paintActive ? 4 : 0))   // u.backdrop.y: filter bits, paint bit 2
+        writeBackdrop(&u, bits: (filterBitsOverride ?? scene.filterBits) | (scene.paintActive ? 4 : 0), photo: photo)   // u.backdrop.y: filter bits, paint bit 2
         return u
+    }
+
+    /// The scene's backdrop words and, over a photo, its floor: flat and white, showing only as the model's shadow. A
+    /// photo keeps one block for the model, so a Filigrana cage below opacity 1 is left out path by path in the tracer.
+    func writeBackdrop(_ u: inout [UInt32], bits: UInt32, photo: Bool) {
+        scene.writeBackdrop(&u, bits: bits)
+        guard photo && photoShown else { return }
+        u[20] = 1
+        u[176] = Float(1).bitPattern
+        u[178] = 0
+    }
+
+    /// What the photo's blocks are built from, for a frame traced with the words `u`.
+    func photoInputs(_ u: [UInt32]) -> PhotoBlocks.Inputs? {
+        guard photoShown, let p = photo, let image = photoImage else { return nil }
+        func f(_ i: Int) -> Double { Double(Float(bitPattern: u[i])) }
+        let mix = lightMix.contents().assumingMemoryBound(to: Float.self)
+        return PhotoBlocks.Inputs(record: p, image: image, trueColor: style.trueColor, studio: scene.studio,
+                                  studioKey: "\(ObjectIdentifier(scene).hashValue).\(scene.studioVersion)",
+                                  envRot: f(18), envIntensity: f(19), envHeight: f(33), lensRadius: f(34), focusDistance: f(35), groundY: f(23),
+                                  mix: Array(UnsafeBufferPointer(start: mix, count: min(64, lightMix.length / 4))),
+                                  cageOut: scene.filiSplit ? 1 - scene.filiOpacity : 0)
     }
 
     /// Region render (Mac only): trace pixels x0..<x1, y0..<y1 (row 0 at the top) and nothing else; nil is the frame.
@@ -907,8 +1050,15 @@ final class LiveRenderer: @unchecked Sendable {
             box = [UInt32(g.x0), UInt32(g.x1), UInt32(g.y1), 0]
             u[37] = Float(g.y0).bitPattern   // u.rowOff: the box's first row
         }
-        enc.setComputePipelineState(scene.tracePipe)
-        let s = k.slots
+        var pipe: MTLComputePipelineState = scene.tracePipe, s = k.slots
+        var photoBind: (light: MTLBuffer, place: MTLBuffer, image: PhotoImage)?
+        if let pp = photoPipes, let inputs = photoInputs(u), let at = photoPlace, let image = photoImage,
+           let l = photoBlocks.light(inputs, device: k.ctx.device), let p = photoBlocks.place(inputs, at, device: k.ctx.device) {
+            pipe = scene.subAccels.isEmpty ? pp.trace : (try? k.photoTraceInstanced(pp)) ?? pp.trace
+            s = pp.slots
+            photoBind = (l, p, image)
+        }
+        enc.setComputePipelineState(pipe)
         for (name, slot) in s.buffer {
             switch name {
             case "u": u.withUnsafeBytes { enc.setBytes($0.baseAddress!, length: 1312, index: slot) }
@@ -918,14 +1068,16 @@ final class LiveRenderer: @unchecked Sendable {
             case "idBuf": enc.setBuffer(idBuf, offset: 0, index: slot)
             case "accumLights": enc.setBuffer(accumLights ?? scene.buf[name]!, offset: 0, index: slot)
             case "regionBox": box.withUnsafeBytes { enc.setBytes($0.baseAddress!, length: 16, index: slot) }
+            case "ph": enc.setBuffer(photoBind?.light, offset: 0, index: slot)
+            case "pl": enc.setBuffer(photoBind?.place, offset: 0, index: slot)
             default: if let b = bufferOverrides[name]?.buffer ?? scene.buf[name] { enc.setBuffer(b, offset: 0, index: slot) }
             }
         }
         if let a = scene.accel { enc.useResource(a, usage: .read) }
         for a in scene.subAccels { enc.useResource(a, usage: .read) }
         if let a = scene.sphAccel { enc.useResource(a, usage: .read) }
-        for (name, slot) in s.texture { if let t = textureOverrides[name] ?? scene.tex[name] { enc.setTexture(t, index: slot) } }
-        for (name, slot) in s.sampler { if let x = scene.samp[name] { enc.setSamplerState(x, index: slot) } }
+        for (name, slot) in s.texture { if let t = name == "roomTex" ? photoBind?.image.texture : textureOverrides[name] ?? scene.tex[name] { enc.setTexture(t, index: slot) } }
+        for (name, slot) in s.sampler { if let x = name == "roomSamp" ? k.photoSampler : scene.samp[name] { enc.setSamplerState(x, index: slot) } }
         var sizes: [UInt32] = s.sizeFields.map { fld in
             switch fld.name {
             case "accum": return UInt32(clamping: accum.length)
@@ -1003,14 +1155,29 @@ final class LiveRenderer: @unchecked Sendable {
         encodePresent(cb, u, scissor: MTLScissorRect(x: g.x0, y: g.y0, width: g.x1 - g.x0, height: g.y1 - g.y0))
     }
 
+    /// The preview's denoise left out of what is presented; the look's own setting stays.
+    var presentsRaw = false
+    /// Whether the present pass still smooths the picture at `spp` samples: its denoise fades out by 256 (present.metal).
+    func smooths(at spp: Int) -> Bool { lookWord(36) > 0 && spp > 0 && spp < 256 }
+
     private func encodePresent(_ cb: MTLCommandBuffer, _ u: [UInt32], scissor: MTLScissorRect?) {
         guard let image, let accum, let idBuf else { return }
+        var u = u
+        if presentsRaw { u[36] = Float(0).bitPattern }
         let rp = MTLRenderPassDescriptor()
         rp.colorAttachments[0].texture = image; rp.colorAttachments[0].loadAction = scissor == nil ? .dontCare : .load
         rp.colorAttachments[0].storeAction = .store
         guard let enc = cb.makeRenderCommandEncoder(descriptor: rp) else { return }
         if let scissor { enc.setScissorRect(scissor) }
-        enc.setRenderPipelineState(Float(bitPattern: u[41]) > 0 ? k.presentCA : k.present)
+        var photoSizes: [UInt32] = []
+        if let pp = photoPipes, let inputs = photoInputs(u), let at = photoPlace, let image = photoImage,
+           let place = photoBlocks.place(inputs, at, device: k.ctx.device) {
+            enc.setRenderPipelineState(pp.present)
+            k.bindPhoto(enc, image: image, place: place, raw: accum)
+            photoSizes = [UInt32(clamping: accum.length)]
+        } else {
+            enc.setRenderPipelineState(Float(bitPattern: u[41]) > 0 ? k.presentCA : k.present)
+        }
         u.withUnsafeBytes { enc.setFragmentBytes($0.baseAddress!, length: 1312, index: 0) }
         enc.setFragmentBuffer(accum, offset: 0, index: 1)
         enc.setFragmentBuffer(idBuf, offset: 0, index: 2)
@@ -1019,8 +1186,8 @@ final class LiveRenderer: @unchecked Sendable {
         enc.setFragmentBuffer(lightMix, offset: 0, index: 4)
         var st = style.block(vignette: styleVignettes ? nil : 0)
         enc.setFragmentBytes(&st, length: 32, index: 5)
-        var sizes: [UInt32] = [UInt32(clamping: accum.length), UInt32(clamping: idBuf.length), UInt32(clamping: al.length), UInt32(clamping: lightMix.length)]
-        enc.setFragmentBytes(&sizes, length: 16, index: 30)
+        var sizes: [UInt32] = [UInt32(clamping: accum.length), UInt32(clamping: idBuf.length), UInt32(clamping: al.length), UInt32(clamping: lightMix.length)] + photoSizes
+        enc.setFragmentBytes(&sizes, length: sizes.count * 4, index: 30)
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         if drawsCage, let fl = scene.filiLines, let pl = try? k.filiPipe(format: image.pixelFormat, instanced: !scene.subAccels.isEmpty) {
             fl.encode(enc, pipeline: pl, scene: scene, camera: FiliLines.Camera(uniform: u), width: image.width, height: image.height,

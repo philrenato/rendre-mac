@@ -10,6 +10,8 @@ struct RigState: Equatable {
     var lights: [SceneLight]
     var envBeforeRig: Double?
     var envIntensity: Double
+    /// The scene key that keeps `envBeforeRig` with the rig it belongs to.
+    static let beforeKey = "envBeforeRig"
 }
 
 extension Document {
@@ -37,6 +39,10 @@ extension Document {
         p.onPreview = { [weak self] in self?.toggleBreakupPreview() }
         p.onLoadAudio = { [weak self] in self?.chooseAudioTrack() }
         p.onClearAudio = { [weak self] in self?.setAudioBake(nil, action: "Clear Audio Track") }
+        let folded = p.onFold
+        p.onFold = { [weak self] in folded?(); self?.viewport?.rigOverlay.needsDisplay = true }
+        p.onName = { [weak self] i in guard let self else { return }; if self.aimArmed == i { self.armAim(nil) } else { self.pickLight(i) } }
+        p.menuFor = { [weak self] i in self?.lightMenu(i) }
         p.onHighlight = { [weak self] in self?.armHighlight(!(self?.highlightArmed ?? true)) }
         p.onHighlightTarget = { [weak self] strobe in self?.setHighlightTarget(strobe) }
     }
@@ -44,6 +50,7 @@ extension Document {
     /// Puts a rig on the stage without an undo step: the environment intensity it names, the renderer's words and
     /// layers (`trace`: placement changed, accumulation restarts) or only its mix (no restart), the drawer.
     func setRig(_ s: RigState, trace: Bool) {
+        if s.lights.count != lights.count { armAim(nil) }
         lights = s.lights; envBeforeRig = s.envBeforeRig
         if env.intensity != s.envIntensity { var e = env; e.intensity = s.envIntensity; setEnv(e) }
         if case .one(let i)? = lightPick, i >= lights.count { lightPick = nil }
@@ -76,6 +83,8 @@ extension Document {
             else { r.setMix(lights); vp.remixChanged() }
         }
         envDrawer?.rig.show(lights, active: viewport?.renderer?.activeLights ?? lights.count)
+        syncLightLines()
+        viewport?.rigOverlay.needsDisplay = true
         syncAnimBreakupUI()
     }
 

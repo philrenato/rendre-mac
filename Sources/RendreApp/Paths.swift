@@ -33,6 +33,10 @@ enum AppPaths {
     /// fixed kernel measured ~8% slower on a denoised preview (12-07), so a picture with CA off runs r487's kernel (same pixels).
     static var presentCAKernel: URL { root.appendingPathComponent("kernels/msl/present_ca.metal") }
     static var presentAlphaCAKernel: URL { root.appendingPathComponent("kernels/msl/present_alpha_ca.metal") }
+    /// The photo form of the tracer and of the present pass (scripts/make_photo.py), used while a photo shows.
+    static var photoTraceLeanKernel: URL { root.appendingPathComponent("kernels/native/trace_photo_lean.metal") }
+    static var photoTraceBVHKernel: URL { root.appendingPathComponent("kernels/msl/trace_photo.metal") }
+    static var photoPresentKernel: URL { root.appendingPathComponent("kernels/msl/present_photo.metal") }
     static var aovMixKernel: URL { root.appendingPathComponent("kernels/msl/aov_mix.metal") }
     static var shared: URL { root.appendingPathComponent("shared", isDirectory: true) }
     /// The exact .3dm cutter (centina/build.sh), the bundle the web edition runs too.

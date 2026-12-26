@@ -10,6 +10,9 @@ import RendreShared
 final class LightRigPanel: NSView {
     /// A light changed: `trace` when the edit moves light (placement, breakup), `final` once the value is committed.
     var onEdit: ((Int, SceneLight, _ trace: Bool, _ final: Bool) -> Void)?
+    /// A press on a light's line, and its ⋯ menu.
+    var onName: ((Int) -> Void)?, menuFor: ((Int) -> NSMenu?)?
+    private var lines: [String] = []
     var onPreset: ((String) -> Void)?
     var onAdd: (() -> Void)?
     var onClear: (() -> Void)?
@@ -181,6 +184,9 @@ final class LightRigPanel: NSView {
             r.onRemove = { [weak self] in self?.onRemove?(i) }
             r.onOn = { [weak self] on in self?.onOn?(i, on) }
             r.onPreview = { [weak self] in self?.onPreview?() }
+            r.onName = { [weak self] in self?.onName?(i) }
+            r.menuFor = { [weak self] in self?.menuFor?(i) }
+            if i < lines.count { r.showLine(lines[i]) }
             r.onDisclose = { [weak self] in
                 guard let self else { return }
                 if self.expanded.contains(i) { self.expanded.remove(i) } else { self.expanded.insert(i) }
@@ -190,6 +196,11 @@ final class LightRigPanel: NSView {
             r.widthAnchor.constraint(equalTo: lightsBox.widthAnchor).isActive = true
             rows.append(r)
         }
+    }
+
+    func showLines(_ l: [String]) {
+        lines = l
+        for (i, r) in rows.enumerated() where i < l.count { r.showLine(l[i]) }
     }
 
     /// Marks the picked light's row (nil: no single light picked).
@@ -261,6 +272,9 @@ final class LightRow: NSView {
     private(set) var previewButton: NSButton?
     private(set) var rerollButton: NSButton?
     private let seedLabel = NSTextField(labelWithString: "")
+    private(set) var nameButton: NSButton!
+    private(set) var moreButton: NSButton!
+    var onName: (() -> Void)?, menuFor: (() -> NSMenu?)?
     /// The accent bar beside a light PARTS has picked, just outside the row so its controls keep their column.
     private let bar = NSView()
     var marked = false { didSet { bar.isHidden = !marked } }
@@ -284,8 +298,16 @@ final class LightRow: NSView {
         onButton = NSButton(title: "On", target: self, action: #selector(onClicked))
         onButton.setButtonType(.pushOnPushOff); onButton.bezelStyle = .rounded; onButton.controlSize = .small
         tip(onButton, "Turn this light on or off, live")
-        let name = NSTextField(labelWithString: "Light \(i + 1)")
-        name.font = .systemFont(ofSize: 12); name.textColor = .quietText
+        nameButton = NSButton(title: "", target: self, action: #selector(nameClicked))
+        nameButton.isBordered = false
+        nameButton.lineBreakMode = .byTruncatingTail
+        nameButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        tip(nameButton, "Pick this light: a ring on the stage sets its size")
+        showLine("Light \(i + 1)")
+        moreButton = NSButton(title: "⋯", target: self, action: #selector(moreClicked))
+        moreButton.bezelStyle = .rounded; moreButton.controlSize = .small
+        tip(moreButton, "Aim, turn off, delete")
+        moreButton.setAccessibilityLabel("Light \(i + 1) options")
         let well = SwatchWell(style: .minimal)
         colorWell = well
         colorWell.target = self; colorWell.action = #selector(colorChanged)
@@ -297,7 +319,7 @@ final class LightRow: NSView {
         removeButton = NSButton(title: "×", target: self, action: #selector(removeClicked))
         removeButton.bezelStyle = .rounded; removeButton.controlSize = .small
         tip(removeButton, "Remove this light")
-        let hd = NSStackView(views: [onButton, name, NSView(), swatch, removeButton]); hd.spacing = 6
+        let hd = NSStackView(views: [onButton, nameButton, NSView(), swatch, moreButton, removeButton]); hd.spacing = 6
         full(hd)
         intensity.onChange = { [weak self] v, f in self?.edit(trace: false, final: f) { $0.intensity = v } }
         azimuth.onChange = { [weak self] v, f in self?.edit(trace: true, final: f) { $0.az = v } }
@@ -366,6 +388,14 @@ final class LightRow: NSView {
         show(l)
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    func showLine(_ s: String) {
+        nameButton.attributedTitle = NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.quietText])
+    }
+    @objc private func nameClicked() { onName?() }
+    @objc private func moreClicked() {
+        menuFor?()?.popUp(positioning: nil, at: NSPoint(x: 0, y: moreButton.isFlipped ? moreButton.bounds.maxY + 2 : -2), in: moreButton)
+    }
 
     func show(_ l: SceneLight) {
         light = l

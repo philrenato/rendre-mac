@@ -67,7 +67,7 @@ final class TestScript {
         return p.isEmpty ? nil : p
     }
 
-    private var current: Document? { didSet { RevertMenuSource.shared.scriptDocument = current } }
+    var current: Document? { didSet { RevertMenuSource.shared.scriptDocument = current } }
     /// The stored Show tooltips value before the script ran; restored on exit.
     private let tooltipsAtStart = UserDefaults.standard.object(forKey: Prefs.tooltipsKey)
     private var steps: [[String: Any]] = []
@@ -157,7 +157,7 @@ final class TestScript {
 
     /// Drives the viewport by hand as well as by its display link, so frames advance with the
     /// display asleep or the window occluded.
-    private func waitUntil(_ seconds: Double, _ what: String, _ cond: () -> Bool) async throws {
+    func waitUntil(_ seconds: Double, _ what: String, _ cond: () -> Bool) async throws {
         let end = Date().addingTimeInterval(seconds)
         while !cond() {
             if Date() > end { throw TestError("timed out waiting for \(what)") }
@@ -166,7 +166,7 @@ final class TestScript {
         }
     }
 
-    private func ready(_ d: Document) async throws {
+    func ready(_ d: Document) async throws {
         for w in d.windowControllers.compactMap(\.window) { w.ignoresMouseEvents = true; w.styleMask.remove(.resizable) }
         try await Task.sleep(nanoseconds: 50_000_000)
         try await waitUntil(180, "the scene to load") { d.isReady || d.loadFailure != nil }
@@ -226,6 +226,7 @@ final class TestScript {
             if Autosave.enabled { try await waitUntil(30, "the record source") { d.autosave?.source != nil } }
             rec["parts"] = d.partNames
             rec["triangles"] = d.viewport?.renderer?.scene.triangleCount ?? -1
+            rec["flash"] = d.viewport?.flashText ?? ""
         case "linkSend":
             // a .rendrelink opened as Finder opens one (NSDocumentController), waited until it is applied or refused; the
             // window it landed in becomes the script's document
@@ -402,6 +403,7 @@ final class TestScript {
                                         "tris": r.scene.paintCorners(part: pi).tris.count, "viewCut": d.recut.drawn[pi] != nil, "hash": body.key]
                 let drawn = d.recut.drawn[pi] ?? (Array(repeating: body.chord, count: body.faces), Array(repeating: 15, count: body.faces))
                 o["minChord"] = drawn.chord.min() ?? 0
+                o["coarsest"] = (drawn.chord.max() ?? 0) / body.chord   // over 1: coarser than the import's cut
                 if measure {
                     let view = d.recutView(pi, body, camera: ask.camera, height: ask.height, aspect: ask.aspect)
                     let m = try cutter.queue.sync { try cutter.measure(key: body.key, body: body.json, view: view, drawn: drawn) }
@@ -643,6 +645,13 @@ final class TestScript {
                     if let err { c.resume(throwing: err) } else { c.resume() }
                 }
             }
+        case "waitVersion":
+            // Save as New Version finished: the window's file and whether anything is unsaved
+            let d = try doc()
+            try await waitUntil(60, "the new version") { !d.savingVersion }
+            rec["file"] = d.fileURL?.lastPathComponent ?? ""; rec["edited"] = d.isDocumentEdited
+        case "versionPair", "versionFrom", "trashFile", "hdrWrite":
+            try await filesStep(a, &rec)
         case "swapAndSave":
             // a scene swap starts loading `path`; a Save at once, then one once it shows
             let d = try doc(), u = try url(a)
@@ -1425,6 +1434,9 @@ final class TestScript {
             d.setTransparent(st.transparent)
             var dbg = StillDebug()
             dbg.idsPath = a["ids"] as? String; dbg.tracedPath = a["traced"] as? String; dbg.aovPath = a["aov"] as? String
+            dbg.basePath = a["base"] as? String
+            dbg.hdrFault = (a["hdrFault"] as? String).flatMap(StillDebug.HDRFault.init(rawValue:))
+            if let p = a["spare"] as? String { KeepFile.spare = URL(fileURLWithPath: p) }
             dbg.guideFault = (a["guideFault"] as? String).flatMap(StillDebug.GuideFault.init(rawValue:))
             dbg.bandPixels = a["bandPixels"] as? Int
             dbg.afterImageRawLayers = a["rawLayers"] as? Bool ?? false
@@ -1720,8 +1732,9 @@ final class TestScript {
             w.makeKey()
             // A synthesized click can miss a push button's tracking (it tracks after mouseDown returns): the button
             // then never sends its action, which a click from the window server never does. A button whose action did
-            // not come within half a second is clicked once more.
-            if let b = v as? NSButton, !(v is NSPopUpButton), let act = b.action {
+            // not come within half a second is clicked once more. A segmented control can lose one too: AppKit's
+            // NSStuckGestureTracker cancels a press while no mouse button is really down (12-25, 9 of 120 clicks).
+            if let b = v as? NSControl, (v is NSButton && !(v is NSPopUpButton)) || v is NSSegmentedControl, let act = b.action {
                 let wit = ClickWitness(target: b.target, action: act)
                 b.target = wit; b.action = #selector(ClickWitness.fire(_:))
                 defer { if b.action == #selector(ClickWitness.fire(_:)) { b.target = wit.target; b.action = wit.action } }
@@ -1750,17 +1763,7 @@ final class TestScript {
             let target = a["position"] as? Double ?? (sl.minValue + (to - (a["lo"] as? Double ?? 0)) * k)
             let from = sl.doubleValue
             w.makeKey()
-            let at = (0 ... n).map { from + (target - from) * Double($0) / Double(n) }
-            try await press(w, at.map { knobPoint(sl, $0) })
-            // a bare NSSlider can also ignore simulated drags: then the knob is moved inside the same press and release
-            if sl is TrackingSlider, abs(sl.doubleValue - from) < 1e-6, abs(target - from) >= 1 {
-                // AppKit writes the ignored press's own value once more a moment after it: let that land first
-                try await Task.sleep(nanoseconds: 400_000_000)
-                TrackingSlider.trackHook = { s in for v in at.dropFirst() { s.doubleValue = v; s.sendAction(s.action, to: s.target) } }
-                defer { TrackingSlider.trackHook = nil }
-                try await press(w, [knobPoint(sl, from)])
-                rec["hooked"] = true
-            }
+            if try await dragKnob(sl, w, (0 ... n).map { from + (target - from) * Double($0) / Double(n) }) { rec["hooked"] = true }
             closeUndoGroup()
             try await Task.sleep(nanoseconds: 150_000_000)
             rec["slider"] = sl.doubleValue
@@ -1873,6 +1876,8 @@ final class TestScript {
         case "about":
             // About Rendre and its licenses window (TestScript+About.swift)
             try await aboutStep(a, &rec)
+        case "hand":
+            try await handOp(a, &rec)
         case "wriggler":
             // the Wriggler link (TestScript+Wriggler.swift)
             try await wrigglerStep(a, &rec, try doc())
@@ -2144,7 +2149,7 @@ final class TestScript {
             if let um = d.undoManager { rec["undo"] = um.undoActionName; rec["canUndo"] = um.canUndo; rec["canRedo"] = um.canRedo }
             rec["batchLights"] = d.batchItems.map { $0.lights?.count ?? -1 }
         case "imageStyle":
-            // the image style set as one look edit (style: any of wb, contrast, saturation, vignette, sharpen), the
+            // the image style set as one look edit (style: any of wb, contrast, saturation, vignette, sharpen, tone), the
             // background (and the Floor hidden, `floor` false) first when given; the samples on either side of the edit,
             // read before another frame
             let d = try doc()
@@ -2729,6 +2734,41 @@ final class TestScript {
             let lim = OrbitCamera.limits(subjectRadius: vp.subjectRadius, held: vp.orbitHeld)
             rec["cam"] = [c.position.x, c.position.y, c.position.z, c.target.x, c.target.y, c.target.z, c.fovDegrees]
             rec["held"] = vp.orbitHeld; rec["lo"] = lim.lo; rec["hi"] = lim.hi; rec["r"] = vp.subjectRadius
+        case "photo":
+            // the photo behind the model: {"set": path} through the drawer's button, {"clear": true}, a patch of its
+            // record, {"match": lines} laid in Match and kept; the record and the stage's placement come back
+            let d = try doc()
+            guard let vp = d.viewport else { throw TestError("no viewport") }
+            if let p = a["set"] as? String { Document.scriptPhoto = URL(fileURLWithPath: p); d.envDrawer?.photoButton.performClick(nil); if d.photo == nil { d.choosePhoto() } }
+            if a["clear"] as? Bool == true { d.clearPhoto() }
+            if let patch = a["patch"] as? [String: Any] {
+                d.editPhoto(final: true, "Photo") { p in
+                    for (k, v) in patch {
+                        switch k {
+                        case "x": p.x = v as? Double ?? p.x
+                        case "y": p.y = v as? Double ?? p.y
+                        case "s": p.s = v as? Double ?? p.s
+                        case "r": p.r = v as? Double ?? p.r
+                        case "refl": p.refl = v as? Double ?? p.refl
+                        case "far": p.far = v as? Double ?? p.far
+                        case "lock": p.lock = v as? Bool ?? p.lock
+                        default: break
+                        }
+                    }
+                }
+            }
+            if let lines = a["match"] as? [[Double]] {
+                d.openPhotoMatch(); d.match?.lines = lines; d.matchApply()
+                rec["matchOK"] = d.match?.ok ?? false
+                d.closePhotoMatch(keep: true)
+            }
+            try await Task.sleep(nanoseconds: 300_000_000)
+            closeUndoGroup()
+            if let p = d.photo { rec["photo"] = ["w": p.w, "h": p.h, "x": p.x, "y": p.y, "s": p.s, "r": p.r, "far": p.far, "refl": p.refl, "lock": p.lock] }
+            if let c = vp.camera { rec["camera"] = CameraView(c).json; rec["roll"] = c.roll }
+            let f = vp.viewFrame
+            rec["frame"] = [Double(f.rect.minX), Double(f.view.height - f.rect.maxY), Double(f.rect.width), Double(f.rect.height)]
+            rec["view"] = [Double(f.view.width), Double(f.view.height)]
         case "setCamera":
             // a gate's reference camera, set directly (not a control)
             let d = try doc()
@@ -3632,6 +3672,36 @@ final class TestScript {
             let st = vp.statsState
             rec["visible"] = st.visible; rec["text"] = st.text; rec["spp"] = st.spp; rec["cap"] = st.cap
             rec["pref"] = Prefs.statsHUD
+            rec["bounces"] = vp.renderer?.bounces ?? 0
+            rec["holds"] = vp.statsHolds
+            do { let b = vp.statsFrame; rec["pressHits"] = vp.hitTest(vp.superview?.convert(NSPoint(x: b.midX, y: b.midY), from: vp) ?? .zero) is StatsHUDView }
+            if let out = a["shot"] as? String { rec["shot"] = try screenshot(try window(d), out) }
+            if a["hold"] as? Bool == true, let r = vp.renderer {
+                // a real press held on the readout: the picture before, during and after, and the samples, which must not move
+                let w = try window(d), box = vp.statsFrame
+                let p = vp.convert(NSPoint(x: box.midX, y: box.midY), to: nil)
+                func picture(after n: Int) async throws -> [UInt8] {
+                    try await waitUntil(20, "the picture presented") { vp.presentCount > n && !vp.hasInFlight }
+                    try await Task.sleep(nanoseconds: 300_000_000)
+                    return r.imageBytes() ?? []
+                }
+                func moved(_ x: [UInt8], _ y: [UInt8]) -> Int {
+                    guard x.count == y.count else { return -1 }
+                    var n = 0
+                    for i in stride(from: 0, to: x.count, by: 4) where x[i] != y[i] || x[i + 1] != y[i + 1] || x[i + 2] != y[i + 2] { n += 1 }
+                    return n
+                }
+                let before = r.imageBytes() ?? [], n0 = vp.presentCount, spp0 = vp.spp
+                w.sendEvent(mouseEvent(.leftMouseDown, w, p, clicks: 1))
+                rec["heldHit"] = vp.showsRaw
+                let during = Document.mutated("statsHoldIgnored") ? before : try await picture(after: n0)
+                if let out = a["heldShot"] as? String { rec["heldShot"] = try screenshot(w, out) }
+                let n1 = vp.presentCount
+                w.sendEvent(mouseEvent(.leftMouseUp, w, p, clicks: 1))
+                let after = Document.mutated("statsHoldIgnored") ? before : try await picture(after: n1)
+                rec["heldMoved"] = moved(before, during); rec["releasedMoved"] = moved(before, after)
+                rec["heldSpp"] = [spp0, vp.spp]; rec["heldPixels"] = before.count / 4
+            }
         case "lookKeeps":
             // exposure and denoise only re-present: the samples traced stay, and the picture changes (and comes back)
             let d = try doc()
@@ -4060,7 +4130,8 @@ final class TestScript {
             if let n = a["viewName"] as? String { Document.scriptViewName = n }
             if let p = a["backplate"] as? String { Document.scriptBackplate = URL(fileURLWithPath: p) }
             if let ap = a["openSheet"] as? Bool, ap, d.stillSheetOpen == nil { d.renderStill(nil); try await Task.sleep(nanoseconds: 400_000_000) }
-            if let f = a["format"] as? String, let fmt = StillFormat(rawValue: f) { d.stillSettings.format = fmt }
+            if let f = a["format"] as? String, let fmt = StillFormat(rawValue: f) { d.stillSettings.format = fmt; if let sh = d.stillSheetOpen { sh.show(d.stillSettings) } }
+            if let p = a["sheetShot"] as? String, let sh = d.stillSheetOpen { rec["sheetShot"] = try screenshot(sh.window, p) }
             if let sp = a["samples"] as? Int { d.stillSettings.samples = sp }
             if let r = a["recipe"] as? Bool { Prefs.scriptEmbedRecipe = r }
             if let sc = d.shotsCard { rec["shotTiles"] = Array(sc.tiles.keys) }
@@ -4081,7 +4152,7 @@ final class TestScript {
             rec["safeAspect"] = vp.safeAspect
             if let sh = d.stillSheetOpen {
                 rec["sheet"] = ["size": sh.sizeSeg.selectedSegment, "aspect": sh.aspectSeg.selectedSegment, "readout": sh.sizeReadout.stringValue,
-                                "formats": sh.formatPop.itemTitles, "longEdge": max(sh.settings.size.w, sh.settings.size.h),
+                                "formats": sh.formatPop.itemTitles, "formatsOff": Dictionary(uniqueKeysWithValues: sh.formatPop.itemArray.filter { !$0.isEnabled }.map { ($0.title, $0.toolTip ?? "") }), "longEdge": max(sh.settings.size.w, sh.settings.size.h),
                                 "hasBackplateRow": ControlIndex.walk(sh.window.contentView!).contains { $0.name.lowercased().contains("background image") }]
             }
             rec["views"] = d.cameraViews.map { ["id": $0.id, "name": $0.name, "cam": $0.cam?.json ?? [:]] as [String: Any] }
@@ -4346,7 +4417,7 @@ final class TestScript {
             let d = try doc(), w = try window(d)
             guard let vp = d.viewport, let row = try await awaitControl(d, "lens.magnify") as? SliderRow else { throw TestError("no Magnify slider") }
             let sl = row.slider, to = a["to"] as? Double ?? 1.8, from = sl.doubleValue, target = to * 10
-            try await press(w, (0 ... 8).map { knobPoint(sl, from + (target - from) * Double($0) / 8) })
+            if try await dragKnob(sl, w, (0 ... 8).map { from + (target - from) * Double($0) / 8 }) { rec["hooked"] = true }
             try await waitUntil(10, "the lens to magnify \(to)") { abs((vp.lens?.magnify ?? 0) - to) < 1e-6 }
             rec["slider"] = sl.doubleValue; rec["field"] = row.textField.stringValue
         case "realEnvDrag":
@@ -4403,7 +4474,7 @@ final class TestScript {
 
     static func record(_ r: StillResult) -> [String: Any] {
         ["width": r.width, "height": r.height, "bands": r.bands, "bandRows": r.bandRows, "apron": r.apron, "samples": r.samples,
-         "requested": r.requested, "stopped": r.stopped, "saved": r.saved, "traceSeconds": r.traceSeconds, "denoiseSeconds": r.denoiseSeconds,
+         "requested": r.requested, "stopped": r.stopped, "saved": r.saved, "note": r.note ?? "", "traceSeconds": r.traceSeconds, "denoiseSeconds": r.denoiseSeconds,
          "writeSeconds": r.writeSeconds, "totalSeconds": r.totalSeconds, "startFootprint": r.startFootprint, "peakFootprint": r.peakFootprint,
          "lifetimeMaxFootprint": r.lifetimeMaxFootprint, "oidnAlignment": r.oidnAlignment, "oidnOverlap": r.oidnOverlap, "path": r.url.path,
          "lights": r.lights, "afterImageBytes": r.afterImageBytes, "afterImageSeconds": r.afterImageSeconds,
@@ -4412,7 +4483,7 @@ final class TestScript {
     }
 
     /// One window by its number, whatever overlaps it on screen (screencapture -l; needs Screen Recording access).
-    private func screenshot(_ w: NSWindow, _ path: String) throws -> Int {
+    func screenshot(_ w: NSWindow, _ path: String) throws -> Int {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
         p.arguments = ["-x", "-o", "-l\(w.windowNumber)", path]
@@ -4432,7 +4503,7 @@ final class TestScript {
         method_exchangeImplementations(a, b)
     }
 
-    private func window(_ d: Document) throws -> NSWindow {
+    func window(_ d: Document) throws -> NSWindow {
         guard let w = d.windowControllers.first?.window else { throw TestError("no window") }
         return w
     }
@@ -4441,6 +4512,20 @@ final class TestScript {
     func center(_ v: NSView, y: Double = 0.5) -> NSPoint {
         let b = v.bounds
         return v.convert(NSPoint(x: b.midX, y: v.isFlipped ? b.minY + b.height * y : b.maxY - b.height * y), to: nil)
+    }
+
+    /// Drags a slider's knob through the values `at` in one press; true when the hook had to move it.
+    private func dragKnob(_ sl: NSSlider, _ w: NSWindow, _ at: [Double]) async throws -> Bool {
+        let from = at[0], target = at[at.count - 1]
+        try await press(w, at.map { knobPoint(sl, $0) })
+        // a bare NSSlider can also ignore simulated drags: then the knob is moved inside the same press and release
+        guard sl is TrackingSlider, abs(sl.doubleValue - from) < 1e-6, abs(target - from) >= 1 else { return false }
+        // AppKit writes the ignored press's own value once more a moment after it: let that land first
+        try await Task.sleep(nanoseconds: 400_000_000)
+        TrackingSlider.trackHook = { s in for v in at.dropFirst() { s.doubleValue = v; s.sendAction(s.action, to: s.target) } }
+        defer { TrackingSlider.trackHook = nil }
+        try await press(w, [knobPoint(sl, from)])
+        return true
     }
 
     /// Where the knob's center sits for a slider value, in window coordinates (the cell's bar inset by half a knob).
@@ -4639,6 +4724,7 @@ final class TestScript {
         case "look.angles": vp.controls.look.angles
         case "look.views": vp.controls.look.views
         case "look.saveView": vp.controls.look.saveView
+        case "look.lockView": vp.controls.look.lockView
         case "image.fold": vp.controls.look.image.fold
         case "image.aspect": vp.controls.look.image.aspect
         case "image.ratioW": vp.controls.look.image.ratioW
@@ -4665,8 +4751,10 @@ final class TestScript {
         case "look.straighten": vp.controls.look.straighten
         case "look.fit": vp.controls.look.fit
         case "look.lens": vp.controls.look.lens
+        case "look.lensChips": vp.controls.look.lensChips
         case "look.lensField": vp.controls.look.lens.textField
         case "look.quality": vp.controls.look.quality
+        case "look.tone": vp.controls.look.tone
         case "look.bounces": vp.controls.look.bounces
         case "look.bounceField": vp.controls.look.bounceField
         case "look.denoise": vp.controls.look.denoise
@@ -4909,6 +4997,8 @@ final class TestScript {
         case "tabs.reopen": d.tabs?.reopen
         case "batch.add": bd?.addButton
         case "batch.start": bd?.startButton
+        case "photo.match": d.envDrawer?.photoMatch
+        case "photo.lock": d.envDrawer?.photoLock
         case "batch.finish": bd?.finishButton
         case "batch.retry": try row { bd?.retryButtons[$0] }
         case "batch.clear": bd?.clearButton
@@ -5030,13 +5120,13 @@ final class TestScript {
 
     nonisolated(unsafe) private static var firstWindowSize: NSSize?
 
-    private func closeUndoGroup() {
+    func closeUndoGroup() {
         if let e = NSEvent.otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
                                       windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0) { NSApp.postEvent(e, atStart: false) }
     }
 
     /// The name field of the save sheet the last action opened on the document's window; cancels it.
-    private func takePanelName(_ d: Document) async throws -> String {
+    func takePanelName(_ d: Document) async throws -> String {
         guard let w = d.windowControllers.first?.window else { throw TestError("no window") }
         var panel: NSSavePanel?
         try await waitUntil(10, "the save sheet") { panel = w.attachedSheet as? NSSavePanel; return panel != nil }
@@ -5161,7 +5251,7 @@ final class TestScript {
                        "focusAbs": lk.focusAbs ?? -1, "bloom": lk.bloom, "spread": lk.spread, "aberration": lk.aberration,
                        "style": lk.style.dictionary,
                        "quality": lk.quality ?? "", "samples": d.stillSettings.samples, "frameFit": d.frameFit, "fit": d.fitPick ?? "",
-                       "fov": vp.camera?.fovDegrees ?? 0, "focusArmed": d.focusArmed, "envSlug": d.env.slug,
+                       "fov": vp.camera?.fovDegrees ?? 0, "lensChip": vp.controls.look.lensChips.selectedSegment, "focusArmed": d.focusArmed, "envSlug": d.env.slug,
                        "measurePts": d.measurePts.count, "measureMM": d.measurePts.count == 2 ? simd_distance(d.measurePts[0], d.measurePts[1]) * d.mmPerUnit : -1,
                        "measureText": d.measureOn ? d.measureText() : "",
                        "sectionShown": !vp.controls.sectionButton.isHiddenOrHasHiddenAncestor && !vp.controls.sectionButton.isHidden,
@@ -5180,7 +5270,7 @@ final class TestScript {
     }
 
     private func describe(_ d: Document) -> [String: Any] {
-        var o: [String: Any] = ["displayName": d.displayName ?? "", "fileType": d.fileType ?? "", "edited": d.isDocumentEdited]
+        var o: [String: Any] = ["displayName": d.displayName ?? "", "windowTitle": (try? window(d))?.title ?? "", "fileType": d.fileType ?? "", "edited": d.isDocumentEdited]
         if let u = d.fileURL { o["fileURL"] = u.path }
         if let n = d.importedName { o["importedName"] = n }
         if let vp = d.viewport {

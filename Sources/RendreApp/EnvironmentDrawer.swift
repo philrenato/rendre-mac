@@ -33,6 +33,59 @@ final class EnvironmentDrawer: GlassPanel {
     let backplateButton = NSButton(title: "Load…", target: nil, action: nil)
     var onBackplate: (() -> Void)?
     @objc private func backplatePressed() { onBackplate?() }
+    /// Photo: the button without one; its name with Swap and Clear, its placement and its blur with one.
+    let photoButton = NSButton(title: "Photo", target: nil, action: nil)
+    private let photoName = NSTextField(labelWithString: "")
+    let photoSwap = NSButton(title: "Swap", target: nil, action: nil), photoClear = NSButton(title: "Clear", target: nil, action: nil)
+    let photoLock = NSButton(checkboxWithTitle: "Lock", target: nil, action: nil)
+    let photoFit = NSButton(title: "Fit", target: nil, action: nil), photoMatch = NSButton(title: "Match", target: nil, action: nil)
+    let photoBlur = SliderRow(title: "Photo blur", unit: "%", lo: 0, hi: 100, k: 1, digits: 0, tip: "How much of the lens blur of infinity the photo takes")
+    private var photoRows: [NSView] = []
+    var onPhotoChoose: (() -> Void)?, onPhotoClear: (() -> Void)?, onPhotoFit: (() -> Void)?, onPhotoMatch: (() -> Void)?
+    var onPhotoLock: ((Bool) -> Void)?, onPhotoBlur: ((Double, Bool) -> Void)?
+    @objc private func photoChosen() { onPhotoChoose?() }
+    @objc private func photoCleared() { onPhotoClear?() }
+    @objc private func photoFitted() { onPhotoFit?() }
+    @objc private func photoMatched() { onPhotoMatch?() }
+    @objc private func photoLocked() { onPhotoLock?(photoLock.state == .on) }
+
+    /// The rows under Behind the model, built once: Photo, the name row, Placement and Photo blur.
+    private func buildPhotoRows() -> [NSView] {
+        for (b, a, words) in [(photoButton, #selector(photoChosen), "a photo behind the model, with its shadow on it"),
+                              (photoSwap, #selector(photoChosen), "another photo"), (photoClear, #selector(photoCleared), "take the photo out of the scene"),
+                              (photoFit, #selector(photoFitted), "the photo back to filling the frame"), (photoMatch, #selector(photoMatched), "set the camera from lines in the photo"),
+                              (photoLock, #selector(photoLocked), "off: drag, pinch or wheel places it; Shift + wheel turns it")] {
+            if b !== photoLock { b.bezelStyle = .push }
+            b.controlSize = .small; b.font = .systemFont(ofSize: 11)
+            b.target = self; b.action = a
+            tip(b, words)
+        }
+        photoName.font = .systemFont(ofSize: 11)
+        photoName.textColor = .quietText
+        photoName.lineBreakMode = .byTruncatingMiddle
+        photoName.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let place = NSTextField(labelWithString: "Placement")
+        place.font = .systemFont(ofSize: 11)
+        place.textColor = .quietText
+        photoBlur.onChange = { [weak self] v, f in self?.onPhotoBlur?(v / 100, f) }
+        let name = NSStackView(views: [photoName, NSView(), photoSwap, photoClear])
+        let placement = NSStackView(views: [place, NSView(), photoLock, photoFit, photoMatch])
+        photoRows = [name, placement, photoBlur]
+        for r in [name, placement] { r.orientation = .horizontal; r.spacing = 6 }
+        return [photoButton] + photoRows
+    }
+
+    /// The photo's rows as the record reads, without reporting back.
+    func showPhoto(_ p: PhotoRecord?) {
+        photoButton.isHidden = p != nil
+        for r in photoRows { r.isHidden = p == nil }
+        guard let p else { return }
+        photoName.stringValue = p.name
+        Tooltips.set(photoName, p.name)
+        photoLock.state = p.lock ? .on : .off
+        photoBlur.show((p.far * 100).rounded())
+    }
+
     /// The Light Rig fold, above the studio controls (placing lights is lighting the scene, as a studio is).
     let rig = LightRigPanel(frame: .zero)
     private let grid = FlippedView()
@@ -93,7 +146,7 @@ final class EnvironmentDrawer: GlassPanel {
         hdriButton.bezelStyle = .push; hdriButton.controlSize = .small; hdriButton.font = .systemFont(ofSize: 11)
         hdriButton.target = self; hdriButton.action = #selector(hdriPressed)
         tip(hdriButton, "Move, tint or add the studio's lights")
-        let controls = NSStackView(views: [rot, height, intensity, behindRow, floorShadow, floorReflection, bgRow, bpRow, hdriButton])
+        let controls = NSStackView(views: [rot, height, intensity, behindRow] + buildPhotoRows() + [floorShadow, floorReflection, bgRow, bpRow, hdriButton])
         controls.orientation = .vertical
         controls.alignment = .leading
         controls.spacing = 8
@@ -149,6 +202,7 @@ final class EnvironmentDrawer: GlassPanel {
             grid.heightAnchor.constraint(equalToConstant: grid.frame.height),
         ])
         show(EnvironmentState())
+        showPhoto(nil)
         NotificationCenter.default.addObserver(forName: EnvLibrary.thumbReady, object: nil, queue: .main) { [weak self] n in
             let slug = n.userInfo?["slug"] as? String
             MainActor.assumeIsolated { self?.items.first { $0.slug == slug }?.setImage(slug.flatMap { EnvLibrary.shared.thumbnail($0) }) }

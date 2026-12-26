@@ -62,7 +62,7 @@ public enum MaterialPack {
     static let mediumPhase: [String: Double] = ["isotropic": 0, "hg": 1]
 
     /// rtAbbeToDispersion.
-    static func abbeToDispersion(_ abbe: Double, _ ior: Double?) -> Double {
+    public static func abbeToDispersion(_ abbe: Double, _ ior: Double?) -> Double {
         if !(abbe > 0) { return 0 }
         let nd = ior ?? 1.5
         return max(0, min(1.4, 5.51 * (nd - 1) / abbe))

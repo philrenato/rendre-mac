@@ -128,12 +128,15 @@ extension Document {
         SceneSource.mergeTextures(into: cur, from: incoming, parts: &added)
         var note: String
         let tris = incoming.totalTriangles
-        let withMats = incoming.parts.contains { $0.matOverride != nil } ? ", with its materials" : ""
+        let withMats = incoming.parts.contains { $0.matOverride != nil }
+        var brought: [String] = []
         switch mode {
         case .replace:
             cur.parts = added + rest
             cur.scene[RhinoLink.key] = nil   // a model put in place of the linked one ends the link
-            note = "\(url.lastPathComponent) — \(Self.kTris(tris)) triangles, auto-scaled & framed\(withMats)."
+            cur.scene["mm"] = incoming.scene["mm"]
+            brought = (withMats ? ["its materials"] : []) + SceneSource.mergeExtras(into: cur, from: incoming, append: false, dx: 0)
+            note = "\(url.lastPathComponent) — \(Self.kTris(tris)) triangles, auto-scaled & framed\(brought.isEmpty ? "" : ", with " + brought.joined(separator: ", "))."
         case .append:
             // beside the parts already here: +X of their extent, a gap of 0.15 of the stage span, same floor
             var exMax = -Float.infinity, nwMin = Float.infinity
@@ -147,7 +150,9 @@ extension Document {
                 if added[k].raw[ExactRecord.key] != nil { added[k].raw[ExactRecord.key] = ExactRecord.shifted(added[k].raw[ExactRecord.key], dx: Double(dx)) }
             }
             cur.parts = imports + added + rest
-            note = "Added \(url.lastPathComponent) beside the model — \(Self.kTris(tris)) triangles."
+            cur.scene["mm"] = incoming.scene["mm"]
+            brought = SceneSource.mergeExtras(into: cur, from: incoming, append: true, dx: Double(dx))
+            note = "Added \(url.lastPathComponent) beside the model — \(Self.kTris(tris)) triangles\(brought.isEmpty ? "" : ", with " + brought.joined(separator: ", "))."
         case .update:
             // _rtMergeImportedParts: geometry swapped part by part (by Rhino id, else by name), everything tuned on a
             // matched part kept, new parts added as the import dresses them, parts the file no longer holds dropped
@@ -214,7 +219,10 @@ extension Document {
             let k = MaterialSource.key, auto = p.raw[k]?.string != nil
             if auto || (mutated("templateOverridesHandSet") && np.raw[k] != nil) {
                 for key in ["mat", "matOverride", k] { p.raw[key] = np.raw[key] }
+                if np.raw[k]?.string == "gltf" { p.matLink = np.matLink }
             }
+            // the file's colors, unless this part's own paint still fits
+            if let c = np.raw[paintKey], p.raw[paintKey] == nil || old.count != np.mesh?.positions.values.count { p.raw[paintKey] = c }
             kept.append(p); updated[i] = p; seen.insert(i); replaced += 1
         }
         var removed = 0, stay = Set<Int>()
@@ -350,7 +358,7 @@ extension Document {
                 cur.parts = cur.parts.filter { $0.src != "import" && !$0.isGround }
                 cur.scene["explodre"] = nil
                 if let i = restoreIntensity { var e = cur.environment ?? RendreEnvironment(); e.intensity = i; cur.environment = e }
-                cur.lights = nil; cur.keys = nil; cur.scene["keysActive"] = nil
+                cur.lights = nil; cur.scene[RigState.beforeKey] = nil; cur.keys = nil; cur.scene["keysActive"] = nil
                 cur.camera = nil; cur.scene["mm"] = nil; cur.scene[RhinoLink.key] = nil
                 try cur.data().write(to: to)
             }
@@ -447,6 +455,8 @@ extension Document {
 
     /// A load finished: the parts list follows the new scene and a swap's message shows.
     func sceneLoaded() {
+        // AppKit titles a window when it opens and when its file is saved, not when the model on the stage changes
+        if !Self.mutated("titleNotFollowed") { windowControllers.forEach { $0.synchronizeWindowTitleWithDocumentName() } }
         if let s = pendingSelection, let vp = viewport {
             pendingSelection = nil
             vp.selectedPart = s
@@ -516,6 +526,7 @@ extension Document {
 
     func refreshParts() {
         viewport?.parts.show(partEntries(), selected: viewport?.selectedPart ?? -1)
+        syncLightLines()
         envDrawer?.rig.mark({ if case .one(let i)? = lightPick { return i }; return nil }())
         refreshSceneSize()
     }

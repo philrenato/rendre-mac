@@ -50,4 +50,4 @@ pass/fail summary against `tools/intel_check_reference.zip`, a run on an Apple-s
 ## Licence
 
 MIT, see [LICENSE](LICENSE); third-party components and their licences are in [NOTICES.txt](NOTICES.txt). This is
-research software, offered as is, with no warranty and no support ([DISCLAIMER.md](DISCLAIMER.md)).
+research software, offered as is, with no warranty and no support ([DISCLAIMER.txt](DISCLAIMER.txt)).

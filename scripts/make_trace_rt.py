@@ -13,7 +13,8 @@ Run after re-translating trace.metal: python3 scripts/make_trace_rt.py
 import pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-src = (root / "kernels/msl/trace.metal").read_text()
+PHOTO = "--photo" in sys.argv[1:]   # the photo form (scripts/make_photo.py)
+src = (root / f"kernels/msl/trace{'_photo' if PHOTO else ''}.metal").read_text()
 AS = "metal::raytracing::primitive_acceleration_structure"
 
 HELPERS_HIT = r'''
@@ -418,6 +419,6 @@ while i < len(lines):
 
 if not (replaced["intersect"] and replaced["shadow"] and replaced["entries"] == 2):
     sys.exit(f"anchor moved: {replaced}")
-dst = root / "kernels/native/trace_rt.metal"
+dst = root / f"kernels/native/trace{'_photo' if PHOTO else ''}_rt.metal"
 dst.write_text("\n".join(out))
 print(f"wrote {dst.relative_to(root)}: {replaced}")

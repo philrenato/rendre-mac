@@ -187,6 +187,7 @@ fn rtAccLight(i: u32, base: u32, invS: f32) -> vec3f {
   if (u.backdrop.z > 0.0) { let a = accumLights[base + i]; return a.rgb / max(a.w, 1.0); }
   return accumLights[i].rgb * invS;
 }
+/*@CA the taps chromatic aberration reads */
 /* a pixel's full linear colour as the centre sees it before bloom: base accumulation + every rig light x its mix */
 fn rtLinAt(px: u32, py: u32, base: u32, lbase: u32, invS: f32) -> vec3f {
   let i = py * u.w + px;
@@ -206,10 +207,98 @@ fn rtLinBil(p: vec2f, base: u32, lbase: u32, invS: f32) -> vec3f {
   let b = mix(rtLinAt(x0, y1, base, lbase, invS), rtLinAt(x1, y1, base, lbase, invS), t.x);
   return mix(a, b, t.y);
 }
+/* CA@*/
+/*@PHOTO
+/* THE PHOTO BEHIND THE MODEL (the tracer's photo form). frame: the picture frame's center in px of this target, 1/its
+   height, the lens blur's radius in px; uv: photo uv per frame height right and down; org: the uv at the frame's
+   center, the mip level at rest. Colors join in linear light: the model's display color by its coverage, the
+   photo by its share, a bloom on top. */
+struct PhotoP { frame: vec4f, uv: vec4f, org: vec4f, sky: vec4f, edge: array<vec4f, 5>, fill: array<vec4f, 2048> }
+@group(0) @binding(6) var photoTex: texture_2d<f32>;
+@group(0) @binding(7) var photoSamp: sampler;
+@group(0) @binding(8) var<uniform> pp: PhotoP;
+@group(0) @binding(9) var<storage, read> rawAcc: array<vec4f>;   // the traced accumulation: coverage and counts stay readable under a denoised accum
+var<private> phBloom: vec3f;
+fn phCov(i: u32) -> f32 { return clamp(rawAcc[u.w * u.h + i].w / max(rawAcc[i].w, 1.0), 0.0, 1.0); }
+fn phLin(c: vec3f) -> vec3f { return pow(max(c, vec3f(0.0)), vec3f(2.2)); }
+fn phTexel(q: vec2f, lod: f32) -> vec3f {
+  return phLin(textureSampleLevel(photoTex, photoSamp, pp.org.xy + vec2f(dot(pp.uv.xy, q), dot(pp.uv.zw, q)), lod).rgb);
+}
+const PH_TAPS = 48;
+/* the lens blur's radius here, px. A photo the camera is matched to (pp.org.w < 0) has a floor: a pixel under the horizon
+   lies at that floor's distance, so it is sharp where the lens is focused, and the blur grows up to the horizon's without
+   a step, over the foot of a wall too. Else the whole photo is far away. */
+fn phBlur(x: u32, y: u32) -> f32 {
+  if (pp.org.w >= 0.0 || pp.frame.w <= 0.0) { return pp.frame.w; }
+  let d = u.camFwd + ((f32(x) + 0.5) / f32(u.w) * 2.0 - 1.0) * u.aspect * u.tanFov * u.camRight + (1.0 - (f32(y) + 0.5) / f32(u.h) * 2.0) * u.tanFov * u.camUp;
+  let k = max(-d.y, 0.0) / max(u.camPos.y - u.groundY, 1e-4);   // 1 / the floor's distance along the view axis
+  return pp.frame.w * min(abs(1.0 - u.focusDist * k), 3.0);
+}
+/* past the photo's edge the background shows; a blurred photo keeps its edge color for the blur's radius beyond it, so
+   one that fills the frame fills it still */
+fn phPhoto(x: u32, y: u32) -> vec3f {
+  let q = (vec2f(f32(x), f32(y)) + 0.5 - pp.frame.xy) * pp.frame.z;
+  let r = phBlur(x, y);
+  let uv = pp.org.xy + vec2f(dot(pp.uv.xy, q), dot(pp.uv.zw, q));
+  let e = min(uv, vec2f(1.0) - uv) / (vec2f(length(pp.uv.xy), length(pp.uv.zw)) * pp.frame.z);   // px inside the edge
+  var c = vec3f(0.0);
+  if (r < 0.5) { c = phTexel(q, pp.org.z); } else {
+    let lod = pp.org.z + log2(max(r * 0.3, 1.0));
+    for (var i = 0; i < PH_TAPS; i++) {
+      let fi = f32(i) + 0.5; let t = fi * RT_GOLDEN_ANGLE;
+      c += phTexel(q + vec2f(cos(t), sin(t)) * (sqrt(fi / f32(PH_TAPS)) * r * pp.frame.z), lod);
+    }
+    c /= f32(PH_TAPS);
+  }
+  return mix(phLin(u.bgColor), c, clamp(min(e.x, e.y) + 0.5 + r, 0.0, 1.0));
+}
+/* the photo's share, smoothed on the live view as the model's light is: over neighbors as open as this pixel */
+fn phShareAt(x: u32, y: u32, cov: f32) -> vec3f {
+  let WH = u.w * u.h; let idx = y * u.w + x; let invS = 1.0 / max(u.spp + 1.0, 1.0);
+  let s = accum[WH + idx].rgb * invS;
+  let st = u.denoise * clamp(1.0 - u.spp / 256.0, 0.0, 1.0);
+  if (st <= 0.01 || cov > 0.5) { return s; }
+  let open = 1.0 - cov; let ls = rtLum(s) / open;
+  var sum = vec3f(0.0); var wsum = 0.0;
+  for (var dy = -2; dy <= 2; dy++) {
+    for (var dx = -2; dx <= 2; dx++) {
+      let n = u32(clamp(i32(y) + dy, 0, i32(u.h) - 1)) * u.w + u32(clamp(i32(x) + dx, 0, i32(u.w) - 1));
+      let on = 1.0 - phCov(n); if (on < 0.5) { continue; }
+      let c = accum[WH + n].rgb * invS;
+      let w = exp(-abs(rtLum(c) / on - ls) * 3.0 - f32(dx * dx + dy * dy) * 0.22);
+      sum += c * w; wsum += on * w;
+    }
+  }
+  return mix(s, sum / max(wsum, 1e-4) * open, st);
+}
+fn phComp(x: u32, y: u32) -> vec3f {
+  let cov = phCov(y * u.w + x);
+  let m = rtShade(x, y, 0u, 0u).c;
+  var s = max(phShareAt(x, y, cov), vec3f(0.0));
+  s = max(s, mix(s, vec3f(1.0 - cov), u.stage.y));   // Floor shadow lifts it
+  let c = cov * phLin(m) + phLin(toneMap(phBloom * u.exposure)) + phPhoto(x, y) * s;
+  return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2));
+}
+fn phFrame(x: u32, y: u32) -> vec3f {
+  var c = phComp(x, y);
+  if (u.caAmount > 0.0) {   // the lens sees one picture: the photo's edges part with the model's
+    let H = select(f32(u.h), st.fullH, st.fullH > 0.0);
+    let n = vec2f((f32(x) + 0.5) / f32(u.w), (f32(y) + st.rowOff + 0.5) / H) * 2.0 - 1.0;
+    let off = n * (u.caAmount * 0.015 * pow(clamp(dot(n, n), 0.0, 1.0), max(u.caFalloff, 0.1) * 0.5)) * vec2f(f32(u.w), H);
+    let o = vec2i(off); let hi = vec2i(i32(u.w) - 1, i32(u.h) - 1); let p = vec2i(i32(x), i32(y));
+    let a = vec2u(clamp(p + o, vec2i(0), hi)); let b = vec2u(clamp(p - o, vec2i(0), hi));
+    c = vec3f(phComp(a.x, a.y).r, c.g, phComp(b.x, b.y).b);
+  }
+  return c;
+}
+PHOTO@*/
 fn rtShade(x: u32, y: u32, base: u32, lbase: u32) -> RtPx {
   let idx = y * u.w + x;
   let invS = 1.0 / max(u.spp + 1.0, 1.0);
-  var c = rtAcc(idx, base, invS);
+/*@PHOTO
+  let phK = max(phCov(idx), 1e-4);   // the model's light is shaded as if it filled the pixel, then laid in by its coverage
+PHOTO@*/
+  var c = rtAcc(idx, base, invS)/*@PHOTO / phK PHOTO@*/;
   /* DENOISE — edge-aware 5×5 à-trous in the present pass (reuses the bound accum + idBuf;
      no extra buffers/passes). Edge stops on PART id + luminance; strength fades to 0 by ~256 spp
      so a converged / offline render is untouched. */
@@ -217,18 +306,21 @@ fn rtShade(x: u32, y: u32, base: u32, lbase: u32) -> RtPx {
     let st = u.denoise * clamp(1.0 - u.spp / 256.0, 0.0, 1.0);
     if (st > 0.01) {
       let meId = idBuf[base + idx]; let cl = rtLum(c);
-      var sum = c; var wsum = 1.0;
+      var sum = c/*@PHOTO * phK PHOTO@*/; var wsum = 1.0/*@PHOTO * phK PHOTO@*/;
       for (var dy = -2; dy <= 2; dy++) {
         for (var dx = -2; dx <= 2; dx++) {
           if (dx == 0 && dy == 0) { continue; }
           let nx = u32(clamp(i32(x) + dx, 0, i32(u.w) - 1));
           let ny = u32(clamp(i32(y) + dy, 0, i32(u.h) - 1));
           let nidx = ny * u.w + nx;
-          let nc = rtAcc(nidx, base, invS);
+/*@PHOTO
+          let nk = phCov(nidx); if (nk < 1e-3) { continue; }
+PHOTO@*/
+          let nc = rtAcc(nidx, base, invS)/*@PHOTO / nk PHOTO@*/;
           let wId = select(0.15, 1.0, idBuf[base + nidx] == meId);
           let wL = exp(-abs(rtLum(nc) - cl) * 7.0);
           let wS = exp(-f32(dx * dx + dy * dy) * 0.22);
-          let w = wId * wL * wS;
+          let w = wId * wL * wS/*@PHOTO * nk PHOTO@*/;
           sum += nc * w; wsum += w;
         }
       }
@@ -244,7 +336,7 @@ fn rtShade(x: u32, y: u32, base: u32, lbase: u32) -> RtPx {
   let WHp = u.w * u.h;
   let floorShare = clamp(c, vec3f(0.0), vec3f(1.0));   // under a white backdrop the floor's accumulation IS the lit share (see the tracer)
   for (var lip = 0u; lip < nLightsP; lip++) {
-    c += rtAccLight(lip * WHp + idx, lbase, invS) * lightMix[lip].rgb;
+    c += rtAccLight(lip * WHp + idx, lbase, invS) * lightMix[lip].rgb/*@PHOTO / phK PHOTO@*/;
   }
   /* POST — BLOOM: operates on the RESOLVED accum buffer only (this present pass), never the tracer or
      accumulator, so dialing it never rtResets. A single-pass 16-tap sparse spiral kernel (not a true
@@ -266,29 +358,49 @@ fn rtShade(x: u32, y: u32, base: u32, lbase: u32) -> RtPx {
     }
     bloomAdd = (sum / f32(RT_BLOOM_N)) * u.bloomIntensity * 3.0;   // ×3 — a sparse disc average reads much dimmer than a real weighted pyramid sum at the same intensity
   }
+/*@PHOTO
+  phBloom = bloomAdd; bloomAdd = vec3f(0.0);   // over the photo a glow lands on its own, wherever it reaches
+PHOTO@*/
   c = c + bloomAdd;
-  c = agx(c * u.exposure);
-  /* POST — CHROMATIC ABERRATION: display-referred (after AgX), a fringe not a cast. Zero at center, grows
+  c = toneMap(c * u.exposure);
+  /*@CA */
+  /* POST — CHROMATIC ABERRATION: display-referred (after the tone map), a fringe not a cast. Zero at center, grows
      toward the edges. Red/blue come from bilinear taps (sub-pixel offsets grow smoothly) of the pixel's FULL
      linear colour (rtLinAt: base + every rig light x lightMix, the same terms the centre has), and are applied
-     as a DELTA on the processed centre: c.r += agx(R)-agx(C). Flat regions give ~0, so denoise / noise can't
+     as a DELTA on the processed centre: c.r += toneMap(R)-toneMap(C). Flat regions give ~0, so denoise / noise can't
      bias the colour and a rig-lit scene can't collapse to green. Green is untouched. bloomAdd is the centre's. */
-  if (u.caAmount > 0.0) {
+  if (/*@PHOTO false && PHOTO@*/u.caAmount > 0.0) {
     let ndcX = (f32(x) + 0.5) / f32(u.w) * 2.0 - 1.0; let ndcY = (f32(y) + 0.5) / f32(u.h) * 2.0 - 1.0;
     let r2 = clamp(ndcX * ndcX + ndcY * ndcY, 0.0, 1.0);
     let grow = pow(r2, max(u.caFalloff, 0.1) * 0.5);
     let off = vec2f(ndcX, ndcY) * (u.caAmount * 0.015 * grow) * vec2f(f32(u.w), f32(u.h));
-    let rawC = agx((rtLinAt(x, y, base, lbase, invS) + bloomAdd) * u.exposure);
-    let rawR = agx((rtLinBil(vec2f(f32(x), f32(y)) + off, base, lbase, invS) + bloomAdd) * u.exposure);
-    let rawB = agx((rtLinBil(vec2f(f32(x), f32(y)) - off, base, lbase, invS) + bloomAdd) * u.exposure);
+    let rawC = toneMap((rtLinAt(x, y, base, lbase, invS) + bloomAdd) * u.exposure);
+    let rawR = toneMap((rtLinBil(vec2f(f32(x), f32(y)) + off, base, lbase, invS) + bloomAdd) * u.exposure);
+    let rawB = toneMap((rtLinBil(vec2f(f32(x), f32(y)) - off, base, lbase, invS) + bloomAdd) * u.exposure);
     c = vec3f(max(c.r + rawR.r - rawC.r, 0.0), c.g, max(c.b + rawB.b - rawC.b, 0.0));
   }
+  /* CA@*/
   return RtPx(c, floorShare);
 }
 /* IMAGE STYLE (present binding 5): white balance, contrast, saturation, vignette and sharpen on the finished
-   display picture; on < 0.5 skips all of it. rowOff/fullH place a band of a taller frame (0 = this frame). */
+   display picture; an even `on` skips all of it, 2 or more takes the True color tone map in place of AgX. rowOff/fullH place a band of a taller frame (0 = this frame). */
 struct Style { wb: f32, contrast: f32, saturation: f32, vignette: f32, sharpen: f32, rowOff: f32, fullH: f32, on: f32 }
 @group(0) @binding(5) var<uniform> st: Style;
+/* Khronos PBR Neutral: base colors come out as they went in, only highlights over 0.8 roll off; display-encoded like agx */
+fn pbrNeutral(cIn: vec3f) -> vec3f {
+  let start = 0.8 - 0.04; let desat = 0.15;
+  var c = max(cIn, vec3f(0.0));
+  let x = min(c.r, min(c.g, c.b));
+  c -= vec3f(select(0.04, x - 6.25 * x * x, x < 0.08));
+  let peak = max(c.r, max(c.g, c.b));
+  if (peak >= start) {
+    let d = 1.0 - start; let newPeak = 1.0 - d * d / (peak + d - start);
+    c = mix(c * (newPeak / peak), vec3f(newPeak), 1.0 - 1.0 / (desat * (peak - newPeak) + 1.0));
+  }
+  c = clamp(c, vec3f(0.0), vec3f(1.0));
+  return select(1.055 * pow(max(c, vec3f(1e-6)), vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c <= vec3f(0.0031308));
+}
+fn toneMap(c: vec3f) -> vec3f { if (st.on > 1.5) { return pbrNeutral(c); } return agx(c); }
 /* the Planckian locus at T kelvin (Kim et al. 2002 cubic fit, 1667-25000 K) as linear sRGB at unit Y */
 fn rtPlanck(T: f32) -> vec3f {
   let t = clamp(T, 1667.0, 25000.0); let i1 = 1000.0 / t; let i2 = i1 * i1; let i3 = i2 * i1;
@@ -334,8 +446,12 @@ fn rtGrade(cIn: vec3f, x: u32, y: u32) -> vec3f {
 struct RtFin { c: vec3f, op: f32 }
 fn rtFrame(x: u32, y: u32) -> RtFin {
   let idx = y * u.w + x;
+/*@PLAIN*/
   let pa = rtShade(x, y, 0u, 0u);
   var c = pa.c;
+/*@PHOTO
+  var c = phFrame(x, y); let pa = RtPx(c, c);
+PHOTO@*/
   var op = 1.0;
   var floorC = u.bgColor * pow(mix(pa.share, vec3f(1.0), u.stage.y), vec3f(1.0 / 2.2));   // display-encoded like a photographed shadow on white card; stage.y lifts the shadow (Floor shadow)
   if (u.backdrop.z > 0.0) {
@@ -377,7 +493,7 @@ fn rtFrame(x: u32, y: u32) -> RtFin {
      The tracer still puts the same color into the accumulation buffer on a primary miss, and that
      is not redundant: bloom and denoise run on the resolved image, so leaving the environment in
      there would bleed a studio it is never allowed to show back around the product edge. */
-  if (u.backdrop.z <= 0.0) {
+  if (/*@PHOTO false && PHOTO@*/u.backdrop.z <= 0.0) {
     if (idBuf[idx] == 0u) { c = u.bgColor; }
     else if (idBuf[idx] == u.groundPart + 1u && u.backdrop.x > 0.5) { c = floorC; }
   }
@@ -389,7 +505,7 @@ fn fsMain(@builtin(position) fc: vec4f) -> @location(0) vec4f {
   let idx = y * u.w + x;
   let f = rtFrame(x, y);
   var c = f.c; let op = f.op;
-  if (st.on > 0.5) {
+  if (st.on == 1.0 || st.on == 3.0) {
     if (st.sharpen > 0.0) {   // unsharp mask against the four neighbors' finished colors
       let n = (rtFrame(max(x, 1u) - 1u, y).c + rtFrame(min(x + 1u, u.w - 1u), y).c
              + rtFrame(x, max(y, 1u) - 1u).c + rtFrame(x, min(y + 1u, u.h - 1u)).c) * 0.25;

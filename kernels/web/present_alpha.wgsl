@@ -187,6 +187,7 @@ fn rtAccLight(i: u32, base: u32, invS: f32) -> vec3f {
   if (u.backdrop.z > 0.0) { let a = accumLights[base + i]; return a.rgb / max(a.w, 1.0); }
   return accumLights[i].rgb * invS;
 }
+/*@CA the taps chromatic aberration reads */
 /* a pixel's full linear colour as the centre sees it before bloom: base accumulation + every rig light x its mix */
 fn rtLinAt(px: u32, py: u32, base: u32, lbase: u32, invS: f32) -> vec3f {
   let i = py * u.w + px;
@@ -206,6 +207,7 @@ fn rtLinBil(p: vec2f, base: u32, lbase: u32, invS: f32) -> vec3f {
   let b = mix(rtLinAt(x0, y1, base, lbase, invS), rtLinAt(x1, y1, base, lbase, invS), t.x);
   return mix(a, b, t.y);
 }
+/* CA@*/
 fn rtShade(x: u32, y: u32, base: u32, lbase: u32) -> RtPx {
   let idx = y * u.w + x;
   let invS = 1.0 / max(u.spp + 1.0, 1.0);
@@ -267,28 +269,45 @@ fn rtShade(x: u32, y: u32, base: u32, lbase: u32) -> RtPx {
     bloomAdd = (sum / f32(RT_BLOOM_N)) * u.bloomIntensity * 3.0;   // ×3 — a sparse disc average reads much dimmer than a real weighted pyramid sum at the same intensity
   }
   c = c + bloomAdd;
-  c = agx(c * u.exposure);
-  /* POST — CHROMATIC ABERRATION: display-referred (after AgX), a fringe not a cast. Zero at center, grows
+  c = toneMap(c * u.exposure);
+  /*@CA */
+  /* POST — CHROMATIC ABERRATION: display-referred (after the tone map), a fringe not a cast. Zero at center, grows
      toward the edges. Red/blue come from bilinear taps (sub-pixel offsets grow smoothly) of the pixel's FULL
      linear colour (rtLinAt: base + every rig light x lightMix, the same terms the centre has), and are applied
-     as a DELTA on the processed centre: c.r += agx(R)-agx(C). Flat regions give ~0, so denoise / noise can't
+     as a DELTA on the processed centre: c.r += toneMap(R)-toneMap(C). Flat regions give ~0, so denoise / noise can't
      bias the colour and a rig-lit scene can't collapse to green. Green is untouched. bloomAdd is the centre's. */
   if (u.caAmount > 0.0) {
     let ndcX = (f32(x) + 0.5) / f32(u.w) * 2.0 - 1.0; let ndcY = (f32(y) + 0.5) / f32(u.h) * 2.0 - 1.0;
     let r2 = clamp(ndcX * ndcX + ndcY * ndcY, 0.0, 1.0);
     let grow = pow(r2, max(u.caFalloff, 0.1) * 0.5);
     let off = vec2f(ndcX, ndcY) * (u.caAmount * 0.015 * grow) * vec2f(f32(u.w), f32(u.h));
-    let rawC = agx((rtLinAt(x, y, base, lbase, invS) + bloomAdd) * u.exposure);
-    let rawR = agx((rtLinBil(vec2f(f32(x), f32(y)) + off, base, lbase, invS) + bloomAdd) * u.exposure);
-    let rawB = agx((rtLinBil(vec2f(f32(x), f32(y)) - off, base, lbase, invS) + bloomAdd) * u.exposure);
+    let rawC = toneMap((rtLinAt(x, y, base, lbase, invS) + bloomAdd) * u.exposure);
+    let rawR = toneMap((rtLinBil(vec2f(f32(x), f32(y)) + off, base, lbase, invS) + bloomAdd) * u.exposure);
+    let rawB = toneMap((rtLinBil(vec2f(f32(x), f32(y)) - off, base, lbase, invS) + bloomAdd) * u.exposure);
     c = vec3f(max(c.r + rawR.r - rawC.r, 0.0), c.g, max(c.b + rawB.b - rawC.b, 0.0));
   }
+  /* CA@*/
   return RtPx(c, floorShare);
 }
 /* IMAGE STYLE (present binding 5): white balance, contrast, saturation, vignette and sharpen on the finished
-   display picture; on < 0.5 skips all of it. rowOff/fullH place a band of a taller frame (0 = this frame). */
+   display picture; an even `on` skips all of it, 2 or more takes the True color tone map in place of AgX. rowOff/fullH place a band of a taller frame (0 = this frame). */
 struct Style { wb: f32, contrast: f32, saturation: f32, vignette: f32, sharpen: f32, rowOff: f32, fullH: f32, on: f32 }
 @group(0) @binding(5) var<uniform> st: Style;
+/* Khronos PBR Neutral: base colors come out as they went in, only highlights over 0.8 roll off; display-encoded like agx */
+fn pbrNeutral(cIn: vec3f) -> vec3f {
+  let start = 0.8 - 0.04; let desat = 0.15;
+  var c = max(cIn, vec3f(0.0));
+  let x = min(c.r, min(c.g, c.b));
+  c -= vec3f(select(0.04, x - 6.25 * x * x, x < 0.08));
+  let peak = max(c.r, max(c.g, c.b));
+  if (peak >= start) {
+    let d = 1.0 - start; let newPeak = 1.0 - d * d / (peak + d - start);
+    c = mix(c * (newPeak / peak), vec3f(newPeak), 1.0 - 1.0 / (desat * (peak - newPeak) + 1.0));
+  }
+  c = clamp(c, vec3f(0.0), vec3f(1.0));
+  return select(1.055 * pow(max(c, vec3f(1e-6)), vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c <= vec3f(0.0031308));
+}
+fn toneMap(c: vec3f) -> vec3f { if (st.on > 1.5) { return pbrNeutral(c); } return agx(c); }
 /* the Planckian locus at T kelvin (Kim et al. 2002 cubic fit, 1667-25000 K) as linear sRGB at unit Y */
 fn rtPlanck(T: f32) -> vec3f {
   let t = clamp(T, 1667.0, 25000.0); let i1 = 1000.0 / t; let i2 = i1 * i1; let i3 = i2 * i1;
@@ -389,7 +408,7 @@ fn fsMain(@builtin(position) fc: vec4f) -> @location(0) vec4f {
   let idx = y * u.w + x;
   let f = rtFrame(x, y);
   var c = f.c; let op = f.op;
-  if (st.on > 0.5) {
+  if (st.on == 1.0 || st.on == 3.0) {
     if (st.sharpen > 0.0) {   // unsharp mask against the four neighbors' finished colors
       let n = (rtFrame(max(x, 1u) - 1u, y).c + rtFrame(min(x + 1u, u.w - 1u), y).c
              + rtFrame(x, max(y, 1u) - 1u).c + rtFrame(x, min(y + 1u, u.h - 1u)).c) * 0.25;

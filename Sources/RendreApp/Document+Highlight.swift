@@ -14,6 +14,7 @@ extension Document {
         guard let vp = viewport else { return }
         if on, vp.renderer == nil { return }
         if on, focusArmed { armFocusPick(false) }
+        if on { armAim(nil) }
         highlightArmed = on
         envDrawer?.rig.showHighlight(armed: on, strobe: highlightStrobe)
         if on {

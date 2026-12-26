@@ -47,6 +47,7 @@ extension Document {
     func frameFarmBlocker(_ m: MovieSpec) -> String? {
         guard let r = viewport?.renderer else { return "nothing is on the stage" }
         if m.alpha { return "a transparent movie is traced only on this Mac" }
+        if r.photoShown { return "a movie with a photo is traced only on this Mac" }
         if m.denoise, !Self.mutated("denoiseFarmAllowed") { return "a denoised movie is traced and denoised only on this Mac" }
         if m.hasTracks || (anim.tracks != nil && Self.mutated("tracksFarmFromLive")), !Self.mutated("tracksFarmAllowed") { return "this animation's tracks (camera roll, moved parts, lights, emission) are stepped only on this Mac" }
         if Self.mutated("farmEverything") { return nil }

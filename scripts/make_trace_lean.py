@@ -22,7 +22,8 @@ Run after make_trace_rt.py: python3 scripts/make_trace_lean.py
 import pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-src = (root / "kernels/native/trace_rt.metal").read_text()
+PHOTO = "--photo" in sys.argv[1:]   # the photo form (scripts/make_photo.py)
+src = (root / f"kernels/native/trace{'_photo' if PHOTO else ''}_rt.metal").read_text()
 lines = src.split("\n")
 
 def fail(msg):
@@ -197,7 +198,8 @@ lines[s:e + 1] = HIT_RECORD.split("\n")
 # shift along camUp and camRight, the lens along both; the live unshifted view's camFwd is already square to both.
 # The source's camAxis() guards the camUp term too; here it is always removed, as every lean render before the shift.
 n_ct = 0
-for i, ln in enumerate(lines):
+entry_from = next(i for i, ln in enumerate(lines) if "kernel void " in ln)   # the photo's helpers keep camAxis as written
+for i, ln in enumerate(lines[entry_from:], entry_from):
     m = re.fullmatch(r"(\s*metal::float3 _e\d+ = )camAxis\(u\);", ln)
     if m:
         lines[i] = f"{m.group(1)}lean_view_axis(u.camFwd, u.camUp, u.camRight);"; n_ct += 1
@@ -457,8 +459,14 @@ for ln in out:
     if where == "trace":
         if re.fullmatch(r"    ldSample = naga_f2u32\(metal::max\(_e\d+, 0\.0\)\);", ln):
             o3.append(ln)
-            o3.append("    scn.filiFrom = rtFiliFrom(u, idx, ldSample);")
-            o3.append("    uint filiCls = scn.filiFrom != 4294967295u ? u.w * u.h : 0u;"); oc["decide"] += 1; continue
+            if PHOTO:   # accum's second block is the photo's share: the paths without the cage (ph.opt.y) stay in the first
+                o3.append("    float filiOut = ph.opt.y;")
+                o3.append("    scn.filiFrom = filiOut > 0.0 && metal::fract(float(ldHash(idx, 3857u) >> 8u) * 5.9604644775390625e-8 + float(ldSample) * 0.6180339887) < filiOut ? (uint(u.backdrop.y) >> 4u) : 4294967295u;")
+                o3.append("    uint filiCls = 0u;")
+            else:
+                o3.append("    scn.filiFrom = rtFiliFrom(u, idx, ldSample);")
+                o3.append("    uint filiCls = scn.filiFrom != 4294967295u ? u.w * u.h : 0u;")
+            oc["decide"] += 1; continue
         m = re.fullmatch(r"(\s*)accum\[idx\] = metal::float4\((_e\d+), 1\.0\);", ln)
         if m:
             o3.append(f"{m.group(1)}accum[idx + filiCls] = metal::float4({m.group(2)}, 1.0);")
@@ -472,6 +480,8 @@ for ln in out:
         if "accum[idx]" in ln:
             o3.append(ln.replace("accum[idx]", "accum[idx + filiCls]")); oc["acc"] += 1; continue
         m = re.fullmatch(r"(\s*)uint li2idx = \((_e\d+) \* WH\) \+ idx;", ln)
+        if m and PHOTO:   # one block of light layers
+            o3.append(ln); oc["lidx"] += 1; continue
         if m:
             o3.append(f"{m.group(1)}uint li2idx = (({m.group(2)} * WH) + idx) + (scn.filiFrom != 4294967295u ? nLights2_ * WH : 0u);"); oc["lidx"] += 1; continue
         m = re.fullmatch(r"(\s*)accumLights\[li2idx\] = metal::float4\((_e\d+), 1\.0\);", ln)
@@ -493,6 +503,6 @@ if counts["depth"] != 3 or counts["region"] != 2 or counts["entries"] != 4 or co
     fail(counts)
 if any(re.search(r"device type_9 const& (tris|norms)\b", ln) for ln in out):
     fail("a tris/norms buffer parameter is left")
-dst = root / "kernels/native/trace_lean.metal"
+dst = root / f"kernels/native/trace{'_photo' if PHOTO else ''}_lean.metal"
 dst.write_text("\n".join(out))
 print(f"wrote {dst.relative_to(root)}: {counts}")

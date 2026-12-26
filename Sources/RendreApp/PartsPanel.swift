@@ -30,11 +30,17 @@ final class PartsPanel: StagePanel {
     static let chipRing = NSColor.white.withAlphaComponent(0.45)
     static let maxListHeight: CGFloat = 6.5 * 24
     var onSelect: ((Int) -> Void)?
+    /// A press or Return on a row before it selects: true takes it (a light waiting to be aimed).
+    var takeRow: ((Int) -> Bool)?
     var onDoubleClick: ((Int) -> Void)?
     var onEye: ((Int, Bool) -> Void)?
     var onHold: ((Int) -> Void)?
     var onRename: ((Int, String) -> Void)?
     var menuFor: ((Int) -> NSMenu?)?
+    /// Esc with the list focused: true when an armed pick let go.
+    var onEscape: (() -> Bool)?
+    /// The group folder the list's keys stand on, having come to it from a part by ←.
+    private(set) var headCursor: String? { didSet { for v in groupRows { v.isCursor = v.group.id == headCursor } } }
     /// A dropped row: the part and the part it goes before (nil: after the last import); `canReorder` says whether it may.
     var onReorder: ((Int, Int?) -> Void)?
     var canReorder: ((Int, Int?) -> Bool)?
@@ -132,7 +138,7 @@ final class PartsPanel: StagePanel {
             rows = data.compactMap { e -> PartRowView? in
                 guard case .part(let r) = e else { return nil }
                 let v = PartRowView(index: r.part, row: r)
-                v.onSelect = { [weak self] in self?.onSelect?($0) }
+                v.onSelect = { [weak self] i in if self?.takeRow?(i) != true { self?.onSelect?(i) } }
                 v.onDoubleClick = { [weak self] in self?.onDoubleClick?($0) }
                 v.onEye = { [weak self] i, on in self?.onEye?(i, on) }
                 v.onHold = { [weak self] i in self?.onHold?(i) }
@@ -180,9 +186,11 @@ final class PartsPanel: StagePanel {
             for (v, l) in zip(labelRows, ls) { v.update(l) }
         }
         setSelected(sel)
+        for v in groupRows { v.isCursor = v.group.id == headCursor }
     }
 
     func setSelected(_ pi: Int) {
+        if selected != pi { headCursor = nil }
         selected = pi
         for v in rows { v.isSelected = v.index == pi }
         if let v = row(for: pi) { v.scrollToVisible(v.bounds) }
@@ -200,19 +208,60 @@ final class PartsPanel: StagePanel {
         rows.filter { $0.superview != nil && !$0.isHidden }.sorted { $0.frame.minY < $1.frame.minY }
     }
 
-    /// The list's keys: ↑ ↓ select the part above or below, Return opens its material, Space shows or hides it.
+    func dropHeadCursor() { headCursor = nil }
+
+    /// Folder rows and part rows as listed, for the keys that walk both.
+    private var walked: [NSView] {
+        (groupRows as [NSView] + shownParts).filter { $0.superview != nil && !$0.isHidden }.sorted { $0.frame.minY < $1.frame.minY }
+    }
+
+    /// Selects `v`'s part, or stands on the folder it is.
+    private func land(on v: NSView?) {
+        if let g = v as? GroupRowView { headCursor = g.group.id; g.scrollToVisible(g.bounds) }
+        else if let p = v as? PartRowView { headCursor = nil; if p.index != selected { onSelect?(p.index) } }
+    }
+
+    /// A folder under the keys: ← shuts it, → opens it and goes to its first part, ↑ ↓ step to the row beside it,
+    /// Return picks its parts.
+    private func headKey(_ head: GroupRowView, _ code: UInt16) -> Bool {
+        let g = head.group
+        switch code {
+        case 123: if !g.collapsed { onGroupToggle?(g.id) }
+        case 124:
+            if g.collapsed { onGroupToggle?(g.id) }
+            land(on: g.members.lazy.compactMap { self.row(for: $0) }.first)
+        case 125, 126:
+            let all = walked
+            if let i = all.firstIndex(where: { ($0 as? GroupRowView)?.group.id == g.id }) {
+                let to = i + (code == 125 ? 1 : -1)
+                if to >= 0, to < all.count { land(on: all[to]) }
+            }
+        case 36, 76: headCursor = nil; onGroupPick?(g.id)
+        default: return false
+        }
+        return true
+    }
+
+    /// The list's keys: ↑ ↓ select the part above or below, ← goes to its folder, Return opens its material, Space
+    /// shows or hides it.
     func key(_ e: NSEvent) -> Bool {
         if Document.mutated("partsKeysIgnored") { return false }
+        if e.keyCode == 53 { return onEscape?() == true }
+        if let id = headCursor, let head = groupRow(id), !Document.mutated("partsSidewaysIgnored") { return headKey(head, e.keyCode) }
         let shown = shownParts
         let at = shown.firstIndex { $0.index == selected }
         switch e.keyCode {
+        case 123, 124:
+            if Document.mutated("partsSidewaysIgnored") { return false }
+            if e.keyCode == 123, let at { headCursor = groupRows.first { $0.group.members.contains(shown[at].index) }?.group.id }
+            return true
         case 125, 126:
             guard !shown.isEmpty else { return true }
             let next = at.map { min(shown.count - 1, max(0, $0 + (e.keyCode == 125 ? 1 : -1))) } ?? (e.keyCode == 125 ? 0 : shown.count - 1)
             onSelect?(shown[next].index)
             return true
         case 36, 76:
-            if let at { onDoubleClick?(shown[at].index) }
+            if let at, takeRow?(shown[at].index) != true { onDoubleClick?(shown[at].index) }
             return true
         case 49:
             if let at { onEye?(shown[at].index, !shown[at].row.visible) }
@@ -410,6 +459,7 @@ final class PartRowView: NSView, NSTextFieldDelegate {
 
     override func mouseDown(with e: NSEvent) {
         pressAt = e.locationInWindow; dragging = false
+        partsPanel?.dropHeadCursor()
         if let l = superview as? PartsListView { window?.makeFirstResponder(l) }
         if !e.modifierFlags.intersection([.command, .shift]).isEmpty, !row.fixed { onPick?(index); return }
         guard e.clickCount >= 2 else { onSelect?(index); return }
@@ -492,6 +542,8 @@ final class GroupRowView: NSView, NSTextFieldDelegate {
     let group: PartsPanel.Group
     let label = NSTextField(labelWithString: "")
     let disclosure = NSButton(title: "", target: nil, action: nil)
+    /// The list's keys stand on this folder.
+    var isCursor = false { didSet { if isCursor != oldValue { needsDisplay = true } } }
     var onToggle: ((String) -> Void)?, onRename: ((String, String) -> Void)?, menuFor: ((String) -> NSMenu?)?, onPick: ((String) -> Void)?
     private(set) var field: NSTextField?
     private var cancelled = false
@@ -537,6 +589,12 @@ final class GroupRowView: NSView, NSTextFieldDelegate {
     }
     required init?(coder: NSCoder) { fatalError() }
 
+    override func draw(_ dirty: NSRect) {
+        guard isCursor else { return }
+        NSColor.keyboardFocusIndicatorColor.setStroke()
+        let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 2), xRadius: 5, yRadius: 5)
+        ring.lineWidth = 2; ring.stroke()
+    }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard let p = superview.map({ convert(point, from: $0) }), bounds.contains(p) else { return nil }

@@ -23,7 +23,8 @@ final class Viewport: MTKView, MTKViewDelegate {
     var onCameraChanged: (() -> Void)?
     /// The drawable size the view's cut was last asked at.
     var cutSizeRef = CGSize.zero
-    var camera: OrbitCamera? { didSet { if let c = camera { orbitHeld = OrbitCamera.held(orbitHeld, distance: c.distance, subjectRadius: subjectRadius) }; if camera != oldValue { onCameraChanged?(); restart(); gumball?.needsDisplay = true; compass.basis = camera?.basis; if camera?.shift != oldValue?.shift { let z = camera?.shift ?? .zero; controls.look.shiftV.show(z.y); controls.look.shiftH.show(z.x) }; if !Document.mutated("decalOutlineStale") { refreshDecalOutline() } } } }
+    var camera: OrbitCamera? { didSet { if let c = camera { orbitHeld = OrbitCamera.held(orbitHeld, distance: c.distance, subjectRadius: subjectRadius) }; if camera != oldValue { onCameraChanged?(); restart(); gumball?.needsDisplay = true; rigOverlay.needsDisplay = true; compass.basis = camera?.basis; if camera?.shift != oldValue?.shift { let z = camera?.shift ?? .zero; controls.look.shiftV.show(z.y); controls.look.shiftH.show(z.x) }; if let f = camera?.fovDegrees, f != oldValue?.fovDegrees { controls.look.showLens(fov: f) }; if !Document.mutated("decalOutlineStale") { refreshDecalOutline() } } } }
+    let rigOverlay = RigOverlayView()
     /// The gumball over the selected part (Gumball.swift), and the nav cluster's toggle for it.
     weak var gumball: GumballView?
     /// The nav stack starts well below the top edge (a full-screen mouse at the top reveals the menu bar); a short stage shrinks this gap first.
@@ -126,6 +127,12 @@ final class Viewport: MTKView, MTKViewDelegate {
     let parts = PartsPanel()
     /// Compare A / B holds the camera between its two captures: orbit, pan and zoom do nothing.
     var cameraLocked = false
+    /// The picked view's name while it is locked: orbit, pan, zoom and roll rest until another view is picked.
+    var lockedView: String?
+    /// The twist under way; `onTwistTake` says whether the studio may have it, `onTwist` turns it (degrees from where it was taken).
+    var twist: TwistGesture?
+    var onTwistTake: (() -> Bool)?
+    var onTwist: ((Double, Bool) -> Void)?
     /// True while a render runs: a person's gestures leave the view where the render started it (Document.viewHeldForJob).
     var jobHoldsView: (() -> Bool)?
     private var lastHoldNote = Date.distantPast
@@ -162,11 +169,13 @@ final class Viewport: MTKView, MTKViewDelegate {
     }
     /// Measures the frame again; when it moved, the box, the trace and the overlays follow.
     func updateViewFrame() {
+        rigOverlay.needsDisplay = true
         let f = ViewFrame.make(in: bounds.size, chrome: frameChrome, aspect: safeAspect)
         placeProgress(f.clear)
         guard f != viewFrame else { return }
         viewFrame = f
         safeBox.frameRect = f.rect
+        for case let m as MatchView in subviews { m.follow() }
         renderer?.viewFrame = Document.mutated("traceIgnoresFrame") ? nil : f
         restart()
         gumball?.needsDisplay = true
@@ -267,6 +276,9 @@ final class Viewport: MTKView, MTKViewDelegate {
         safeBox.autoresizingMask = [.width, .height]
         safeBox.aspect = safeAspect
         addSubview(safeBox)
+        rigOverlay.frame = bounds
+        rigOverlay.autoresizingMask = [.width, .height]
+        addSubview(rigOverlay)
 
         progressBox.translatesAutoresizingMaskIntoConstraints = false
         progressLabel.font = .systemFont(ofSize: 13, weight: .medium)
@@ -277,6 +289,7 @@ final class Viewport: MTKView, MTKViewDelegate {
         progressBox.isHidden = true
         addSubview(progressBox)
         addSubview(statsHUD)
+        statsHUD.onHold = { [weak self] on in self?.showsRaw = on }
         NSLayoutConstraint.activate([
             statsHUD.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
             statsHUD.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
@@ -667,6 +680,9 @@ final class Viewport: MTKView, MTKViewDelegate {
     var renderStillButton: NSButton { renderButton }
     func guidesChanged() { safeBox.guides = Prefs.safeGuides }
     var safeGuidesShown: String { safeBox.guides }
+    /// The background's lightness behind the picture, and the view frame's middle.
+    var safeBoxEdgeGray: Double { safeBox.edgeGray }
+    var safeBoxMiddle: NSPoint { NSPoint(x: viewFrame.rect.midX, y: viewFrame.rect.midY) }
     /// The safe box (the view frame) in y-down view points, as the web's rtSafeBox places it.
     var safeBoxRect: CGRect? { let r = viewFrame.rect; return CGRect(x: r.minX, y: bounds.height - r.maxY, width: r.width, height: r.height) }
 
@@ -720,13 +736,27 @@ final class Viewport: MTKView, MTKViewDelegate {
         var rate = 0.0
         if let a = rateMarks.first, let b = rateMarks.last, b.t > a.t { rate = Double(b.spp - a.spp) / (b.t - a.t) }
         if spp < sampleLimit && !isPaused || inFlight { accumEnd = now }
+        statsHUD.holds = r.smooths(at: spp)
         let shown = Document.mutated("statsFrozen") ? (statsFrozenSpp ?? spp) : spp
         if statsFrozenSpp == nil { statsFrozenSpp = spp }
         let seconds = accumStart.map { max(0, (spp >= sampleLimit || isPaused ? accumEnd : now) - $0) } ?? 0
         statsHUD.set(StatsReadout(spp: shown, cap: sampleLimit, perSecond: rate, seconds: seconds, width: r.width, height: r.height,
-                                  backend: r.k.backend == .lean ? "RT" : "BVH",
+                                  backend: r.k.backend == .lean ? "RT" : "BVH", bounces: r.bounces,
                                   regionSpp: region != nil ? max(0, spp - outsideSpp) : nil).lines)
     }
+
+    /// The stage without the preview's denoise while the readout is held: the same samples presented again, nothing restarts.
+    var showsRaw: Bool {
+        get { renderer?.presentsRaw ?? false }
+        set {
+            guard let r = renderer, r.presentsRaw != newValue else { return }
+            r.presentsRaw = newValue
+            needsPresent = true; isPaused = false
+        }
+    }
+    var statsFrame: NSRect { statsHUD.frame }
+    /// Whether the readout takes a press now (a script reads it).
+    var statsHolds: Bool { statsHUD.holds }
 
     /// What the readout shows now (a script reads it): its text, whether it is up, and the viewport's own count and cap.
     var statsState: (visible: Bool, text: String, spp: Int, cap: Int) { (!statsHUD.isHidden, statsHUD.text, spp, sampleLimit) }
@@ -808,6 +838,8 @@ final class Viewport: MTKView, MTKViewDelegate {
 
     /// A material changed on the GPU: accumulation restarts and the time to the first new frame is measured.
     func materialChanged() {
+        renderer?.refreshAim()   // every change to the geometry comes through here
+        rigOverlay.needsDisplay = true
         lastApplyMs = nil
         applyStart = CACurrentMediaTime()
         applyGeneration = frameGeneration + 1
@@ -850,7 +882,7 @@ final class Viewport: MTKView, MTKViewDelegate {
     /// (0.7–3.0 s for a 5-million-triangle glass scene on an M1 Max), and while it runs macOS stops the still's own
     /// buffers beside it ("Impacting Interactivity", kIOGPUCommandBufferCallbackErrorImpactingInteractivity).
     var holdsForStill = false {
-        didSet { if oldValue && !holdsForStill && renderer != nil { isPaused = false } }
+        didSet { rigOverlay.needsDisplay = true; if oldValue && !holdsForStill && renderer != nil { isPaused = false } }
     }
 
     private func drawFrame() {
@@ -1168,10 +1200,44 @@ final class Viewport: MTKView, MTKViewDelegate {
             if Date().timeIntervalSince(lastHoldNote) > 2.5 { lastHoldNote = Date(); flash("The view holds still while this renders.", seconds: 2.5) }
             return
         }
-        guard !cameraLocked, var c = camera else { return }
+        guard !cameraLocked, var c = camera, !viewRests() else { return }
         change(&c, Double(max(bounds.height, 1)))   // orbit turns per view height; pan reads the frame's (panHeight)
         noteMotion()
         camera = c
+    }
+
+    // MARK: placing the photo
+
+    /// With the photo's Lock off the stage's own gestures place the photo instead of moving the camera.
+    var photoLoose: (() -> Bool)?
+    /// About a point, scaled and turned (degrees, clockwise), then moved; points and moves in frame heights from the
+    /// frame's center, y down. `final` ends the gesture.
+    var onPhotoPlace: ((_ about: SIMD2<Double>, _ scale: Double, _ turn: Double, _ by: SIMD2<Double>, _ final: Bool) -> Void)?
+    private var photoRest: DispatchWorkItem?
+    private var placing: Bool { photoLoose?() == true && jobHoldsView?() != true }
+    private func frameSpot(_ e: NSEvent) -> SIMD2<Double> {
+        let p = convert(e.locationInWindow, from: nil), r = viewFrame.rect
+        return SIMD2(Double(p.x - r.midX), Double(r.midY - p.y)) / Double(max(r.height, 1))
+    }
+    private func placeDone() { photoRest?.cancel(); photoRest = nil; onPhotoPlace?(.zero, 1, 0, .zero, true) }
+    /// A wheel has no release: the gesture ends when it rests.
+    private func placeRests() {
+        photoRest?.cancel()
+        let w = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.placeDone() } }
+        photoRest = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: w)
+    }
+    override func rotate(with e: NSEvent) {
+        guard placing else { twistStep(rotation: Double(e.rotation), magnification: 0, kind: Self.rotateGesture, phase: e.phase); return }
+        onPhotoPlace?(frameSpot(e), 1, -Double(e.rotation), .zero, false)
+        if e.phase == .ended { placeDone() } else { placeRests() }
+    }
+
+    /// True on a locked view, saying so (not at every step of a gesture).
+    func viewRests() -> Bool {
+        guard let name = lockedView, !Document.mutated("lockIgnored") else { return false }
+        if Date().timeIntervalSince(lastHoldNote) > 2.5 { lastHoldNote = Date(); flash("Camera locked at “\(name)”.", seconds: 2) }
+        return true
     }
 
     override var acceptsFirstResponder: Bool { true }
@@ -1182,7 +1248,7 @@ final class Viewport: MTKView, MTKViewDelegate {
         aiming = nil
         let p = convert(e.locationInWindow, from: nil)
         if regionArmed { regionStart = p; return }
-        if jobHoldsView?() != true, selectedPart >= 0, part(at: p) == selectedPart, let a = aimAnchor?(selectedPart), let n = camera?.basis.forward,
+        if jobHoldsView?() != true, !placing, selectedPart >= 0, part(at: p) == selectedPart, let a = aimAnchor?(selectedPart), let n = camera?.basis.forward,
            let h = planeHit(p, a, n) { aiming = (selectedPart, h, a, n) }
     }
     /// Where the camera ray through view point p meets the plane through a with normal n.
@@ -1207,6 +1273,11 @@ final class Viewport: MTKView, MTKViewDelegate {
             }
             return
         }
+        if placing {
+            let h = Double(max(viewFrame.rect.height, 1))
+            onPhotoPlace?(.zero, 1, 0, SIMD2(Double(e.deltaX), Double(e.deltaY)) / h, false)
+            return
+        }
         gesture { $0.orbit(dx: Double(e.deltaX), dy: Double(e.deltaY), height: $1) }
     }
     override func rightMouseDragged(with e: NSEvent) {
@@ -1229,6 +1300,7 @@ final class Viewport: MTKView, MTKViewDelegate {
         }
         if let g = aiming, mouseTravel > 6 { aiming = nil; onAimEnd?(g.part); return }
         aiming = nil
+        if placing && mouseTravel > 0 { placeDone(); if mouseTravel > 6 { return } }
         if mouseTravel <= 6 {
             if let take = onClickPoint, take(convert(e.locationInWindow, from: nil)) { return }
             if !e.modifierFlags.intersection([.shift, .command]).isEmpty {
@@ -1288,6 +1360,15 @@ final class Viewport: MTKView, MTKViewDelegate {
     /// Trackpad two-finger drag pans (content follows the fingers); a mouse wheel zooms, wheel
     /// away from you moving in, as OrbitControls' dolly.
     override func scrollWheel(with e: NSEvent) {
+        if placing {
+            let raw = e.scrollingDeltaY != 0 ? e.scrollingDeltaY : e.scrollingDeltaX   // Shift turns a wheel sideways
+            let d = Double(raw) * (e.hasPreciseScrollingDeltas ? 1 : 16) * (e.isDirectionInvertedFromDevice ? -1 : 1)
+            if e.modifierFlags.contains(.shift) { onPhotoPlace?(frameSpot(e), 1, d * 0.05, .zero, false) }
+            else { onPhotoPlace?(frameSpot(e), exp(d * 0.0015), 0, .zero, false) }
+            placeRests()
+            return
+        }
+        if twist?.taken == true { return }
         if e.hasPreciseScrollingDeltas {
             let s: Double = e.isDirectionInvertedFromDevice ? 1 : -1
             gesture { c, _ in c.pan(dx: s * Double(e.scrollingDeltaX), dy: s * Double(e.scrollingDeltaY), height: panHeight) }
@@ -1299,8 +1380,19 @@ final class Viewport: MTKView, MTKViewDelegate {
     }
 
     override func magnify(with e: NSEvent) {
-        gesture { [weak self] c, _ in c.dolly(1 / max(0.2, 1 + Double(e.magnification)), subjectRadius: self?.subjectRadius ?? 0, held: self?.orbitHeld ?? 0) }
-        if e.phase == .ended { onCameraGestureEnded?() }
+        if placing {
+            onPhotoPlace?(frameSpot(e), max(0.2, 1 + Double(e.magnification)), 0, .zero, false)
+            if e.phase == .ended { placeDone() } else { placeRests() }
+            return
+        }
+        pinch(Double(e.magnification), phase: e.phase)
+    }
+
+    /// A pinch step: the camera's zoom, unless the gesture has become a twist.
+    func pinch(_ m: Double, phase: NSEvent.Phase) {
+        if twistStep(rotation: 0, magnification: m, kind: Self.pinchGesture, phase: phase) { return }
+        gesture { [weak self] c, _ in c.dolly(1 / max(0.2, 1 + m), subjectRadius: self?.subjectRadius ?? 0, held: self?.orbitHeld ?? 0) }
+        if phase == .ended { onCameraGestureEnded?() }
     }
 
     // MARK: drag and drop

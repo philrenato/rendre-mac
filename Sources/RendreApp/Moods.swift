@@ -148,7 +148,8 @@ extension Document {
         if e.slug == env.slug { e.hdriRecipe = nil }
         s.env = e
         s.style = ImageStyle(wb: plan.style["wb"] ?? 6500, contrast: plan.style["contrast"] ?? 1, saturation: plan.style["saturation"] ?? 1,
-                             vignette: plan.style["vignette"] ?? 0, sharpen: plan.style["sharpen"] ?? 0).clamped
+                             vignette: plan.style["vignette"] ?? 0, sharpen: plan.style["sharpen"] ?? 0,
+                             trueColor: look.style.trueColor).clamped   // a mood keeps the tone map chosen
         s.bg = plan.bg
         s.mood = pick
         s.exposure = 1

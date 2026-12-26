@@ -4,7 +4,7 @@ import AppKit
 ///   about {do: "open"} — Rendre › About Rendre through the app delegate (the menu item's action); records `about`
 ///   about {do: "state"} — records `about` (open, floating, modal, resizable, appearance, each credit line's text and link)
 ///   about {do: "licenses"} — presses "Open-source licenses"; records `licenses` (the window, its components, texts shown)
-///   about {do: "text", id: "license"|"disclaimer"} — presses the copyright line's button; records `pressed`
+///   about {do: "text", id: "license"|"disclaimer", path?} — presses the copyright line's button; records `pressed` and the window's `text`
 ///   about {do: "prefs"} — opens Preferences beside it; records `prefsVisible` and `about`
 ///   about {do: "shot", path} — the open About panel and licenses window drawn side by side into one PNG
 ///   about {do: "close"} — closes the About panel and the licenses window
@@ -26,6 +26,10 @@ extension TestScript {
         case "text":
             rec["pressed"] = AboutCreditsPanel.press("about.own." + (a["id"] as? String ?? "license"))
             try await Task.sleep(nanoseconds: 300_000_000)
+            let title = "rendre: " + (a["id"] as? String ?? "license")
+            let win = NSApp.windows.first { $0.isVisible && $0.title.lowercased() == title }
+            rec["text"] = ((win?.contentView as? NSScrollView)?.documentView as? NSTextView)?.string
+            if let win, let path = a["path"] as? String { rec["shot"] = try screenshot(win, path) }
         case "prefs":
             (NSApp.delegate as? AppDelegate)?.showPreferences(nil)
             try await Task.sleep(nanoseconds: 400_000_000)
