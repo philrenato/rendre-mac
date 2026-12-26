@@ -1944,7 +1944,7 @@ final class Document: NSDocument {
         let recipe = Prefs.embedRecipe && !st.format.isEXR && !Self.mutated("recipeDropped") ? stillRecipe().map(Unchecked.init) : nil
         // the shadow catcher and mattes read the still's part ids; the catcher traces the floor even under Transparent
         // background, and Accurate a second time with every other part hidden (both jobs take the words at init)
-        let extras = (st.shadowCatcher || (st.mattes && !hdr) || st.backplate != nil) && !st.format.isEXR && !Self.mutated("stillExtrasIgnored")
+        let extras = (st.shadowCatcher || (st.mattes && !hdr)) && !st.format.isEXR && !Self.mutated("stillExtrasIgnored")
         // the catcher and mattes work on whole frames (the picture, its ids, the floor alone, a matte, the writer's copy:
         // about 36 bytes a pixel); past 40% of this Mac's memory they are refused before anything renders
         if extras {
@@ -1962,8 +1962,7 @@ final class Document: NSDocument {
         let base = { () -> StillSettings in
             var s = st
             if hdr, Self.mutated("hdrBaseDiffers") { s.denoise.toggle() }
-            // a cutout only as far as the backplate that fills it
-            if hdr { s.format = .png8; s.mattes = false; s.transparent = st.transparent && st.backplate != nil }
+            if hdr { s.format = .png8; s.mattes = false; s.transparent = false }
             return s
         }()
         let target = hdr ? tmp.appendingPathExtension("base.png") : url

@@ -4,8 +4,7 @@ import RendreShared
 
 /// The environment drawer, in the web's order: Rotation, Height and Intensity (each one slider and one
 /// typed field, the web's ranges and steps), Behind the model (surround / flat), Floor shadow and Floor reflection, Background
-/// color, Background image (the backplate a still lands on), then the studios as a
-/// two-column grid of thumbnails. Built once with its window; it only reflects the document's state.
+/// color, then the studios as a two-column grid of thumbnails. Built once with its window; it only reflects the document's state.
 @MainActor
 final class EnvironmentDrawer: GlassPanel {
     /// A studio was clicked.
@@ -29,10 +28,6 @@ final class EnvironmentDrawer: GlassPanel {
     let floorReflection = SliderRow(title: "Floor reflection", unit: "%", lo: 0, hi: 100, k: 1, digits: 0,
                                     tip: "How much the floor mirrors the model; 0 is matte")
     var onFloorShadow: ((Double, Bool) -> Void)?, onFloorReflection: ((Double, Bool) -> Void)?
-    /// Background image: Load… a picture the still composites over, or clear the one set.
-    let backplateButton = NSButton(title: "Load…", target: nil, action: nil)
-    var onBackplate: (() -> Void)?
-    @objc private func backplatePressed() { onBackplate?() }
     /// Photo: the button without one; its name with Swap and Clear, its placement and its blur with one.
     let photoButton = NSButton(title: "Photo", target: nil, action: nil)
     private let photoName = NSTextField(labelWithString: "")
@@ -133,20 +128,10 @@ final class EnvironmentDrawer: GlassPanel {
         floorShadow.onChange = { [weak self] v, f in self?.onFloorShadow?(v / 100, f) }
         floorReflection.onChange = { [weak self] v, f in self?.onFloorReflection?(v / 100, f) }
         floorShadow.show(100); floorReflection.show(62)
-        let bpLabel = NSTextField(labelWithString: "Background image")
-        bpLabel.font = .systemFont(ofSize: 11)
-        bpLabel.textColor = .quietText
-        backplateButton.bezelStyle = .push; backplateButton.controlSize = .small; backplateButton.font = .systemFont(ofSize: 11)
-        backplateButton.target = self; backplateButton.action = #selector(backplatePressed)
-        tip(backplateButton, "A backplate: the still lands on this picture (Transparent background comes on)")
-        backplateButton.setAccessibilityLabel("Background image")
-        let bpRow = NSStackView(views: [bpLabel, NSView(), backplateButton])
-        bpRow.orientation = .horizontal
-
         hdriButton.bezelStyle = .push; hdriButton.controlSize = .small; hdriButton.font = .systemFont(ofSize: 11)
         hdriButton.target = self; hdriButton.action = #selector(hdriPressed)
         tip(hdriButton, "Move, tint or add the studio's lights")
-        let controls = NSStackView(views: [rot, height, intensity, behindRow] + buildPhotoRows() + [floorShadow, floorReflection, bgRow, bpRow, hdriButton])
+        let controls = NSStackView(views: [rot, height, intensity, behindRow] + buildPhotoRows() + [floorShadow, floorReflection, bgRow, hdriButton])
         controls.orientation = .vertical
         controls.alignment = .leading
         controls.spacing = 8
@@ -266,13 +251,6 @@ final class EnvironmentDrawer: GlassPanel {
         floorReflection.textField.isEnabled = floorReflection.slider.isEnabled
         Tooltips.set(floorReflection.slider, whiteFloor ? "A white background paints the floor flat: no reflection shows"
                                                        : "How much the floor mirrors the model; 0 is matte")
-    }
-
-    /// The backplate's file name on the button, or Load….
-    func showBackplate(_ u: URL?) {
-        backplateButton.title = u.map { n in let s = n.lastPathComponent; return s.count > 16 ? String(s.prefix(14)) + "…" : s } ?? "Load…"
-        backplateButton.state = u != nil ? .on : .off
-        Tooltips.set(backplateButton, u == nil ? "A backplate: the still lands on this picture (Transparent background comes on)" : "Clear the background image")
     }
 
     /// Shows a state without reporting it back.

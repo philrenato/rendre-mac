@@ -56,32 +56,6 @@ enum StillPost {
         if FileManager.default.fileExists(atPath: u.path) { _ = try FileManager.default.replaceItemAt(u, withItemAt: tmp) } else { try FileManager.default.moveItem(at: tmp, to: u) }
     }
 
-    /// The still (straight alpha) over a picture scaled to cover the frame and centered: the backplate composite.
-    static func over(_ p: Pixels, backplate u: URL) throws -> Pixels {
-        guard let src = CGImageSourceCreateWithURL(u as CFURL, nil), let bg = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
-            throw StillJob.Failure(description: "the background image \(u.lastPathComponent) could not be read")
-        }
-        var b = [UInt8](repeating: 0, count: p.w * p.h * 4)
-        guard let ctx = CGContext(data: &b, width: p.w, height: p.h, bitsPerComponent: 8, bytesPerRow: p.w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw StillJob.Failure(description: "no context") }
-        let k = max(Double(p.w) / Double(bg.width), Double(p.h) / Double(bg.height))
-        let dw = Double(bg.width) * k, dh = Double(bg.height) * k
-        ctx.interpolationQuality = .high
-        ctx.draw(bg, in: CGRect(x: (Double(p.w) - dw) / 2, y: (Double(p.h) - dh) / 2, width: dw, height: dh))
-        var out = p
-        let m = Double(p.max)
-        // rows: the context's row 0 is the image's top, as Pixels' is
-        for i in 0 ..< p.w * p.h {
-            let a = Double(p.px[i * 4 + 3]) / m
-            for c in 0 ..< 3 {
-                let fg = Double(p.px[i * 4 + c]) / m, back = Double(b[i * 4 + c]) / 255
-                out.px[i * 4 + c] = UInt16((fg * a + back * (1 - a)) * m + 0.5)
-            }
-            out.px[i * 4 + 3] = UInt16(p.max)
-        }
-        return out
-    }
-
     static func ids(_ u: URL, count n: Int) throws -> [UInt32] {
         let d = try Data(contentsOf: u)
         guard d.count >= n * 4 else { throw StillJob.Failure(description: "the part ids are short") }
@@ -153,10 +127,6 @@ extension Document {
             if !text.isEmpty { try PNGText.add(file: url, text) }
         } else if st.transparent == false {
             for k in 0 ..< beauty.w * beauty.h { beauty.px[k * 4 + 3] = UInt16(beauty.max) }
-        }
-        if let bp = st.backplate {
-            try StillPost.write(try StillPost.over(beauty, backplate: bp), to: url, type: st.format.type, properties: st.fileProperties)
-            if !text.isEmpty { try PNGText.add(file: url, text) }
         }
         guard st.mattes else { return }
         try writeMattes(beauty: beauty, ids: ids, parts: parts, beside: url)

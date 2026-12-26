@@ -4,12 +4,11 @@ import RendreScene
 
 /// The environment drawer's Floor shadow (look.floorShadow: the white floor's shadow, u.stage.y = 1 − it, and the
 /// shadow catcher's strength) and Floor reflection (the Floor's own roughness, as Edit Floor Material sets it), and its
-/// Background image (the still's backplate).
+/// Photo rows.
 extension Document {
     func wireFloor(_ ed: EnvironmentDrawer) {
         ed.onFloorShadow = { [weak self] v, f in self?.setFloorShadow(v, final: f) }
         ed.onFloorReflection = { [weak self] v, f in self?.setFloorReflection(v, final: f) }
-        ed.onBackplate = { [weak self] in self?.backplatePressed() }
         ed.onPhotoChoose = { [weak self] in self?.choosePhoto() }
         ed.onPhotoClear = { [weak self] in self?.clearPhoto() }
         ed.onPhotoLock = { [weak self] on in self?.editPhoto(final: true, "Lock Photo") { $0.lock = on } }
@@ -31,7 +30,6 @@ extension Document {
         // over a photo the floor is the photo's: its own reflection, and no white background painting it
         let shot = photo.flatMap { $0.on ? $0 : nil }
         envDrawer?.showFloor(shadow: floorShadow, reflection: shot?.refl ?? floorReflection, whiteFloor: shot == nil && floorIsBackdrop)
-        envDrawer?.showBackplate(stillSettings.backplate)
     }
 
     /// Live while held (the present pass alone: nothing re-traces), one undo step on release.
@@ -71,34 +69,5 @@ extension Document {
         let from = matDragStart ?? old
         matDragStart = nil
         commitPart(g, s, from: from, actionName: "Floor Reflection")
-    }
-
-    /// Background image: Load… a picture (Transparent background comes on with it), or clear the one set.
-    func backplatePressed() {
-        if stillSettings.backplate != nil {
-            stillSettings.backplate = nil
-            showFloorRows()
-            viewport?.flash("Background image cleared.", seconds: 1.8)
-            return
-        }
-        if let u = Self.scriptBackplate { setBackplate(u); return }
-        guard let w = windowControllers.first?.window else { return }
-        let p = NSOpenPanel()
-        p.allowedContentTypes = [.png, .jpeg, .heic, .tiff]
-        p.beginSheetModal(for: w) { [weak self] r in
-            guard r == .OK, let u = p.url else { return }
-            MainActor.assumeIsolated { self?.setBackplate(u) }
-        }
-    }
-
-    /// A script run's answer to the backplate's open panel.
-    nonisolated(unsafe) static var scriptBackplate: URL?
-
-    func setBackplate(_ u: URL) {
-        stillSettings.backplate = u
-        rememberStill(stillSettings)
-        if !stillSettings.transparent { setTransparent(true) }
-        showFloorRows()
-        viewport?.flash("Background image set — Render to land the product on it. Pick a studio that matches its light.", seconds: 3.6)
     }
 }

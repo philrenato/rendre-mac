@@ -62,8 +62,6 @@ struct StillSettings: Equatable, Sendable {
     var shadowCatcher = false, shadowAccurate = false, shadowStrength = 1.6
     /// Per-part mattes: a folder beside the still holding the beauty and one cutout per part.
     var mattes = false
-    /// A backplate (rt.backplate): the still renders as a cutout and lands on this picture, filling the frame.
-    var backplate: URL?
     /// An exact pixel size in place of longEdge × aspect (typed W × H, a Batch row's W and H).
     var width: Int?
     var height: Int?

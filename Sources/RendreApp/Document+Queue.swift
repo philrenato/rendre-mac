@@ -613,7 +613,7 @@ extension Document {
         let display = !st.format.isEXR, png = st.format == .png8 || st.format == .png16
         let hasFloor = (viewport?.renderer?.scene.groundPart ?? -1) >= 0 && !floorHiddenByScene
         return RenderJob(W: W, H: H, spp: st.samples, denoise: st.denoise, accurateShadow: display && st.shadowCatcher && st.shadowAccurate && hasFloor,
-                         extras: display && (st.shadowCatcher || st.mattes || st.backplate != nil),
+                         extras: display && (st.shadowCatcher || st.mattes),
                          envLayer: png && Prefs.embedAfterImage && Prefs.embedAfterImageEnv, cutout: st.transparent && !(display && st.shadowCatcher), catcher: display && st.shadowCatcher)
     }
 

@@ -196,7 +196,7 @@ extension Document {
             while !environmentSettled && Date() < end { try? await Task.sleep(nanoseconds: 20_000_000) }
             var st = stillSettings
             st.width = W; st.height = H; st.samples = 16; st.denoise = false; st.format = .png8
-            st.transparent = false; st.shadowCatcher = false; st.mattes = false; st.backplate = nil
+            st.transparent = false; st.shadowCatcher = false; st.mattes = false
             let u = tmp.appendingPathComponent("fit\(k).png"), ip = tmp.appendingPathComponent("fit\(k).ids").path
             let res: Result<StillResult, Error> = await withCheckedContinuation { cont in
                 startStill(st, to: u, debug: StillDebug(idsPath: ip), viewAspect: A, hudPrefix: "Fitting the mood", announce: false, remember: false) {

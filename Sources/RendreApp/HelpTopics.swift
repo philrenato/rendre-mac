@@ -103,8 +103,8 @@ enum HelpTopics {
         ], aliases: ["image size", "print size", "resolution", "dpi", "ppi", "inches", "cm", "pixels", "width", "height", "lock aspect", "aspect", "aspect ratio", "custom", "poster", "dimensions"]),
         HelpTopic(id: "floor", title: "Floor shadow and reflection", parts: [
             .mac("In the environment drawer, Floor shadow sets the shadow on a white floor and in a shadow-catcher still (0 is off), and Floor reflection how much the floor mirrors the model (it is the Floor’s own gloss)."),
-            .mac("Background image sets a picture the still lands on."),
-        ], commands: ["view.background"], aliases: ["ground shadow", "ground shadows", "ground reflection", "ground reflections", "floor shadow", "floor reflection", "shadow", "reflection", "backplate", "background image", "back plate"]),
+            .mac("Photo, in the same drawer, puts a picture behind the model, on the stage and in every render."),
+        ], commands: ["view.background"], aliases: ["ground shadow", "ground shadows", "ground reflection", "ground reflections", "floor shadow", "floor reflection", "shadow", "reflection", "photo", "background photo", "backplate", "background image", "back plate"]),
         HelpTopic(id: "shift", title: "Camera shift and guides", parts: [
             .web("Shift moves the picture up, down or sideways without turning the camera, the way a tilt-shift lens does."),
             .web("Auto-straighten levels the camera and shifts it so vertical edges stay vertical: tall products stop leaning."),
@@ -358,7 +358,7 @@ enum HelpTopics {
             .mac(" are in LOOK › Image Style. Both redraw as you drag and never re-render."),
         ], control: "look.styleFold", aliases: ["bloom", "glow", "chromatic aberration", "fringe", "lens look", "post"]),
         HelpTopic(id: "imageStyle", title: "Image style", parts: [
-            .web("Image style — the Image style fold below Exposure grades the finished picture and never re-renders: White balance in kelvin (6500 K is neutral, lower is cooler, higher warmer), Contrast, Saturation (0 is black and white), Vignette (darkens the corners), Sharpen, Bloom (a soft glow off bright highlights and emitters) and Chromatic aberration (faint color fringes at the frame’s edges)."),
+            .web("Image style — the Image style fold below Exposure grades the finished picture and never re-renders:"), .web("White balance in kelvin (6500 K is neutral, lower is cooler, higher warmer), Contrast, Saturation (0 is black and white), Vignette (darkens the corners), Sharpen, Bloom (a soft glow off bright highlights and emitters) and Chromatic aberration (faint color fringes at the frame’s edges)."),
             .web("Stills, films, turntables, batch frames and the contact sheet all get the same grade; EXR files and render passes stay scene-linear and ungraded."),
         ], control: "look.styleFold",
            aliases: ["white balance", "kelvin", "temperature", "contrast", "saturation", "vignette", "sharpen", "grade", "image style"]),

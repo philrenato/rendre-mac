@@ -2,20 +2,18 @@ import AppKit
 import UniformTypeIdentifiers
 import RendreDoc
 
-/// What choosing or clearing a photo changes: the record, the frame it shapes, and the cutout settings it turns off.
+/// What choosing or clearing a photo changes: the record, the frame it shapes, and the cutout it turns off.
 struct PhotoState {
     var record: PhotoRecord?
     var aspect: Double
     var longEdge: Int
     var transparent: Bool
-    var backplate: URL?
 }
 
 /// The photo behind the model (rendre.html rt.photo): look.photo with look.frame, one undo step a change.
 extension Document {
     var photoState: PhotoState {
-        PhotoState(record: photo, aspect: stillSettings.aspect, longEdge: stillSettings.longEdge, transparent: stillSettings.transparent,
-                   backplate: stillSettings.backplate)
+        PhotoState(record: photo, aspect: stillSettings.aspect, longEdge: stillSettings.longEdge, transparent: stillSettings.transparent)
     }
 
     /// The stage takes the record as it stands; a change the tracer reads starts the samples over.
@@ -37,7 +35,6 @@ extension Document {
             viewport?.safeAspect = docAspect
             filmCard?.sync(); animRenderCard?.sync(); turntableCard?.sync(); shotsCard?.sync()
         }
-        stillSettings.backplate = s.backplate
         setTransparent(s.transparent)
         applyPhoto(from: old)
         showFloorRows()
@@ -84,7 +81,7 @@ extension Document {
         }
     }
 
-    /// A picture file becomes the photo: the frame takes its shape and size, the cutout and its backplate go off and the
+    /// A picture file becomes the photo: the frame takes its shape and size, the cutout goes off and the
     /// Floor shows (the shadow falls on it).
     func setPhotoFile(_ url: URL) {
         guard viewport?.renderer != nil, !viewHeldForJob else { return }
@@ -94,7 +91,7 @@ extension Document {
         let from = photoState
         floorHiddenByScene = false
         var s = from
-        s.record = p; s.transparent = false; s.backplate = nil
+        s.record = p; s.transparent = false
         s.aspect = p.w / p.h; s.longEdge = Int(max(p.w, p.h))
         applyPhotoState(s)
         guard viewport?.renderer?.photoShown == true else {

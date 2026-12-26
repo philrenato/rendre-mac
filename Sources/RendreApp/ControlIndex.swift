@@ -48,7 +48,7 @@ enum ControlIndex {
         "lock aspect": "lock aspect ratio constrain proportions keep proportions",
         "views": "save camera camera view add camera cycle cameras saved view camera list",
         "save view": "save camera camera view add camera",
-        "background image": "backplate back plate photo background plate",
+        "photo": "backplate back plate background image background photo background plate",
         "floor shadow": "ground shadow ground shadows shadow off",
         "floor reflection": "ground reflection ground reflections reflections off",
         "region": "region render render region",

@@ -1429,7 +1429,6 @@ final class TestScript {
             st.shadowCatcher = a["shadowCatcher"] as? Bool ?? false; st.shadowAccurate = a["accurate"] as? Bool ?? false
             if let v = a["strength"] as? Double { st.shadowStrength = v }
             st.mattes = a["mattes"] as? Bool ?? false
-            if let b = a["backplate"] as? String { st.backplate = URL(fileURLWithPath: b); st.transparent = true }
             d.setRenderAspect(st.aspect)
             d.setTransparent(st.transparent)
             var dbg = StillDebug()
@@ -4128,7 +4127,6 @@ final class TestScript {
             let d = try doc()
             guard let vp = d.viewport else { throw TestError("no viewport") }
             if let n = a["viewName"] as? String { Document.scriptViewName = n }
-            if let p = a["backplate"] as? String { Document.scriptBackplate = URL(fileURLWithPath: p) }
             if let ap = a["openSheet"] as? Bool, ap, d.stillSheetOpen == nil { d.renderStill(nil); try await Task.sleep(nanoseconds: 400_000_000) }
             if let f = a["format"] as? String, let fmt = StillFormat(rawValue: f) { d.stillSettings.format = fmt; if let sh = d.stillSheetOpen { sh.show(d.stillSettings) } }
             if let p = a["sheetShot"] as? String, let sh = d.stillSheetOpen { rec["sheetShot"] = try screenshot(sh.window, p) }
@@ -4142,7 +4140,7 @@ final class TestScript {
             let st = d.stillSettings, ip = vp.controls.look.image
             rec["settings"] = ["w": st.size.w, "h": st.size.h, "aspect": st.aspect, "longEdge": st.longEdge, "exact": st.width != nil,
                                "unit": st.unit.rawValue, "dpi": st.dpi, "lock": st.lockAspect, "format": st.format.rawValue,
-                               "transparent": st.transparent, "backplate": st.backplate?.path ?? ""]
+                               "transparent": st.transparent]
             rec["panel"] = ["aspectSeg": ip.aspect.selectedSegment, "size": ip.size.titleOfSelectedItem ?? "", "w": ip.w.stringValue, "h": ip.h.stringValue,
                             "ratio": [ip.ratioW.stringValue, ip.ratioH.stringValue], "ratioShown": !ip.ratioRow.isHiddenOrHasHiddenAncestor,
                             "unit": ip.unit.titleOfSelectedItem ?? "", "dpi": ip.dpi.stringValue, "dpiShown": !ip.dpi.isHiddenOrHasHiddenAncestor,
@@ -4163,7 +4161,7 @@ final class TestScript {
                 rec["floor"] = ["shadow": d.floorShadow, "reflection": d.floorReflection ?? -1, "backdrop": d.floorIsBackdrop,
                                 "shadowShown": ed.floorShadow.textField.stringValue, "reflectionShown": ed.floorReflection.textField.stringValue,
                                 "reflectionEnabled": ed.floorReflection.slider.isEnabled, "word189": Double(vp.renderer?.lookWord(189) ?? -1),
-                                "backplateTitle": ed.backplateButton.title]
+                                "hasBackplateRow": ControlIndex.walk(ed).contains { $0.name.lowercased().contains("background image") }]
             }
             rec["region"] = vp.controls.regionButton.state == .on
             rec["guides"] = vp.controls.guidesSeg.selectedSegment
@@ -4739,7 +4737,6 @@ final class TestScript {
         case "env.floorShadowField": d.envDrawer?.floorShadow.textField
         case "env.floorReflection": d.envDrawer?.floorReflection
         case "env.floorReflectionField": d.envDrawer?.floorReflection.textField
-        case "env.backplate": d.envDrawer?.backplateButton
         case "view.region": vp.controls.regionButton
         case "view.guides": vp.controls.guidesSeg
         case "sheet.size": d.stillSheetOpen?.sizeSeg

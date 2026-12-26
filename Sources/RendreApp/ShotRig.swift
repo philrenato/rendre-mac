@@ -78,7 +78,7 @@ struct ShotPreset: Equatable {
         ShotPreset(id: "still_back", name: "Back", tags: "rear elevation", az: [180, 180], el: [6, 6], fov: [28, 28], rad: 1.7, aspect: 0.8),
         ShotPreset(id: "still_top", name: "Top / Flat Lay", tags: "straight down · lay-flat", az: [0, 0], el: [84, 84], fov: [34, 34], rad: 1.6, aspect: 1.0),
         ShotPreset(id: "still_detail", name: "Detail Callout", tags: "target a part · tight fov", az: [25, 25], el: [12, 12], fov: [20, 20], rad: 1.2, aspect: 1.0, wantsPart: true),
-        ShotPreset(id: "still_lifestyle", name: "Lifestyle Context", tags: "wide · pairs with Background image + Shadow-catcher", az: [18, 18], el: [10, 10], fov: [50, 50], rad: 2.4, aspect: 1.7778),
+        ShotPreset(id: "still_lifestyle", name: "Lifestyle Context", tags: "wide · pairs with Photo", az: [18, 18], el: [10, 10], fov: [50, 50], rad: 2.4, aspect: 1.7778),
     ]
 
     /// An rt.customShots entry (Save as new shot): id, kind, name, tags, az, el, w, dur, target {mode, uid}, fov,
