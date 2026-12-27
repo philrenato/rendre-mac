@@ -94,11 +94,11 @@ extension Document {
         let seq = ex.solveSeq
         ex.solving = true
         vp.showProgress("Working out how it comes apart…", fraction: 0.5)
-        let box = Unchecked(parts), done = Unchecked(then), me = Unchecked(self)
+        let box = Unchecked(parts), done = Unchecked(then), me = Unchecked(self), how = Unchecked(pattern)
         Self.exInFlight += 1; Self.exInFlightMost = max(Self.exInFlightMost, Self.exInFlight)
         DispatchQueue.global(qos: .userInitiated).async {
             let t0 = CACurrentMediaTime()
-            let s = Unchecked(Explodre.solve(parts: box.value, indices: only, groundY: gy, pattern: pattern, alongAxis: axis))
+            let s = Unchecked(Explodre.solve(parts: box.value, indices: only, groundY: gy, pattern: how.value, alongAxis: axis))
             let ms = (CACurrentMediaTime() - t0) * 1000
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {

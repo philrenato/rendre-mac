@@ -376,7 +376,7 @@ enum ControlIndex {
             lastMenu = (menu.items.map(\.title), item?.title ?? "", li)
             lastNote = "\(e.place) › \(e.name)"
             if TestScript.path != nil {
-                let t = Timer(timeInterval: 0.8, repeats: false) { _ in menu.cancelTracking() }
+                let m = Unchecked(menu), t = Timer(timeInterval: 0.8, repeats: false) { _ in MainActor.assumeIsolated { m.value.cancelTracking() } }
                 RunLoop.main.add(t, forMode: .common)
             }
             menu.popUp(positioning: item, at: NSPoint(x: row.bounds.midX, y: row.bounds.midY), in: row)
@@ -392,7 +392,7 @@ enum ControlIndex {
         lastMenu = (menu.items.map(\.title), item?.title ?? "", pi)
         lastNote = "\(e.place) › \(e.name)"
         if TestScript.path != nil {
-            let t = Timer(timeInterval: 0.8, repeats: false) { _ in menu.cancelTracking() }
+            let m = Unchecked(menu), t = Timer(timeInterval: 0.8, repeats: false) { _ in MainActor.assumeIsolated { m.value.cancelTracking() } }
             RunLoop.main.add(t, forMode: .common)
         }
         menu.popUp(positioning: item, at: at, in: vp)

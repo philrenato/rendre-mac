@@ -1,7 +1,7 @@
 {
  "source": {
   "file": "rendre.html",
-  "bytes": 3595937
+  "bytes": 3598278
  },
  "count": 6,
  "presets": [
@@ -663,7 +663,7 @@
    "id": "still_lifestyle",
    "kind": "still",
    "name": "Lifestyle Context",
-   "tags": "wide · pairs with Background image + Shadow-catcher",
+   "tags": "wide · pairs with Photo",
    "az": [
     18,
     18

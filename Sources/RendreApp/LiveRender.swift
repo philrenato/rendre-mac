@@ -540,7 +540,7 @@ final class GPUScene: @unchecked Sendable {
         }
         let n = p.aux.floats.count * 4
         guard let b = mallocBuffer(dev, length: max(n, 16)) else { throw GPUError.allocation("envAux \(n) B") }
-        p.aux.floats.withUnsafeBytes { memcpy(b.contents(), $0.baseAddress!, n) }
+        p.aux.floats.withUnsafeBytes { _ = memcpy(b.contents(), $0.baseAddress!, n) }
         return (t, b, max(n, 16))
     }
 
@@ -563,7 +563,7 @@ final class GPUScene: @unchecked Sendable {
             tex["decalTex"] = t
         }
         guard let b = buf["decal"], p.count == LabelPack.floatCount, b.length >= p.count * 4 else { return }
-        p.withUnsafeBytes { memcpy(b.contents(), $0.baseAddress!, p.count * 4) }
+        p.withUnsafeBytes { _ = memcpy(b.contents(), $0.baseAddress!, p.count * 4) }
     }
 
     /// The import whose distance field sdfTex holds (−1: the 1×1×1 placeholder).
@@ -580,7 +580,7 @@ final class GPUScene: @unchecked Sendable {
             fieldPart = part; fieldGrid = g
         }
         guard let b = buf["volInfo"], info.count == 64 else { return }
-        info.withUnsafeBytes { memcpy(b.contents(), $0.baseAddress!, 256) }
+        info.withUnsafeBytes { _ = memcpy(b.contents(), $0.baseAddress!, 256) }
         refreshFilterBits()
     }
 
@@ -688,7 +688,7 @@ final class GPUScene: @unchecked Sendable {
     /// phantom and medium fields. As with setPartWord, the caller restarts accumulation.
     func writeMaterialRow(_ row: Int, _ f: [Float]) {
         guard let b = buf["mats"], row >= 0, f.count == MaterialPack.stride, (row + 1) * MaterialPack.stride * 4 <= b.length else { return }
-        f.withUnsafeBytes { memcpy(b.contents() + row * MaterialPack.stride * 4, $0.baseAddress!, MaterialPack.stride * 4) }
+        f.withUnsafeBytes { _ = memcpy(b.contents() + row * MaterialPack.stride * 4, $0.baseAddress!, MaterialPack.stride * 4) }
         refreshFilterBits()
     }
 
@@ -908,7 +908,7 @@ final class LiveRenderer: @unchecked Sendable {
         mixEnvelope = envelope
         let rig = rigLights
         let f = LightRig.mix(rig, envelope: envelope)
-        f.withUnsafeBytes { memcpy(lightMix.contents(), $0.baseAddress!, min($0.count, lightMix.length)) }
+        f.withUnsafeBytes { _ = memcpy(lightMix.contents(), $0.baseAddress!, min($0.count, lightMix.length)) }
         let kk = LightRig.lightK(rig)
         for i in 0 ..< LightRig.kernelMax { base[i < 8 ? 180 + i : 320 + (i - 8)] = kk[i].bitPattern }
     }

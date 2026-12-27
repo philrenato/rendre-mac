@@ -61,7 +61,7 @@ extension TestScript {
                     bad.append(["col": col, "kind": "segments", "text": (0 ..< s.segmentCount).map { s.label(forSegment: $0) ?? "" }.joined(separator: "|"), "need": s.intrinsicContentSize.width, "have": s.frame.width])
                 }
                 for i in 0 ..< s.segmentCount {
-                    let w = ceil(NSAttributedString(string: s.label(forSegment: i) ?? "", attributes: [.font: s.font]).size().width) + 5
+                    let w = ceil(NSAttributedString(string: s.label(forSegment: i) ?? "", attributes: s.font.map { [.font: $0] }).size().width) + 5
                     checked += 1
                     let have = s.segmentDistribution == .fillEqually ? s.frame.width / CGFloat(s.segmentCount) : (s.width(forSegment: i) > 0 ? s.width(forSegment: i) : w)
                     if w > have + 0.5 { bad.append(["col": col, "kind": "segment", "text": s.label(forSegment: i) ?? "", "need": w, "have": have]) }

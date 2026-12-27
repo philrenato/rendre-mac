@@ -249,7 +249,7 @@ final class FrameFarm: @unchecked Sendable {
         r.known.insert(hash)
         if upload { r.bytesUp += bundle.count }
         lock.unlock()
-        let job: [String: Any] = ["t": "frame", "id": f, "doc": hash, "w": width, "h": height, "S": samples, "frameBase": Superimpute.frameBase,
+        nonisolated(unsafe) let job: [String: Any] = ["t": "frame", "id": f, "doc": hash, "w": width, "h": height, "S": samples, "frameBase": Superimpute.frameBase,
                                   "transparent": false, "format": "png8", "viewAspect": viewAspect, "camera": camera]
         r.queue.async { [weak r] in
             guard let l = r?.link else { return }

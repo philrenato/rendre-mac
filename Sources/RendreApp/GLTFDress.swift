@@ -126,7 +126,8 @@ struct GLTFDresser {
 
     /// A normal map with its x and y scaled: the renderer shows a map at full strength.
     static func tilt(_ map: Data, by k: Double) -> Data? {
-        guard var (px, w, h) = TextureLibrary.rgba(map) else { return nil }
+        guard let (map, w, h) = TextureLibrary.rgba(map) else { return nil }
+        var px = map
         for i in stride(from: 0, to: px.count, by: 4) {
             var n = SIMD3(Double(px[i]), Double(px[i + 1]), Double(px[i + 2])) / 127.5 - 1
             n.x *= k; n.y *= k

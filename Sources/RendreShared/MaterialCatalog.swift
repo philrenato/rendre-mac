@@ -102,7 +102,7 @@ public struct MaterialCatalog: Sendable {
 
     // MARK: RT_XREF
 
-    nonisolated(unsafe) static let xrefTable: [(NSRegularExpression, String)] = {
+    static let xrefTable: [(NSRegularExpression, String)] = {
         let t: [(String, Bool, String)] = [   // pattern, case-insensitive, words
             ("marmo", true, "marble"),
             ("^Print,", false, "3d print printed printing fdm fff fused deposition modeling sla resin additive layers"),

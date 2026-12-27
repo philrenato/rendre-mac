@@ -777,7 +777,7 @@ final class StillJob: @unchecked Sendable {
         let out = dn != nil ? try shared(px * 16, "denoised") : nil
         let lightsBuf = nL > 0 ? try shared(nL * px * 16 * blocks, "accumLights") : nil
         let mixBuf = try shared(max(nL, 1) * 16, "lightMix")
-        mixFloats.withUnsafeBytes { memcpy(mixBuf.contents(), $0.baseAddress!, min($0.count, mixBuf.length)) }
+        mixFloats.withUnsafeBytes { _ = memcpy(mixBuf.contents(), $0.baseAddress!, min($0.count, mixBuf.length)) }
         let envAcc = ai?.env == true ? try shared(px * 16 * blocks, "accumEnv") : nil
         let aiOut = ai != nil ? try shared(px * 16, "afterimage") : nil
         let mixed = (nL > 0 && (dn != nil || settings.format.isEXR)) || ((splitPresent || photo != nil) && dn != nil) ? try shared(px * 16, "mixed") : nil

@@ -200,7 +200,7 @@ final class HDRIEditor: NSWindowController, NSWindowDelegate {
         }
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: W, pixelsHigh: H, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
                                    isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: W * 4, bitsPerPixel: 32)!
-        px.withUnsafeBytes { memcpy(rep.bitmapData!, $0.baseAddress!, px.count) }
+        px.withUnsafeBytes { _ = memcpy(rep.bitmapData!, $0.baseAddress!, px.count) }
         let im = NSImage(size: NSSize(width: W, height: H)); im.addRepresentation(rep)
         return im
     }

@@ -100,35 +100,36 @@ public enum VolumeField {
             }
         }
         struct Node { var lo: SIMD3<Double>, hi: SIMD3<Double>, start: Int, count: Int, l: Int, r: Int }
-        var idx = Array(0 ..< nT)
-        var nodes: [Node] = []
+        var order = Array(0 ..< nT)
+        var tree: [Node] = []
         func build(_ start: Int, _ count: Int) -> Int {
             var lo = SIMD3<Double>(repeating: 1e30), hi = SIMD3<Double>(repeating: -1e30)
             for i in start ..< start + count {
-                let t = idx[i]
+                let t = order[i]
                 for k in 0 ..< 3 { lo[k] = min(lo[k], Double(bmin[t * 3 + k])); hi[k] = max(hi[k], Double(bmax[t * 3 + k])) }
             }
-            let me = nodes.count
-            nodes.append(Node(lo: lo, hi: hi, start: start, count: count, l: -1, r: -1))
+            let me = tree.count
+            tree.append(Node(lo: lo, hi: hi, start: start, count: count, l: -1, r: -1))
             if count <= 4 { return me }
             let ex = hi - lo
             var ax = ex[1] > ex[0] ? 1 : 0
             if ex[2] > ex[ax] { ax = 2 }
-            idx[start ..< start + count].sort { cen[$0 * 3 + ax] < cen[$1 * 3 + ax] }
+            order[start ..< start + count].sort { cen[$0 * 3 + ax] < cen[$1 * 3 + ax] }
             let half = count >> 1
             let l = build(start, half), r = build(start + half, count - half)
-            nodes[me].l = l; nodes[me].r = r
+            tree[me].l = l; tree[me].r = r
             return me
         }
         if nT > 0 { _ = build(0, nT) }
+        let idx = order, nodes = tree
 
         let P = pos.map(Double.init)
-        func boxD2(_ n: Node, _ p: SIMD3<Double>) -> Double {
+        @Sendable func boxD2(_ n: Node, _ p: SIMD3<Double>) -> Double {
             let d = simd_max(simd_max(n.lo - p, p - n.hi), SIMD3<Double>(repeating: 0))
             return d.x * d.x + d.y * d.y + d.z * d.z
         }
         // Ericson's closest point on a triangle, the web's branch order and arithmetic.
-        func triD2(_ t: Int, _ px: Double, _ py: Double, _ pz: Double) -> Double {
+        @Sendable func triD2(_ t: Int, _ px: Double, _ py: Double, _ pz: Double) -> Double {
             let o = t * 9
             let ax = P[o], ay = P[o + 1], az = P[o + 2], bx = P[o + 3], by = P[o + 4], bz = P[o + 5], cx = P[o + 6], cy = P[o + 7], cz = P[o + 8]
             let abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az

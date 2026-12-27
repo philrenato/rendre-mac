@@ -59,9 +59,9 @@ final class PaintIndex {
 }
 
 extension Document {
-    static let paintKey = "paint"
+    nonisolated static let paintKey = "paint"
     /// An exact part's paint as its dab log (14 floats an op, base64): what a new cut replays.
-    static let paintLogKey = "paintLog"
+    nonisolated static let paintLogKey = "paintLog"
 
     func wirePaint(_ row: PaintRow) {
         row.onToggle = { [weak self] in self?.togglePaint(nil) }

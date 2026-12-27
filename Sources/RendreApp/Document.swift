@@ -1050,7 +1050,7 @@ final class Document: NSDocument {
         Task { @MainActor [weak self] in
             await self?.animEnding?.value
             guard let self else { completionHandler(CocoaError(.userCancelled)); return }
-            self.save(to: url, ofType: typeName, for: op) { e in
+            self.save(to: url, ofType: typeName, for: op) { [weak self] e in
                 completionHandler(e)
                 Task { @MainActor [weak self] in
                     try? await Task.sleep(nanoseconds: 50_000_000)   // a Save from a closing window closes it first

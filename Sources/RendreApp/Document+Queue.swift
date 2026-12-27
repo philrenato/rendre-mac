@@ -988,7 +988,7 @@ extension Document {
     }
 
     /// A file's camera roll: finite, within the Roll control's range (±45°), else none.
-    static func clampedRoll(_ v: Double?) -> Double {
+    nonisolated static func clampedRoll(_ v: Double?) -> Double {
         guard let v, v.isFinite else { return 0 }
         return Self.mutated("rollNotClamped") ? v : max(-45, min(45, v))
     }

@@ -352,7 +352,7 @@ extension Mesh {
                         if let rig = rigs[si] ?? nil {
                             let idx = try int(prim["indices"]).map(readIndices)
                             let J = try readAccessor(ji), W = try readAccessor(wi)
-                            var geo = RigGeo.make(P: P.data, N: N?.data, J: (J.data, J.ncomp), W: (W.data, W.ncomp), idx: idx)
+                            let geo = RigGeo.make(P: P.data, N: N?.data, J: (J.data, J.ncomp), W: (W.data, W.ncomp), idx: idx)
                             if geo.tri.count % 3 != 0 { geo.tri.removeLast(geo.tri.count % 3) }
                             guard geo.tri.allSatisfy({ Int($0) < geo.nV }) else { throw MeshImportError.malformed("index past POSITION count \(geo.nV)") }
                             if rigSettings == nil, !rig.anims.isEmpty {

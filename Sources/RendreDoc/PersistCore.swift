@@ -137,7 +137,7 @@ public final class PersistCore: @unchecked Sendable {
     }
 
     /// Appends one record on the journal's queue; `done` reports whether it reached the disk.
-    public func append(_ data: Data, done: ((Bool) -> Void)? = nil) {
+    public func append(_ data: Data, done: (@Sendable (Bool) -> Void)? = nil) {
         journalQ.async { let ok = self.appendNow(data); done?(ok) }
     }
 
@@ -186,7 +186,7 @@ public final class PersistCore: @unchecked Sendable {
 
     /// A snapshot of `payload`, the state as of seq `through` (default: the last append now, so records appended
     /// while it waits replay after it).
-    public func snapshotAsync(_ payload: Data, through: UInt64? = nil, done: ((Bool) -> Void)? = nil) {
+    public func snapshotAsync(_ payload: Data, through: UInt64? = nil, done: (@Sendable (Bool) -> Void)? = nil) {
         let at = through ?? (faults.contains(.lateBaseline) ? nil : currentSeq())
         snapQ.async { let ok = self.writeSnapshot(payload, through: at); done?(ok) }
     }

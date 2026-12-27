@@ -1,7 +1,7 @@
 {
  "source": {
   "file": "rendre.html",
-  "bytes": 3595937
+  "bytes": 3598278
  },
  "sectionCount": 11,
  "itemCount": 79,
@@ -501,8 +501,8 @@
    "items": [
     {
      "kind": "p",
-     "text": "Made by Phil Renato and Claude (Anthropic), 2026 — part of ILCA, one app among the rest of renato.design. Rendre for Mac and Windows, and more about it: renato.design/rendre. MIT-licensed research software — your models and renders are yours (see LICENSE, DISCLAIMER & NOTICES alongside the app). Installable on iPad — Add to Home Screen for a fullscreen app that works offline.",
-     "html": "Made by <b>Phil Renato</b> and <b>Claude</b> (Anthropic), 2026 — part of <a href=\"https://renato.design/ilca/\" target=\"_blank\" rel=\"noopener\">ILCA</a>, one app among the rest of <a href=\"https://renato.design/\" target=\"_blank\" rel=\"noopener\">renato.design</a>. Rendre for Mac and Windows, and more about it: <a href=\"https://renato.design/rendre/\" target=\"_blank\" rel=\"noopener\">renato.design/rendre</a>. MIT-licensed research software — your models and renders are yours (see <a href=\"LICENSE.txt\" target=\"_blank\" rel=\"noopener\">LICENSE</a>, <a href=\"DISCLAIMER.txt\" target=\"_blank\" rel=\"noopener\">DISCLAIMER</a> &amp; <a href=\"NOTICES.txt\" target=\"_blank\" rel=\"noopener\">NOTICES</a> alongside the app). Installable on iPad — Add to Home Screen for a fullscreen app that works offline."
+     "text": "By Phil Renato, written with Claude (Anthropic). Part of ILCA, one app among the rest of renato.design. Rendre for Mac and Windows, and more about it: renato.design/rendre. MIT-licensed research software — your models and renders are yours (see LICENSE, DISCLAIMER & NOTICES alongside the app). Installable on iPad — Add to Home Screen for a fullscreen app that works offline.",
+     "html": "By <b>Phil Renato</b>, written with <b>Claude</b> (Anthropic). Part of <a href=\"https://renato.design/ilca/\" target=\"_blank\" rel=\"noopener\">ILCA</a>, one app among the rest of <a href=\"https://renato.design/\" target=\"_blank\" rel=\"noopener\">renato.design</a>. Rendre for Mac and Windows, and more about it: <a href=\"https://renato.design/rendre/\" target=\"_blank\" rel=\"noopener\">renato.design/rendre</a>. MIT-licensed research software — your models and renders are yours (see <a href=\"LICENSE.txt\" target=\"_blank\" rel=\"noopener\">LICENSE</a>, <a href=\"DISCLAIMER.txt\" target=\"_blank\" rel=\"noopener\">DISCLAIMER</a> &amp; <a href=\"NOTICES.txt\" target=\"_blank\" rel=\"noopener\">NOTICES</a> alongside the app). Installable on iPad — Add to Home Screen for a fullscreen app that works offline."
     },
     {
      "kind": "p",

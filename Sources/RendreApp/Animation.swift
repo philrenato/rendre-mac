@@ -470,7 +470,7 @@ extension Document {
         }
         if A.explodre && animExplodePossible {
             if A.cam == .shot, preset != nil { run.exSrc = .shot }
-            else if keys.contains { $0.look.ex != nil } { run.exSrc = .keys }
+            else if keys.contains(where: { $0.look.ex != nil }) { run.exSrc = .keys }
             else { run.exSrc = .own }
             if run.exSrc != .keys {
                 if exEnsureSolved() {

@@ -150,7 +150,7 @@ final class LensSession {
                 partMats = r.k.ctx.device.makeBuffer(length: max(pm.count, 16), options: .storageModeShared)
             }
             if let b = partMats {
-                pm.withUnsafeBytes { memcpy(b.contents(), $0.baseAddress!, pm.count) }
+                pm.withUnsafeBytes { _ = memcpy(b.contents(), $0.baseAddress!, pm.count) }
                 lr.bufferOverrides["partMats"] = (b, pm.count)
                 lr.filterBitsOverride = r.scene.filterBits(partMats: pm)
             }
@@ -170,8 +170,8 @@ final class LensSession {
                 lookMats = r.k.ctx.device.makeBuffer(length: max(mats.count, 16), options: .storageModeShared)
             }
             if let b = partMats, let mb = lookMats {
-                pm.withUnsafeBytes { memcpy(b.contents(), $0.baseAddress!, pm.count) }
-                mats.withUnsafeBytes { memcpy(mb.contents(), $0.baseAddress!, mats.count) }
+                pm.withUnsafeBytes { _ = memcpy(b.contents(), $0.baseAddress!, pm.count) }
+                mats.withUnsafeBytes { _ = memcpy(mb.contents(), $0.baseAddress!, mats.count) }
                 lr.bufferOverrides["partMats"] = (b, pm.count)
                 lr.bufferOverrides["mats"] = (mb, mats.count)
                 lr.filterBitsOverride = r.scene.filterBits(partMats: pm, mats: mats)

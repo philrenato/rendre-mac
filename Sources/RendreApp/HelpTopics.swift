@@ -95,7 +95,8 @@ enum HelpTopics {
         HelpTopic(id: "views", title: "Saved camera views", parts: [
             .mac("CAMERA › Views keeps cameras by name: + Save view stores the camera exactly, lens and shift included, and picking a view puts it back in one undo step."),
             .mac("The same views are tiles in Shots › Stills, and they save with the scene. The Views menu renames or deletes the current one."),
-        ], aliases: ["save camera", "camera view", "camera views", "add camera", "cycle cameras", "camera list", "saved view", "views", "bookmark"]),
+            .mac("Lock Camera, under Views, holds the camera at the view picked: no drag, wheel or lens change moves it until you turn it off. It saves with the scene."),
+        ], aliases: ["lock camera", "lock view", "hold camera", "save camera", "camera view", "camera views", "add camera", "cycle cameras", "camera list", "saved view", "views", "bookmark"]),
         HelpTopic(id: "imageSize", title: "Image size and print size", parts: [
             .mac("Aspect, in SCENE, shapes the frame you compose in: 16:9 · 9:16 · 1:1 · 4:5, or Custom W : H. Render… shares it: change it in either place."),
             .mac("IMAGE, under CAMERA, sets the Size: a long edge, or an exact W × H in px, in or cm at a dpi (27 × 40 in at 150 dpi is 4050 × 6000 px). The lock keeps the aspect while one edge is typed."),
@@ -183,8 +184,10 @@ enum HelpTopics {
            aliases: ["lights", "lamp", "key light", "three point", "softbox", "remix", "afterimage", "preset", "audio", "music", "sound"]),
         HelpTopic(id: "lightedit", title: "Edit a light", parts: [
             .mac("Right-click a light in PARTS › Edit Light…, or double-click it: the Light Rig opens on that light. The LIGHTS folder opens the rig."),
+            .mac("Aim at… in the same menu, then a click on a part: the light keeps pointing at it, wherever the part goes. Aim at the subject turns it back to the whole model."),
+            .mac("With the Light Rig open, pick a light by its name: a ring on the stage shows it, and dragging the ring sets its size."),
         ], commands: ["light.show"], control: "parts",
-           aliases: ["edit light", "light properties", "light settings", "edit lights"]),
+           aliases: ["aim light", "aim at", "point light", "light size", "edit light", "light properties", "light settings", "edit lights"]),
         HelpTopic(id: "highlight", title: "Click for a Highlight", parts: [
             .mac("Click for a Highlight in the Light Rig fold, then a point on the model: the light moves so its reflection lands there, at the same distance."),
             .mac("Light moves the light picked in PARTS, else Light 1; Strobe aims the dome’s last strobe that is on. Either is added when there is none."),

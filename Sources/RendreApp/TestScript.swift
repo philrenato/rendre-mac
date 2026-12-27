@@ -82,9 +82,9 @@ final class TestScript {
         noNap = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "script run")
         let behind = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
         NotificationCenter.default.addObserver(forName: NSWindow.didUpdateNotification, object: nil, queue: .main) { n in
-            let id = (n.object as? NSWindow)?.windowNumber
+            nonisolated(unsafe) let sent = n.object   // delivered on the main queue
             MainActor.assumeIsolated {
-                if let id, let w = NSApp.window(withWindowNumber: id), w.level != behind { w.level = behind }
+                if let w = sent as? NSWindow, w.level != behind { w.level = behind }
             }
         }
     }
@@ -389,7 +389,7 @@ final class TestScript {
             // per exact part: triangles drawn, whether a view cut is drawn, its finest chord, and (measure) the drawn
             // cut's worst sample as the camera sees it, in pixels
             let d = try doc()
-            guard let vp = d.viewport, let r = vp.renderer, let cam = vp.camera else { throw TestError("no renderer") }
+            guard let vp = d.viewport, let r = vp.renderer, vp.camera != nil else { throw TestError("no renderer") }
             guard let base = d.recut.base else { rec["parts"] = [[String: Any]](); rec["count"] = 0; rec["triangles"] = r.scene.triangleCount; break }
             if d.recut.cutter == nil { d.recut.cutter = try ViewCutter(bundle: AppPaths.centinaBundle) }
             let cutter = d.recut.cutter!
@@ -516,7 +516,7 @@ final class TestScript {
         case "reloadFreesScene":
             // a reload starts: the scene on the stage is let go at once (nothing else holds it while the next one builds)
             let d = try doc()
-            weak var old = d.viewport?.renderer?.scene
+            weak let old = d.viewport?.renderer?.scene
             rec["hadScene"] = old != nil
             d.load()
             rec["oldFreed"] = old == nil
@@ -607,7 +607,7 @@ final class TestScript {
             }
             rec["cardShown"] = RestoreAsk.panel?.isVisible ?? false
             rec["cardButtons"] = { () -> [String] in
-                func bs(_ v: NSView) -> [String] { ((v as? NSButton).map { [$0.title] } ?? []) + v.subviews.flatMap(bs) }
+                @MainActor func bs(_ v: NSView) -> [String] { ((v as? NSButton).map { [$0.title] } ?? []) + v.subviews.flatMap(bs) }
                 return RestoreAsk.panel?.contentView.map(bs) ?? []
             }()
             rec["listed"] = RestoreAsk.items.map { ["name": $0.name, "size": $0.size] as [String: Any] }

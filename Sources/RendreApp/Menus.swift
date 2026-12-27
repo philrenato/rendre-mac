@@ -206,7 +206,7 @@ enum MainMenu {
         NSApp.windowsMenu = win
         let help = top("Help", [item("help.rendre", "Rendre Help", #selector(AppDelegate.showHelp(_:)), "?", target: app)])
         NSApp.helpMenu = help
-        help.delegate = app as? NSMenuDelegate   // opening Help reads the controls afresh for its search
+        help.delegate = app   // opening Help reads the controls afresh for its search
         return main
     }
 

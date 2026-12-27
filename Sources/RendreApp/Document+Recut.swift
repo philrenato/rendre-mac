@@ -184,7 +184,7 @@ extension Document {
     }
 
     private func recutIfSettled() {
-        guard let vp = viewport, vp.renderer != nil, let cam = vp.camera else { return }
+        guard let vp = viewport, vp.renderer != nil, vp.camera != nil else { return }
         if vp.isMoving || jobRunning || !paintStroke.isEmpty || settling || stillJob != nil { recutSoon(); return }
         guard let ask = recutAsk() else { return }
         vp.cutSizeRef = vp.drawableSize
@@ -264,7 +264,7 @@ let t0 = Date()
             }
         }
         if Self.mutated("pillBeforeCheck") { startPill() }
-        let box = Unchecked((asks, base))
+        let box = Unchecked((asks, base)), pill = Unchecked(startPill)
         cutter.queue.async { [weak self] in
             let (asks, base) = box.value
             var cuts: [Int: ViewCutter.Cut] = [:], scale = 1.0, failure: String?
@@ -281,7 +281,7 @@ let t0 = Date()
             }
             if !tols.isEmpty {
                 DispatchQueue.main.async {
-                    MainActor.assumeIsolated { if let self, self.recut.inFlight, self.recut.cutId == cutId, self.recut.pill == nil { startPill() } }
+                    MainActor.assumeIsolated { if let self, self.recut.inFlight, self.recut.cutId == cutId, self.recut.pill == nil { pill.value() } }
                 }
                 if RecutState.scriptDelay > 0 { Thread.sleep(forTimeInterval: RecutState.scriptDelay) }
                 let kept = asks.filter { tols[$0.pi] == nil }.reduce(0) { $0 + $1.tris }

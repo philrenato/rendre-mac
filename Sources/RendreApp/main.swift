@@ -494,7 +494,8 @@ if AppPaths.devBuild, let i = CommandLine.arguments.firstIndex(of: "--write-help
     let dir = URL(fileURLWithPath: CommandLine.arguments[i + 1])
     let ok = MainActor.assumeIsolated { () -> Bool in
         _ = NSApplication.shared
-        NSApp.mainMenu = MainMenu.build(app: AppDelegate(), recent: NSMenu())
+        let app = AppDelegate(); defer { withExtendedLifetime(app) {} }   // the menus hold it weakly
+        NSApp.mainMenu = MainMenu.build(app: app, recent: NSMenu())
         do { try HelpBook.write(to: dir); return true } catch { print("help book: \(error)"); return false }
     }
     exit(ok ? 0 : 1)

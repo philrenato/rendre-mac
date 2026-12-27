@@ -9,7 +9,7 @@ enum Machine {
         guard sysctlbyname(name, nil, &n, nil, 0) == 0, n > 0 else { return nil }
         var b = [CChar](repeating: 0, count: n)
         guard sysctlbyname(name, &b, &n, nil, 0) == 0 else { return nil }
-        return String(cString: b)
+        return String(decoding: b.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
     }
 
     static func sysctlInt(_ name: String) -> Int? {

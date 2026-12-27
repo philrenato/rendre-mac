@@ -70,7 +70,7 @@ final class TypedField: NSTextField {
 
     /// The field being typed into in `w`.
     static func editing(in w: NSWindow?) -> TypedField? {
-        guard let ed = w?.firstResponder as? NSTextView, ed.isFieldEditor, let f = ed.delegate as? TypedField, f.typed else { return nil }
+        guard let ed = w?.firstResponder as? NSTextView, ed.isFieldEditor, let f = (ed.delegate as AnyObject?) as? TypedField, f.typed else { return nil }
         return f
     }
 
