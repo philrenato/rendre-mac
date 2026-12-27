@@ -367,7 +367,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         p.allowedContentTypes = [.image]
         p.message = "A photo to ghost over the stage"
         guard p.runModal() == .OK, let u = p.url else { return }
-        setReference(NSImage(contentsOf: u))
+        // a picture that does not open leaves the one there, and says so
+        guard let img = NSImage(contentsOf: u) else { NSApp.presentError(CocoaError(.fileReadCorruptFile, userInfo: [NSFilePathErrorKey: u.path])); return }
+        setReference(img)
     }
     @objc func clearReference(_ sender: Any?) { setReference(nil) }
     func setReference(_ img: NSImage?) {
@@ -427,7 +429,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     /// Recipe in renders, from Preferences or the Render menu; the Preferences checkbox follows.
     func setEmbedRecipe(_ on: Bool) {
         if TestScript.path != nil { Prefs.scriptEmbedRecipe = on } else { UserDefaults.standard.set(on, forKey: Prefs.embedRecipeKey) }
-        (prefsWindow?.contentView?.subviews.first { ($0 as? NSButton)?.title == "Recipe in renders" } as? NSButton)?.state = on ? .on : .off
+        func box(_ v: NSView) -> NSButton? { if let b = v as? NSButton, b.title == "Recipe in renders" { return b }; return v.subviews.lazy.compactMap(box).first }
+        prefsWindow?.contentView.flatMap(box)?.state = on ? .on : .off
     }
 
     @objc func toggleAfterImage(_ sender: NSButton) {

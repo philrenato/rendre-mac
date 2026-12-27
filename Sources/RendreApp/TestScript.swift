@@ -2547,6 +2547,11 @@ final class TestScript {
             st.set(pi, ls)
             d.commitLabels(st, from: d.labels, actionName: "Label")
             rec["labels"] = ls.count
+        case "frameFault":
+            // the live view after `seconds`: samples, and whether it is at rest
+            let vp = try doc().viewport
+            try await Task.sleep(nanoseconds: UInt64((a["seconds"] as? Double ?? 2) * 1e9))
+            rec["spp"] = vp?.spp ?? -1; rec["paused"] = vp?.isPaused ?? false; rec["restarts"] = vp?.restartCount ?? -1
         case "typedFields":
             try await typedFieldsStep(&rec, try doc())
         case "panelFit":

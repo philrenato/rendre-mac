@@ -212,7 +212,7 @@ enum RhinoLink {
 
     /// An envelope's bytes, refused unread past LinkEnvelope.maxBytes.
     static func read(_ u: URL) throws -> Data {
-        let n = ((try? FileManager.default.attributesOfItem(atPath: u.path))?[.size] as? NSNumber)?.intValue ?? 0
+        let n = ((try? FileManager.default.attributesOfItem(atPath: u.path))?[.size] as? NSNumber)?.intValue ?? .max
         guard n <= LinkEnvelope.maxBytes else { throw LinkEnvelope.Refused(description: "The update sent to Rendre is larger than an update can be.") }
         guard let d = FileManager.default.contents(atPath: u.path) else { throw LinkEnvelope.Refused(description: "The update sent to Rendre could not be read.") }
         return d

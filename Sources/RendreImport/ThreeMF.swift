@@ -36,6 +36,14 @@ extension Mesh {
             let n = positions.count / 9 - first
             if n > 0 { parts.append(MeshPart(name: partName, firstTriangle: first, triangleCount: n)) }
         }
+        // an object placed many times costs its triangles each time: counted before any is written, to glTF's limits
+        let placed = model.items.isEmpty ? model.order : model.items.map(\.object)
+        guard placed.count <= maxParts else { throw MeshImportError.malformed("3MF: more than \(maxParts) parts") }
+        var total = 0
+        for id in placed {
+            total += model.objects[id]?.tris.count ?? 0
+            guard total <= maxTriangles else { throw MeshImportError.malformed("3MF: more than \(maxTriangles) triangles") }
+        }
         if model.items.isEmpty {
             for (i, id) in model.order.enumerated() { emit(id, nil, "part \(i + 1)") }
         } else {

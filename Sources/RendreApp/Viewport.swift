@@ -936,14 +936,27 @@ final class Viewport: MTKView, MTKViewDelegate {
         frameGeneration += 1
         let gen = frameGeneration
         cb.addCompletedHandler { [weak self] cb in
-            let ms = n == 0 ? 0 : (cb.gpuEndTime - cb.gpuStartTime) * 1000 / Double(n)
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.frameDone(ms: ms, moving: moving, generation: gen) } }
+            let ms = n == 0 ? 0 : (cb.gpuEndTime - cb.gpuStartTime) * 1000 / Double(n), failed = cb.error != nil
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.frameDone(ms: ms, moving: moving, generation: gen, failed: failed) } }
         }
         cb.commit()
     }
 
-    private func frameDone(ms: Double, moving: Bool, generation: Int) {
+    /// Frames in a row the graphics card refused or stopped.
+    private(set) var failedFrames = 0
+
+    private func frameDone(ms: Double, moving: Bool, generation: Int, failed: Bool) {
         inFlight = false
+        if failed || Document.mutated("stageFrameFails") {
+            // its samples were counted and never traced: start over, and after three in a row rest until something changes
+            failedFrames += 1
+            Swatches.shared.owedViewport = false
+            Swatches.shared.pump()
+            restart()
+            if failedFrames >= 3 { failedFrames = 0; isPaused = true; flash("The graphics card stopped. Move the view to try again.", seconds: 6) }
+            return
+        }
+        failedFrames = 0
         if let t0 = applyStart, generation >= applyGeneration {
             lastApplyMs = (CACurrentMediaTime() - t0) * 1000
             applyStart = nil

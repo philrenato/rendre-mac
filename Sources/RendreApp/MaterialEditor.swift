@@ -183,7 +183,7 @@ final class MaterialEditor: GlassPanel {
     }
 
     /// A color well reports every move with no release: the step commits once it has rested.
-    fileprivate func colorEdited(_ m: MatRecord) {
+    func colorEdited(_ m: MatRecord) {
         edited(m, final: false)
         colorTimer?.invalidate()
         colorTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: false) { [weak self] _ in

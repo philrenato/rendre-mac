@@ -13,7 +13,7 @@
 # default: here) build one slice for scripts/build_universal.sh; with none of them it builds the arm64 toolkits in place.
 set -e
 cd "${0:A:h}"
-ARCH=${ARCH:-arm64}; MINOS=${MINOS:-15.0}
+ARCH=${ARCH:-arm64}; MINOS=${MINOS:-14.0}
 [[ $ARCH == arm64 ]] && MARCH=aarch64 || MARCH=$ARCH
 if [[ -n ${OUT:-} ]]; then MO=$OUT/musl-obj; ML=$OUT/musl-lib; BD=$OUT/_build; LIBD=$OUT/lib; BIND=$OUT/bin
 else MO=musl/obj; ML=musl/lib; BD=src/_build; LIBD=lib; BIND=bin; fi

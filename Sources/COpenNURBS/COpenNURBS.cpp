@@ -282,11 +282,12 @@ const ON_Brep *brepForm(const ON_Geometry *g, std::unique_ptr<ON_Brep> &own) {
     return nullptr;
 }
 
-/* The attributes' material source, then their color source (cn_source). */
-void readSource(const ONX_Model &model, const ON_3dmObjectAttributes *at, const ON_Layer *L, Part &p) {
+/* The attributes' material source, then their color source (cn_source). "By layer" means matL and L: the piece's own layer,
+   or the holding block's when the piece is drawn by parent. */
+void readSource(const ONX_Model &model, const ON_3dmObjectAttributes *at, const ON_Layer *matL, const ON_Layer *L, Part &p) {
     if (!at) return;
     const bool own = at->MaterialSource() == ON::material_from_object;
-    const int mi = own ? at->m_material_index : (L ? L->RenderMaterialIndex() : -1);
+    const int mi = own ? at->m_material_index : (matL ? matL->RenderMaterialIndex() : -1);
     const ON_Material *m = mi >= 0 ? ON_Material::FromModelComponentRef(model.MaterialFromIndex(mi), nullptr) : nullptr;
     if (m && m->Index() >= 0) {
         p.src.from = own ? 4 : 3;
@@ -388,20 +389,26 @@ std::string idKey(const ON_UUID &u) {
 }
 
 /* A block instance's attributes as its member inherits them: a member drawn "by parent" takes the instance's
-   color and material source. */
-ON_3dmObjectAttributes inherit(const ON_3dmObjectAttributes *member, const ON_3dmObjectAttributes *parent) {
-    ON_3dmObjectAttributes a;
-    if (member) a = *member;
-    if (!parent) return a;
+   color and material source, and with them the layer that "by layer" means. */
+struct Look {
+    ON_3dmObjectAttributes at;
+    int colorLayer = -1, matLayer = -1;
+};
+Look inherit(const ON_3dmObjectAttributes *member, const Look *parent) {
+    Look k;
+    if (member) { k.at = *member; k.colorLayer = k.matLayer = member->m_layer_index; }
+    if (!parent) return k;
     if (!member || member->ColorSource() == ON::color_from_parent) {
-        a.SetColorSource(parent->ColorSource());
-        a.m_color = parent->m_color;
+        k.at.SetColorSource(parent->at.ColorSource());
+        k.at.m_color = parent->at.m_color;
+        k.colorLayer = parent->colorLayer;
     }
     if (!member || member->MaterialSource() == ON::material_from_parent) {
-        a.SetMaterialSource(parent->MaterialSource());
-        a.m_material_index = parent->m_material_index;
+        k.at.SetMaterialSource(parent->at.MaterialSource());
+        k.at.m_material_index = parent->at.m_material_index;
+        k.matLayer = parent->matLayer;
     }
-    return a;
+    return k;
 }
 
 /* The top-level instance a part came from: its id, and the running part number within it. */
@@ -420,11 +427,14 @@ struct Reader {
     std::unordered_map<std::string, int> blockUsed;
 
     /* One geometry object placed by `xf`. `blockName` is the instance's or definition's name, which names a member that has none. */
+    const ON_Layer *layerAt(int i) const {
+        return i >= 0 ? ON_Layer::FromModelComponentRef(model.LayerFromIndex(i), nullptr) : nullptr;
+    }
     void emit(const ON_Geometry *g, const ON_3dmObjectAttributes *at, const ON_Xform &xf, const std::string &blockName,
-              int index, Occurrence *occ) {
+              int index, Occurrence *occ, const Look *look = nullptr) {
         f->counts.objects++;
         std::string name = at ? utf8(at->Name()) : std::string();
-        const ON_Layer *L = at && at->m_layer_index >= 0 ? ON_Layer::FromModelComponentRef(model.LayerFromIndex(at->m_layer_index), nullptr) : nullptr;
+        const ON_Layer *L = layerAt(at ? at->m_layer_index : -1);
         if (occ) {
             const std::string base = name.empty() ? blockName : name;
             if (!base.empty()) {
@@ -463,7 +473,7 @@ struct Reader {
         p.mirror = std::move(mirror);
         p.rid = occ ? occurrenceId(*occ) : partId(at);
         if (L) { p.layer = utf8(L->Name()); p.layerPath = layerPath(model, L); }
-        readSource(model, at, L, p);
+        readSource(model, at, look ? layerAt(look->matLayer) : L, look ? layerAt(look->colorLayer) : L, p);
         if (!ms.empty() && weld(ms, p, xf)) {
             smartNormals(p);
             f->counts.triangles += (int64_t)(p.idx.size() / 3);
@@ -482,10 +492,17 @@ struct Reader {
         return s.size() <= 64 ? s : std::string();
     }
 
+    /* The renderer's own limits (glTF import has the same two), and a ceiling on members visited, drawn or not. */
+    static constexpr size_t kMaxParts = 1u << 20;
+    static constexpr int64_t kMaxTriangles = INT32_MAX / 48, kMaxPlaced = 1 << 22;
+    int64_t placed = 0;
+    bool tooMany = false;
+
     /* A block instance: each member of its definition placed by `outer` * the instance's transform, nested instances composed. */
     void expand(const ON_InstanceRef &ref, const ON_Xform &outer, const ON_3dmObjectAttributes *instAt,
-                const ON_3dmObjectAttributes *inheritedAt, Occurrence &occ, int depth) {
+                const Look &inherited, Occurrence &occ, int depth) {
         if (depth > 32) { f->counts.skipped++; return; }
+        if (tooMany) return;
         const ON_InstanceDefinition *def = ON_InstanceDefinition::Cast(
             model.ComponentFromId(ON_ModelComponent::Type::InstanceDefinition, ref.m_instance_definition_uuid).ModelComponent());
         if (!def) { f->counts.skipped++; return; }
@@ -494,15 +511,18 @@ struct Reader {
         if (block.empty()) block = utf8(def->Name());
         const ON_SimpleArray<ON_UUID> &ids = def->InstanceGeometryIdList();
         for (int i = 0; i < ids.Count(); i++) {
+            // definitions that hold each other twice double at every level: a small file could ask for billions of parts
+            if (++placed > kMaxPlaced || f->parts.size() > kMaxParts || f->counts.triangles > kMaxTriangles) tooMany = true;
+            if (tooMany) return;
             auto mgc = ON_ModelGeometryComponent::Cast(model.ModelGeometryFromId(ids[i]).ModelComponent());
             const ON_Geometry *g = mgc ? mgc->Geometry(nullptr) : nullptr;
             if (!g) continue;
             const ON_3dmObjectAttributes *mat = mgc->Attributes(nullptr);
-            ON_3dmObjectAttributes eff = inherit(mat, inheritedAt);
+            const Look eff = inherit(mat, &inherited);
             if (auto nested = ON_InstanceRef::Cast(g)) {
-                expand(*nested, total, mat, &eff, occ, depth + 1);
+                expand(*nested, total, mat, eff, occ, depth + 1);
             } else {
-                emit(g, &eff, total, block, i, &occ);
+                emit(g, &eff.at, total, block, i, &occ, &eff);
             }
         }
     }
@@ -549,7 +569,8 @@ extern "C" cn_file *cn_open_ex(const char *path, int32_t flags, char *err, int32
         if (auto ref = ON_InstanceRef::Cast(g); ref && !(flags & CN_NO_BLOCKS)) {
             Occurrence occ;
             occ.topId = partId(at);
-            rd.expand(*ref, ON_Xform::IdentityTransformation, at, at, occ, 0);
+            rd.expand(*ref, ON_Xform::IdentityTransformation, at, inherit(at, nullptr), occ, 0);
+            if (rd.tooMany) { delete f; return fail("its blocks place more parts than Rendre can draw"); }
         } else {
             rd.emit(g, at, ON_Xform::IdentityTransformation, std::string(), index, nullptr);
         }

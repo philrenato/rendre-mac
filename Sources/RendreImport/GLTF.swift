@@ -61,7 +61,7 @@ extension Mesh {
 
     /// A file a model names, inside the model's folder or below it, by name and by where a link really leads; else nil.
     /// The name comes from the file, and what a scene reads can leave the machine when the scene is saved and shared.
-    static func sidecar(_ rel: String, in base: URL) -> URL? {
+    public static func sidecar(_ rel: String, in base: URL) -> URL? {
         guard !rel.isEmpty, !rel.hasPrefix("/"), !rel.hasPrefix("~"), !rel.contains("\0") else { return nil }
         let root = base.standardizedFileURL.resolvingSymlinksInPath().path
         let u = base.appendingPathComponent(rel).standardizedFileURL
@@ -325,6 +325,15 @@ extension Mesh {
         let rigId = "r" + String((0 ..< 7).map { _ in "0123456789abcdefghijklmnopqrstuvwxyz".randomElement()! })
 
         func primitives(_ mesh: [String: Any]) -> [[String: Any]] { GX.objs(mesh["primitives"]) }
+        /// Every weighted vertex names a joint the skin has; else the part comes in as the plain mesh it also is (as on Windows).
+        func skinHolds(_ ji: Int, _ wi: Int, vertices: Int, joints: Int) throws -> Bool {
+            let J = try readAccessor(ji), W = try readAccessor(wi)
+            for v in 0 ..< vertices { for k in 0 ..< min(4, J.ncomp, W.ncomp) {
+                let a = v * J.ncomp + k, b = v * W.ncomp + k
+                if a < J.data.count, b < W.data.count, W.data[b] > 0, !(J.data[a] >= 0 && J.data[a] < Float(joints)) { return false }
+            } }
+            return true
+        }
         func place(_ node: [String: Any], _ world: simd_float4x4) throws {
             if node["camera"] != nil { extras.addCamera(node, json, world) }
             if GX.obj(node["extensions"])["KHR_lights_punctual"] != nil { extras.addLight(node, json, world) }
@@ -349,10 +358,11 @@ extension Mesh {
                     // first frame of its clip, and plays the file's animations
                     if let si = int(node["skin"]), si >= 0, si < skins.count, let ji = int(attrs["JOINTS_0"]), let wi = int(attrs["WEIGHTS_0"]) {
                         if rigs[si] == nil { rigs[si] = .some(try Rig.fromGltf(nodes: nodes, skin: skins[si], animations: animations) { try readAccessor($0).asTuple }) }
-                        if let rig = rigs[si] ?? nil {
+                        if let rig = rigs[si] ?? nil, try skinHolds(ji, wi, vertices: P.data.count / 3, joints: rig.joints.count) {
                             let idx = try int(prim["indices"]).map(readIndices)
                             let J = try readAccessor(ji), W = try readAccessor(wi)
                             let geo = RigGeo.make(P: P.data, N: N?.data, J: (J.data, J.ncomp), W: (W.data, W.ncomp), idx: idx)
+                            for k in geo.jnt.indices where Int(geo.jnt[k]) >= rig.joints.count { geo.jnt[k] = 0 }   // unweighted, checked above; the posing still indexes by it
                             if geo.tri.count % 3 != 0 { geo.tri.removeLast(geo.tri.count % 3) }
                             guard geo.tri.allSatisfy({ Int($0) < geo.nV }) else { throw MeshImportError.malformed("index past POSITION count \(geo.nV)") }
                             if rigSettings == nil, !rig.anims.isEmpty {

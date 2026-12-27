@@ -67,8 +67,8 @@ enum SourceStore {
             for o in (j[key] as? [[String: Any]]) ?? [] {
                 guard let uri = o["uri"] as? String, !uri.hasPrefix("data:") else { continue }
                 let path = uri.removingPercentEncoding ?? uri
-                let full = url.deletingLastPathComponent().appendingPathComponent(path).standardizedFileURL.path
-                guard full.hasPrefix(base), FileManager.default.fileExists(atPath: full) else { return nil }
+                guard let full = Mesh.sidecar(path, in: url.deletingLastPathComponent())?.path,   // the reader's own rule, links followed
+                      full.hasPrefix(base), FileManager.default.fileExists(atPath: full) else { return nil }
                 let rel = String(full.dropFirst(base.count))
                 if !out.contains(rel) { out.append(rel) }
             }

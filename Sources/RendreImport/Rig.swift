@@ -224,7 +224,7 @@ public final class RigGeo: @unchecked Sendable {
                 let wi = v * W.ncomp + k, ji = v * J.ncomp + k
                 let w = max(0, k < W.ncomp && wi < W.data.count ? Double(W.data[wi]) : 0)
                 wgt[v * 4 + k] = Float(w)
-                jnt[v * 4 + k] = k < J.ncomp && ji < J.data.count ? UInt16(truncatingIfNeeded: Int(J.data[ji])) : 0
+                jnt[v * 4 + k] = k < J.ncomp && ji < J.data.count ? UInt16(exactly: J.data[ji].rounded(.towardZero)) ?? 0 : 0
                 sum += w
             }
             if sum > 0 { for k in 0 ..< 4 { wgt[v * 4 + k] = Float(Double(wgt[v * 4 + k]) / sum) } }

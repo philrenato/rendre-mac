@@ -72,7 +72,7 @@ final class SuperimputeRun: @unchecked Sendable {
             do {
                 // gates only: "loopback" runs the worker program named by RENDRE_SI_LOOPBACK_WORKER on this Mac over pipes, no SSH: a
                 // test of the protocol and the fault paths, never a substitute for a real computer
-                let loop = c.address == "loopback" ? ProcessInfo.processInfo.environment["RENDRE_SI_LOOPBACK_WORKER"] : nil
+                let loop = c.address == "loopback" ? AppPaths.env("RENDRE_SI_LOOPBACK_WORKER") : nil
                 let link = try loop.map { try Link(c, executable: $0, arguments: ["superimpute-worker", "--proto", "\(Superimpute.proto)"]) }
                     ?? Link(c, identity: identity)
                 r.link = link
@@ -203,7 +203,8 @@ final class SuperimputeRun: @unchecked Sendable {
             guard case .binary(_, let data) = f else { return }
             do {
                 let band = try Frame.rows(m, data, width: width)
-                lock.lock(); let g = r.granted[band.band] ?? 0; lock.unlock()
+                lock.lock(); let g = r.granted[band.band] ?? 0, again = r.rows[band.band] != nil; lock.unlock()
+                guard band.band < bands, !again else { return fail(r, "it sent band \(band.band + 1) \(again ? "twice" : "of \(bands)")") }
                 guard band.samples == g else { return fail(r, "its rows for band \(band.band + 1) hold \(band.samples) samples; it was granted \(g)") }
                 lock.lock(); r.rows[band.band] = band; r.traced += band.samples; r.lastWork = Date(); lock.unlock()
                 pool.complete(r.name, band: band.band)
@@ -225,7 +226,7 @@ final class SuperimputeRun: @unchecked Sendable {
     /// time goes). Off unless asked for.
     nonisolated(unsafe) static var traceStart = Date()
     static func trace(_ r: Remote, _ line: String) {
-        guard let path = ProcessInfo.processInfo.environment["RENDRE_SI_TRACE"] else { return }
+        guard let path = AppPaths.env("RENDRE_SI_TRACE") else { return }
         let l = String(format: "%7.2f %@ %@\n", Date().timeIntervalSince(traceStart), r.name, line)
         if let h = FileHandle(forWritingAtPath: path) { h.seekToEndOfFile(); h.write(Data(l.utf8)); try? h.close() }
         else { try? Data(l.utf8).write(to: URL(fileURLWithPath: path)) }

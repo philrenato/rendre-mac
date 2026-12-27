@@ -19,6 +19,8 @@ final class WrigglerWindow: NSWindowController, NSWindowDelegate, WKScriptMessag
     var onMessage: ((String) -> Void)?
     var onClose: (() -> Void)?
     private var closing = false
+    /// Held while on screen: the document may close first, and the window stays with the result Wriggler holds (its downloads still save).
+    private static var open: Set<WrigglerWindow> = []
 
     static var available: Bool { FileManager.default.fileExists(atPath: AppPaths.wriggler.appendingPathComponent("index.html").path) }
 
@@ -44,6 +46,7 @@ final class WrigglerWindow: NSWindowController, NSWindowDelegate, WKScriptMessag
         webView.uiDelegate = self
         webView.navigationDelegate = self
         webView.setAccessibilityLabel("Wriggler")
+        Self.open.insert(self)
         var c = URLComponents()
         c.scheme = Self.scheme; c.host = "app"; c.path = "/index.html"; c.fragment = "link=" + link
         webView.load(URLRequest(url: c.url!))
@@ -69,6 +72,7 @@ final class WrigglerWindow: NSWindowController, NSWindowDelegate, WKScriptMessag
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "rendreLink")
         webView.stopLoading()
         close()
+        Self.open.remove(self)
         onClose?()
         onClose = nil; onMessage = nil
     }
@@ -76,6 +80,7 @@ final class WrigglerWindow: NSWindowController, NSWindowDelegate, WKScriptMessag
     func windowWillClose(_ notification: Notification) {
         guard !closing else { return }
         closing = true
+        Self.open.remove(self)
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "rendreLink")
         onClose?()
         onClose = nil; onMessage = nil

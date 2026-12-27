@@ -28,11 +28,18 @@ public enum RendreGzip {
         return out
     }
 
-    /// The whole member inflated, its CRC-32 and size checked.
-    public static func decompress(_ d: Data) throws -> Data {
+    /// Half this computer's memory: the JSON is parsed beside its own text, so a scene past this could not open anyway.
+    public static let openLimit = Int(clamping: ProcessInfo.processInfo.physicalMemory / 2)
+
+    /// The whole member inflated, its CRC-32 and size checked; refused once it passes `limit` bytes (a small file can
+    /// inflate to a thousand times its size).
+    public static func decompress(_ d: Data, limit: Int = openLimit) throws -> Data {
         var out = Data()
         out.reserveCapacity(min(d.count * 6, 1 << 30))
-        let r = try inflate(d) { out.append($0); return true }
+        let r = try inflate(d) {
+            guard out.count + $0.count <= limit else { throw Corrupt(reason: "it is larger than this computer can open") }
+            out.append($0); return true
+        }
         guard r.complete else { throw Corrupt(reason: "it ends early") }
         guard r.crc == r.trailerCRC, UInt32(truncatingIfNeeded: out.count) == r.trailerSize else { throw Corrupt(reason: "its checksum does not match") }
         return out

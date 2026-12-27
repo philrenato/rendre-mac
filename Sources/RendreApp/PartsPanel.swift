@@ -322,7 +322,7 @@ final class PartsPanel: StagePanel {
         dropLine.frame = NSRect(x: 4, y: CGFloat(slot) * Self.rowHeight - 1, width: list.bounds.width - 8, height: 2)
         dropLine.isHidden = !ok
         list.addSubview(dropLine, positioned: .above, relativeTo: nil)
-        list.autoscroll(with: NSApp.currentEvent ?? NSEvent())
+        if let e = NSApp.currentEvent { list.autoscroll(with: e) }
     }
 
     /// The name becomes a field: Return or a click away renames, Escape keeps the name.

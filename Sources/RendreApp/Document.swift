@@ -1194,6 +1194,7 @@ final class Document: NSDocument {
     func apply(_ mi: Int, to pi: Int) {
         guard let vp = viewport, let r = vp.renderer, pi >= 0, pi < r.scene.partCount,
               let lib = Swatches.shared.catalog?.library, mi >= 0, mi < lib.materials.count else { return }
+        if pi == editorPart { editor?.flushPending() }
         let old = partMaterial(pi)
         undoManager?.beginUndoGrouping()
         commitPart(pi, PartMaterial(libRow: mi, override: nil, sceneRecord: nil, assigned: mi), from: old, actionName: "Apply Material")
@@ -1397,6 +1398,7 @@ final class Document: NSDocument {
 
     /// rtResetMatOverride: the override is dropped and the part shows its library swatch again. One undo step.
     func resetEditedPart() {
+        editor?.flushPending()   // a color still settling is its own step, and must not land after this one and undo it
         let pi = editorPart
         guard pi >= 0, overrides[pi] != nil else { return }
         var s = partMaterial(pi)

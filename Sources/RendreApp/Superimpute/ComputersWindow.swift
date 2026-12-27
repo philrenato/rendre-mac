@@ -83,6 +83,7 @@ final class ComputersWindow: NSObject {
     }
 
     func add(_ c: Computer) throws {
+        guard Link.commandLineSafe(c) else { throw SuperimputeError("\(c.name)'s address, user or worker path has characters Rendre does not use.") }
         var all = Computers.load()
         all.removeAll { $0.name == c.name }
         all.append(c)
@@ -108,6 +109,7 @@ final class ComputersWindow: NSObject {
         let all = Computers.load()
         guard all.indices.contains(sender.tag) else { return }
         status.stringValue = "Testing \(all[sender.tag].name)…"
+        sender.isEnabled = false   // the rows are made again when it answers
         let c = all[sender.tag]
         Task { @MainActor in
             let line = await Self.test(c)
@@ -126,16 +128,23 @@ final class ComputersWindow: NSObject {
                 link.onFrame = { f in
                     guard f.type == "hello" else { return }
                     let m = f.message
-                    var all = Computers.load()
-                    if let i = all.firstIndex(where: { $0.name == c.name }) {
-                        all[i].lastSeen = Date(); all[i].release = m["r"] as? String; all[i].gpu = m["adapter"] as? String
-                        try? Computers.save(all)
-                    }
+                    let release = m["r"] as? String, gpu = m["adapter"] as? String
                     let busy = (m["busy"] as? String).map { " Busy now: \($0)." } ?? ""
-                    once.resume("\(c.name) answered: Rendre r\(m["r"] ?? "?"), \(m["adapter"] ?? "?") (\(m["backend"] ?? "?")).\(busy)")
+                    let line = "\(c.name) answered: Rendre r\(m["r"] ?? "?"), \(m["adapter"] ?? "?") (\(m["backend"] ?? "?")).\(busy)"
+                    // the list is read, changed and written on the main thread only, where its checkboxes also write it
+                    DispatchQueue.main.async {
+                        var all = Computers.load()
+                        if let i = all.firstIndex(where: { $0.name == c.name }) {
+                            all[i].lastSeen = Date(); all[i].release = release; all[i].gpu = gpu
+                            try? Computers.save(all)
+                        }
+                        once.resume(line)
+                    }
                     link.close("tested")
                 }
-                link.onEnd = { why in once.resume("\(c.name) did not answer: \(why)") }
+                link.onEnd = { why in if why != "tested" { once.resume("\(c.name) did not answer: \(why)") } }
+                // a computer that takes the connection and never says hello
+                DispatchQueue.global().asyncAfter(deadline: .now() + 40) { [weak link] in link?.close("nothing in 40 s") }
             } catch { once.resume("\(c.name): \(error)") }
         }
     }

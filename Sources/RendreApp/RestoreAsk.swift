@@ -67,8 +67,11 @@ enum RestoreAsk {
         }
         let reopen = button("Reopen", #selector(Handler.reopen), tip: "Open the unsaved scenes again")
         reopen.keyEquivalent = "\r"
-        let row = NSStackView(views: [button("Discard", #selector(Handler.discard), tip: "Delete the unsaved work for good"),
-                                      button("Not now", #selector(Handler.notNow), tip: "Keep it; File, Reopen Last Session brings it back"), reopen])
+        let discard = button("Discard", #selector(Handler.discard), tip: "Delete the unsaved work for good")
+        discard.hasDestructiveAction = true
+        let later = button("Not now", #selector(Handler.notNow), tip: "Keep it; File, Reopen Last Session brings it back")
+        later.keyEquivalent = "\u{1b}"   // Escape keeps the work
+        let row = NSStackView(views: [discard, later, reopen])
         row.spacing = 8
         let stack = NSStackView(views: rows + [row]); stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 8
         stack.edgeInsets = NSEdgeInsets(top: 16, left: 18, bottom: 14, right: 18)

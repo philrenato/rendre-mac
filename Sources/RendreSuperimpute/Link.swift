@@ -18,7 +18,9 @@ public struct Computer: Codable, Equatable, Sendable {
 /// The computers list, a JSON file in Application Support (RENDRE_SUPERIMPUTE_DIR moves it, for the gates).
 public enum Computers {
     public static var dir: URL {
-        if let d = ProcessInfo.processInfo.environment["RENDRE_SUPERIMPUTE_DIR"], !d.isEmpty { return URL(fileURLWithPath: d, isDirectory: true) }
+        // as AppPaths.env: a released app reads no folder override
+        let released = Bundle.main.bundleIdentifier != nil && Bundle.main.object(forInfoDictionaryKey: "RendreDevBuild") as? Bool != true
+        if !released, let d = ProcessInfo.processInfo.environment["RENDRE_SUPERIMPUTE_DIR"], !d.isEmpty { return URL(fileURLWithPath: d, isDirectory: true) }
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Rendre/Superimpute", isDirectory: true)
     }
     static var file: URL { dir.appendingPathComponent("computers.json") }
@@ -99,6 +101,7 @@ public final class Link: @unchecked Sendable {
                     ? "its host key is not the one Rendre pinned (\(said))" : "unreachable or refused (ssh exit 255)\(said.isEmpty ? "" : ": \(said)")"
             }
             self.finish(why)
+            self.onFrame = nil   // no more frames: whoever listens may hold this link, and would keep it for good
         }
         let err = errors.fileHandleForReading
         Thread.detachNewThread { [weak self] in
@@ -121,21 +124,24 @@ public final class Link: @unchecked Sendable {
 
     private func touch() { aliveLock.lock(); lastSeen = Date(); aliveLock.unlock() }
 
-    /// What goes on the command line: the address and user are plain names (no whitespace, control characters or a leading
-    /// dash), and the worker path holds only characters cmd takes literally inside quotes (letters, digits, space, _ . : \\ % - and
+    /// What goes on the command line: the address and user are plain names (letters, digits, . _ -, an IPv6 address's : and %,
+    /// a user's domain by @ or \\), and the worker path holds only characters cmd takes literally inside quotes (letters, digits, space, _ . : \\ % - and
     /// parentheses), so nothing in it can end the quoted string or start another command on the PC.
     public static func commandLineSafe(_ c: Computer) -> Bool {
-        func plain(_ s: String) -> Bool {
-            !s.isEmpty && !s.hasPrefix("-") && s.unicodeScalars.allSatisfy { $0.value > 0x20 && $0.value < 0x7f && $0 != "\"" && $0 != "'" }
+        // what names and addresses are made of, and no shell's own characters: a ProxyCommand in ~/.ssh/config hands both to a shell
+        let word = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"
+        func plain(_ s: String, _ more: String) -> Bool {
+            let ok = CharacterSet(charactersIn: word + more)
+            return !s.isEmpty && !s.hasPrefix("-") && s.unicodeScalars.allSatisfy { ok.contains($0) }
         }
         let ok = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 _.:\\%-()")
-        return plain(c.address) && plain(c.user) && !c.worker.isEmpty && c.worker.count <= 260
-            && c.worker.unicodeScalars.allSatisfy { ok.contains($0) } && !c.worker.hasPrefix("-")
+        return plain(c.address, ":%") && plain(c.user, "@\\") && !c.worker.isEmpty && c.worker.count <= 260
+            && c.worker.unicodeScalars.allSatisfy { ok.contains($0) } && !c.worker.hasPrefix("-") && !c.worker.hasSuffix("\\")
     }
 
     private func finish(_ why: String) {
-        lock.lock(); let was = closed; closed = true; lock.unlock()
-        if !was { onEnd?(why) }
+        lock.lock(); let end = closed ? nil : onEnd; closed = true; onEnd = nil; lock.unlock()
+        end?(why)
     }
 
     /// Seconds since the last bytes moved either way (not since the last whole frame: a long upload or rows frame is alive).

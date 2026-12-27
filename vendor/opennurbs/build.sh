@@ -10,7 +10,7 @@
 # default: here) build a slice for scripts/build_universal.sh; with none of them it builds the arm64 library in place.
 set -e
 cd "${0:A:h}"
-ARCH=${ARCH:-arm64}; MINOS=${MINOS:-15.0}
+ARCH=${ARCH:-arm64}; MINOS=${MINOS:-14.0}
 [[ $ARCH == arm64 ]] && MARCH=aarch64 || MARCH=$ARCH
 if [[ -n ${OUT:-} ]]; then MO=$OUT/musl-obj; BD=$OUT/_build; LIBD=$OUT/lib; else MO=musl/obj; BD=src/_build; LIBD=lib; fi
 TAG=v8.35.26251.13001

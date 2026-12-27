@@ -225,9 +225,11 @@ public final class RawRowsReader {
             guard let k = try Self.exactly(fh, 4), let kind = RawLayer.Kind(rawValue: k[k.startIndex]) else { throw SuperimputeError("raw rows: a layer of an unknown kind") }
             let count = try Self.u32(fh), bpp = try Self.u32(fh)
             guard let l8 = try Self.exactly(fh, 8) else { throw SuperimputeError("raw rows end early") }
-            let len = Int(l8.withUnsafeBytes { $0.loadUnaligned(as: UInt64.self) }.littleEndian)
+            let len = Int(clamping: l8.withUnsafeBytes { $0.loadUnaligned(as: UInt64.self) }.littleEndian)
+            // every number bounded before the product, which then fits an Int
+            guard count <= 64, bpp == 4 || bpp == 16, header.width <= 1 << 16, p1 - r0 <= 1 << 16 else { throw SuperimputeError("raw rows: band \(b)'s \(kind) has no shape a still has") }
             let want = count * bpp * header.width * (p1 - r0)
-            guard len == want, count <= 64, bpp == 4 || bpp == 16 else {
+            guard len == want else {
                 throw SuperimputeError("raw rows: band \(b)'s \(kind) holds \(len) bytes, its shape says \(want)")
             }
             guard let d = try Self.exactly(fh, len) else { throw SuperimputeError("raw rows end inside band \(b)") }

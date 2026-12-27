@@ -71,6 +71,30 @@ extension TestScript {
         d.editor?.show(part: 1, name: "", material: "", record: d.effectiveRecord(1) ?? MatRecord(fields: [:]), canReset: false)
         w.makeFirstResponder(nil); try await rest()
         note("partGone", rough(0) == 0.66 && rough(1) == r1 && s.field.stringValue != "0.11", "the editor moved on under an open field holding 0.11: \(rough(0)), \(rough(1)), the field reads \(s.field.stringValue)")
+        // a color still settling when Reset to swatch is pressed is its own step: it never lands after the reset and takes it back
+        d.openEditor(0); try await rest()
+        if var m = d.effectiveRecord(0), let ed = d.editor {
+            m.fields["base"] = .array([.number(0.9), .number(0.1), .number(0.1)])
+            ed.colorEdited(m)
+            d.resetEditedPart()
+            let at = d.overrides[0] == nil
+            try await Task.sleep(nanoseconds: 900_000_000)
+            note("colorThenReset", at && d.overrides[0] == nil, "reset at once \(at), and still 0.9 s later \(d.overrides[0] == nil)")
+        }
+        // words Swift reads as numbers are not numbers here
+        let sl = SliderRow(title: "t", unit: "", lo: 0, hi: 5, k: 100, digits: 2, tip: "")
+        sl.show(1.5)
+        for t in ["nan", "inf", "-infinity"] { sl.type(t) }
+        note("notANumber", sl.slider.doubleValue == 150, "nan, inf and -infinity typed over 1.5: \(sl.slider.doubleValue / 100)")
+        // the Render menu's Recipe in renders and the open Preferences checkbox agree
+        if let app = NSApp.delegate as? AppDelegate {
+            app.showPreferences(nil); try await rest()
+            func box(_ v: NSView?) -> NSButton? { if let b = v as? NSButton, b.title == "Recipe in renders" { return b }; return v?.subviews.lazy.compactMap { box($0) }.first }
+            let b = box(NSApp.windows.first { $0.title == "Preferences" }?.contentView), was = b?.state
+            app.setEmbedRecipe(was != .on)
+            note("recipeBox", b != nil && b?.state != was, "the checkbox \(b == nil ? "is missing" : "followed: \(b?.state != was)")")
+            app.setEmbedRecipe(was == .on)
+        }
         rec["cases"] = out
     }
 }

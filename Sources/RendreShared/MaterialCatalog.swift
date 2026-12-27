@@ -168,7 +168,7 @@ public struct MaterialCatalog: Sendable {
         if sat < 0.10 {
             if l < 0.10 { return "black dark" }
             if l > 0.90 { return "white light ivory cream" }
-            return l < 0.35 ? "gray gray dark charcoal" : (l > 0.65 ? "gray gray light silver" : "gray gray")
+            return l < 0.35 ? "gray grey dark charcoal" : (l > 0.65 ? "gray grey light silver" : "gray grey")
         }
         var h: Double
         if mx == r { h = 60 * ((gg - b) / d).truncatingRemainder(dividingBy: 6) }

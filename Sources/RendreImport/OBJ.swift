@@ -204,7 +204,9 @@ extension Mesh {
     /// paths inside its folder (none that climb out of it).
     public static func objResources(_ url: URL) -> [String] {
         guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return [] }
-        func inside(_ p: String) -> Bool { !p.hasPrefix("/") && !p.split(separator: "/").contains("..") }
+        // the reader's own rule: a link that leads out of the folder is not beside the model
+        let base = url.deletingLastPathComponent()
+        func inside(_ p: String) -> Bool { !p.split(separator: "/").contains("..") && sidecar(p, in: base) != nil }
         var out: [String] = []
         let text = String(decoding: data, as: UTF8.self)
         for line in text.split(whereSeparator: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" }) where line.hasPrefix("mtllib") {

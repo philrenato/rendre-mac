@@ -67,7 +67,7 @@ final class FrameFarm: @unchecked Sendable {
             let r = Remote(c)
             remotes.append(r)
             do {
-                let loop = c.address == "loopback" ? ProcessInfo.processInfo.environment["RENDRE_SI_LOOPBACK_WORKER"] : nil
+                let loop = c.address == "loopback" ? AppPaths.env("RENDRE_SI_LOOPBACK_WORKER") : nil
                 let link = try loop.map { try Link(c, executable: $0, arguments: ["superimpute-worker", "--proto", "\(Superimpute.proto)"]) }
                     ?? Link(c, identity: identity)
                 r.link = link

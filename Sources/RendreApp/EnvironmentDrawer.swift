@@ -364,7 +364,7 @@ final class SliderRow: NSView, NSTextFieldDelegate {
     @objc private func fieldCommitted() { type(field.stringValue) }
 
     func type(_ s: String) {
-        guard let v = Double(s.trimmingCharacters(in: .whitespaces)) else {
+        guard let v = Double(s.trimmingCharacters(in: .whitespaces)), v.isFinite else {
             field.stringValue = text(slider.doubleValue / k)   // text that is not a number keeps the current value
             return
         }
