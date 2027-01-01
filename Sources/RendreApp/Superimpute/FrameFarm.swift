@@ -30,6 +30,8 @@ final class FrameFarm: @unchecked Sendable {
         var lastActivity = Date()
         var bad = 0
         var bytesUp = 0, bytesIn = 0
+        /// The worker's capability words.
+        var caps = Set<String>()
         var adapter = ""
         let queue = DispatchQueue(label: "rendre.framefarm.send")
         init(_ c: Computer) { computer = c }
@@ -141,7 +143,7 @@ final class FrameFarm: @unchecked Sendable {
             if !release.isEmpty, theirs != release { return fail(r, "it runs Rendre r\(theirs), this Mac r\(release)") }
             if let busy = m["busy"] as? String { return fail(r, busy) }
             guard (m["caps"] as? [String] ?? []).contains("frame") else { return fail(r, "its Rendre doesn't make whole frames") }
-            lock.lock(); r.adapter = m["adapter"] as? String ?? ""; r.lastActivity = Date(); lock.unlock()
+            lock.lock(); r.caps = Set(m["caps"] as? [String] ?? []); r.adapter = m["adapter"] as? String ?? ""; r.lastActivity = Date(); lock.unlock()
             if let p = SuperimputeRun.testPretend { r.link?.send(["t": "test", "pretend": p]) }
             set(r, .ready)
         case "frame":
@@ -201,9 +203,13 @@ final class FrameFarm: @unchecked Sendable {
     // MARK: handing frames out
 
     /// A computer with room for another frame, the one holding the fewest.
-    func idle() -> Remote? {
+    func idle(needs: Set<String> = []) -> Remote? {
         lock.lock(); defer { lock.unlock() }
-        return remotes.filter { ($0.state == .ready || Document.mutated("farmBlindDispatch")) && $0.account.held(flights: $0.flights.count) < Self.depth }.min { $0.account.held(flights: $0.flights.count) < $1.account.held(flights: $1.flights.count) }
+        // a computer whose Rendre lacks what this frame asks of it keeps out, and its row says so
+        for r in remotes where r.state == .ready {
+            if let cap = needs.subtracting(r.caps).sorted().first { r.account.passedOver("its Rendre can't \(Superimpute.capWords[cap] ?? cap) yet") }
+        }
+        return remotes.filter { ($0.state == .ready && needs.isSubset(of: $0.caps) || Document.mutated("farmBlindDispatch")) && $0.account.held(flights: $0.flights.count) < Self.depth }.min { $0.account.held(flights: $0.flights.count) < $1.account.held(flights: $1.flights.count) }
     }
 
     /// Gates only: whether frame `f` has come back and not been collected.
@@ -235,7 +241,7 @@ final class FrameFarm: @unchecked Sendable {
 
     /// Frame `f`, its scene file and camera, to `r`. The upload (if this computer lacks the scene) and the job go out in order on the
     /// computer's own queue, so the recorder never waits on the network.
-    func send(_ r: Remote, frame f: Int, bundle: Data, hash: String, camera: [String: Any], viewAspect: Double, words: [UInt32]) {
+    func send(_ r: Remote, frame f: Int, bundle: Data, hash: String, geometry: (data: Data, hash: String)? = nil, camera: [String: Any], viewAspect: Double, words: [UInt32], extra: [String: Any] = [:]) {
         lock.lock()
         // a computer lost while this frame's file was being made takes none: the frame goes straight back
         guard r.state == .ready || Document.mutated("farmBlindDispatch") else {
@@ -248,12 +254,17 @@ final class FrameFarm: @unchecked Sendable {
         let upload = !r.known.contains(hash)
         r.known.insert(hash)
         if upload { r.bytesUp += bundle.count }
+        r.account.handed()
+        let uploadGeometry = geometry.map { !r.known.contains($0.hash) } ?? false
+        if let g = geometry, uploadGeometry { r.known.insert(g.hash); r.bytesUp += g.data.count }
         lock.unlock()
         nonisolated(unsafe) let job: [String: Any] = ["t": "frame", "id": f, "doc": hash, "w": width, "h": height, "S": samples, "frameBase": Superimpute.frameBase,
-                                  "transparent": false, "format": "png8", "viewAspect": viewAspect, "camera": camera]
+                                  "transparent": false, "format": "png16", "viewAspect": viewAspect, "camera": camera]
+            .merging(extra) { $1 }.merging(geometry.map { ["geom": $0.hash] } ?? [:]) { $1 }
         r.queue.async { [weak r] in
             guard let l = r?.link else { return }
             if upload { l.send(["t": "upload", "hash": hash], payload: bundle) }
+            if uploadGeometry, let g = geometry { l.send(["t": "upload", "hash": g.hash], payload: g.data) }
             l.send(job)
         }
     }
@@ -308,12 +319,22 @@ final class FrameFarm: @unchecked Sendable {
             let f = total > 0 ? Double(r.delivered) / Double(total) : 0
             switch r.state {
             case .connecting: return (r.name, 0, "connecting", false)
-            case .ready: return (r.name, f, "\(r.delivered) frame\(r.delivered == 1 ? "" : "s")" + (r.flights.isEmpty ? "" : " · \(r.flights.count) on it"), false)
-            case .done: return (r.name, f, "\(r.delivered) frame\(r.delivered == 1 ? "" : "s")", false)
+            case .ready:
+                if let why = r.account.unused { return (r.name, 0, "not used: \(why)", true) }
+                return (r.name, f, "\(r.delivered) frame\(r.delivered == 1 ? "" : "s")" + (r.flights.isEmpty ? "" : " · \(r.flights.count) on it"), false)
+            case .done:
+                if let why = r.account.unused { return (r.name, 0, "not used: \(why)", true) }
+                return (r.name, f, "\(r.delivered) frame\(r.delivered == 1 ? "" : "s")", false)
             case .failed(let why): return (r.name, f, "stopped: \(why) (\(r.delivered) done)", true)
             case .unused(let why): return (r.name, 0, "not used: \(why)", true)
             }
         }
+    }
+
+    /// Why each computer that rendered nothing and did not fail rendered nothing.
+    func idleReasons() -> [(name: String, why: String)] {
+        lock.lock(); defer { lock.unlock() }
+        return remotes.filter { $0.delivered == 0 }.map { r in (r.name, r.account.unused.map { "was not used: \($0)" } ?? (r.hello.isEmpty ? "had not answered when the movie finished" : "returned no frame before the movie finished")) }
     }
 
     /// Frames each computer delivered.

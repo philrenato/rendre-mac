@@ -202,6 +202,7 @@ extension Document {
             guard let self else { return }
             switch act {
             case "camera": self.trackKeyCamera()
+            case "ease": self.setCameraSmooth((v["smooth"] ?? 0) > 0)
             case "dome": self.trackKeyDome()
             case "part": self.trackKeyPart(turn: v["turn"] ?? 0, move: SIMD3(v["x"] ?? 0, v["y"] ?? 0, v["z"] ?? 0))
             case "colour": self.trackKeyColour()
@@ -543,7 +544,7 @@ extension Document {
         let tracks = Self.mutated("tracksIgnored") ? nil : A.tracks
         let ts = trackSeconds(p: p, run: run)
         if let tr = tracks {
-            if let c = tr.cameraLine(at: ts) {
+            if let c = tr.cameraLine(at: ts, loop: A.loop && !Self.mutated("easeLoopIgnored")) {
                 var cam = snap.camera
                 cam.position = SIMD3(c[1], c[2], c[3]); cam.target = SIMD3(c[4], c[5], c[6]); cam.fovDegrees = c[7]
                 cam.roll = Self.mutated("rollIgnored") ? 0 : c[8]

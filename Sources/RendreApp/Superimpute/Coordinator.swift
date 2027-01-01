@@ -25,6 +25,8 @@ final class SuperimputeRun: @unchecked Sendable {
         var wordsOff: [Int] = []
         /// The handshake's outcome: nil until the worker answered the job.
         var agreed: Bool?
+        /// Uploads sent and not yet answered "stored".
+        var uploading = 0
         /// The job as sent to this computer (with zstd when its hello offers it).
         var job: [String: Any]?
         var started = Date(), finished: Date?
@@ -56,13 +58,15 @@ final class SuperimputeRun: @unchecked Sendable {
     nonisolated(unsafe) static var testRelease: String?
 
     init(computers: [Computer], samples S: Int, width: Int, height H: Int, handshake hs: (layout: StillLayout, words: [UInt32], lights: Int, blocks: Int),
-         bundle: Data, job: [String: Any], identity: String?) {
+         bundle: Data, geometry: Data? = nil, job: [String: Any], identity: String?) {
         Self.traceStart = Date()
         samples = S; self.width = width; layout = hs.layout; words = hs.words; lights = hs.lights; blocks = hs.blocks
         bands = (H + hs.layout.rows - 1) / max(1, hs.layout.rows)
         pool = SamplePool(samples: S, bands: bands)
         let hash = Superimpute.sha256(bundle)
+        var files = [hash: bundle]
         var job = job
+        if let geometry { let h = Superimpute.sha256(geometry); files[h] = geometry; job["geom"] = h }
         job["t"] = "job"; job["doc"] = hash; job["S"] = S; job["frameBase"] = Superimpute.frameBase
         job["layout"] = ["rows": hs.layout.rows, "apron": hs.layout.apron]
         for c in computers {
@@ -76,7 +80,7 @@ final class SuperimputeRun: @unchecked Sendable {
                 let link = try loop.map { try Link(c, executable: $0, arguments: ["superimpute-worker", "--proto", "\(Superimpute.proto)"]) }
                     ?? Link(c, identity: identity)
                 r.link = link
-                link.onFrame = { [weak self, weak r] f in guard let self, let r else { return }; self.handle(r, f, bundle: bundle, hash: hash, job: job) }
+                link.onFrame = { [weak self, weak r] f in guard let self, let r else { return }; self.handle(r, f, files: files, job: job) }
                 link.onEnd = { [weak self, weak r] why in guard let self, let r else { return }; self.ended(r, why) }
             } catch { r.state = .failed("\(error)") }
         }
@@ -123,7 +127,7 @@ final class SuperimputeRun: @unchecked Sendable {
         fail(r, why)
     }
 
-    private func handle(_ r: Remote, _ f: Frame, bundle: Data, hash: String, job: [String: Any]) {
+    private func handle(_ r: Remote, _ f: Frame, files: [String: Data], job: [String: Any]) {
         let m = f.message
         Self.trace(r, "<- \(f.type) \(Self.brief(m))")
         // a computer that is done, failed or unused is heard no more (rows already in the pipe would double samples traced here)
@@ -137,18 +141,27 @@ final class SuperimputeRun: @unchecked Sendable {
             guard let theirs = m["r"] as? String, !theirs.isEmpty else { return fail(r, "it doesn't say which Rendre it runs") }
             if !release.isEmpty, theirs != release { return fail(r, "it runs Rendre r\(theirs), this Mac r\(release)") }
             if let busy = m["busy"] as? String { return fail(r, busy) }
+            if (job["camera"] as? [String: Any])?["shift"] != nil, !(m["caps"] as? [String] ?? []).contains("shift") {
+                return fail(r, "its Rendre can't \(Superimpute.capWords["shift"]!) yet")
+            }
+            if job["moved"] != nil, !(m["caps"] as? [String] ?? []).contains("moved") { return fail(r, "its Rendre can't \(Superimpute.capWords["moved"]!) yet") }
+            if job["geom"] != nil, !(m["caps"] as? [String] ?? []).contains("geom") { return fail(r, "its Rendre can't \(Superimpute.capWords["geom"]!) yet") }
             set(r, .sending)
             if let p = Self.testPretend { r.link?.send(["t": "test", "pretend": p]) }
-            r.link?.send(["t": "have", "files": [["hash": hash, "bytes": bundle.count]]])
+            r.link?.send(["t": "have", "files": files.map { ["hash": $0.key, "bytes": $0.value.count] as [String: Any] }])
         case "missing":
             let hashes = m["hashes"] as? [String] ?? []
             var job = job
             job["zstd"] = (r.hello["caps"] as? [String] ?? []).contains("zstd")
             r.job = job
+            let send = hashes.filter { files[$0] != nil }
+            lock.lock(); r.uploading = send.count; lock.unlock()
             if hashes.isEmpty { r.link?.send(job) } else {
-                for h in hashes where h == hash { lock.lock(); r.bytesUp += bundle.count; lock.unlock(); r.link?.send(["t": "upload", "hash": h], payload: bundle) }
+                for h in send { let d = files[h]!; lock.lock(); r.bytesUp += d.count; lock.unlock(); r.link?.send(["t": "upload", "hash": h], payload: d) }
             }
         case "stored":
+            lock.lock(); r.uploading -= 1; let more = r.uploading > 0; lock.unlock()
+            if more { return }
             set(r, .preparing)
             r.link?.send(r.job ?? job)
         case "refuse":
@@ -296,7 +309,16 @@ final class SuperimputeRun: @unchecked Sendable {
 
     /// Stops every link; the still's own Stop, or its end.
     func finish() {
-        lock.lock(); cancelled = true; lock.unlock()
+        lock.lock(); cancelled = true
+        // a computer the still did not wait for did not fail: its row says it was late, not that it stopped
+        for r in remotes where !Document.mutated("lateReadsStopped") {
+            switch r.state {
+            case .connecting, .sending, .preparing: r.state = .unused("it was not ready in time")
+            case .tracing: r.state = .done
+            case .done, .failed, .unused: break
+            }
+        }
+        lock.unlock()
         pool.poke()
         for r in remotes { if let l = r.link, !l.closed { l.close("this Mac finished the still") } }
         lock.lock()
@@ -380,7 +402,8 @@ extension Document {
         let helped = shares.dropFirst().filter { $0.samples > 0 }
         let failed = lines.dropFirst().filter(\.failed)
         if helped.isEmpty {
-            s.line = "Rendered in \(duration(res.totalSeconds)) on this Mac alone" + (failed.isEmpty ? "." : ": " + failed.map { "\($0.name) \($0.word)" }.joined(separator: "; ") + ".")
+            let why = failed.map { "\($0.name) \($0.word)" }
+            s.line = "Rendered in \(duration(res.totalSeconds)) on this Mac alone" + (why.isEmpty ? "." : ": " + why.joined(separator: "; ") + ".")
             return s
         }
         // a share that rounds to 0% says "under 1%": it did trace, and "0%" reads as if it hadn't

@@ -11,6 +11,7 @@ struct QueueSeed: @unchecked Sendable {
     var partExcluded: [Bool]
     var partPlacements: [simd_double4x4?]
     var partRigs: [RigRecord.Loaded?]
+    var clipsMissing: [Int: String]
     var partLinks: [String?]
     var partFrom: [String?]
     var partExact: [Bool]
@@ -32,7 +33,7 @@ struct QueueSeed: @unchecked Sendable {
         partGroups = p.partGroups; groupNames = p.groupNames
         explodre = p.explodre; exAnswers = p.partExAnswers
         partBoxes = p.partBoxes; partUids = p.partUids; partExcluded = p.partExcluded; importTriangles = p.importTriangles
-        partPlacements = p.partPlacements; partRigs = p.partRigs; partLinks = p.partLinks; partPaint = p.partPaint; partFrom = p.partFrom; partExact = p.partExact; recutBase = p.recutBase; partPaintLog = p.partPaintLog
+        partPlacements = p.partPlacements; partRigs = p.partRigs; clipsMissing = p.clipsMissing; partLinks = p.partLinks; partPaint = p.partPaint; partFrom = p.partFrom; partExact = p.partExact; recutBase = p.recutBase; partPaintLog = p.partPaintLog
         batch = p.batch; customShots = p.customShots; looks = p.looks; mood = p.mood; exposure = p.lookExposure; bounces = p.bounces
         dof = (p.aperture, p.focusBias, p.focusAbs)
         keys = p.keys; keysActive = p.keysActive; film = p.film; anim = p.anim; frame = p.frame
@@ -73,6 +74,7 @@ extension Document {
         placements = [:]
         for (i, m) in q.partPlacements.enumerated() { if let m { placements[i] = m } }
         adoptRigs(q.partRigs)
+        clipsMissing = q.clipsMissing
         partLink = [:]; linkClip = nil
         for (i, l) in q.partLinks.enumerated() { if let l { partLink[i] = l } }
         partFrom = q.partFrom
@@ -745,9 +747,9 @@ extension Document {
     func batchItemSeconds(_ it: BatchItem) -> Double {
         guard it.status == .running, let live = batchLive, live.id == it.id else { return batchItemEstimate(it).seconds }
         let job = batchJob(it), el = Date().timeIntervalSince(live.start)
-        if job.film, let m = movieProgress, m.done > 0 {
+        if job.film, let m = movieProgress, m.done > movieResumed {
             if Self.mutated("batchEstimateConstantK") { return batchItemEstimate(it).seconds }
-            return Date().timeIntervalSince(m.t0) / Double(m.done) * Double(max(0, m.of - m.done))
+            return Date().timeIntervalSince(m.t0) / Double(m.done - movieResumed) * Double(max(0, m.of - m.done))
         }
         return RenderClock.shared.remaining(job, scene: clockScene, stageK: batchStageK ?? stageK, elapsed: el, traceLeft: live.traceLeft, inPost: live.inPost)
     }
@@ -1127,6 +1129,8 @@ extension Document {
         vp.setStillPause(nil)
         vp.showStill(nil)
         batchDrawer?.refresh()
+        // a film stopped part way can go on from here
+        if wasStopped, let j = FilmRegistry.all().first(where: { j in j.kind == "batch" && j.superseded != true && j.scene == filmSceneID && batchItems.contains { $0.uid == j.item } }) { filmOffer(j.id) }
         let finished = batchItems.filter { $0.status == .done }.count
         let failed = batchItems.filter { $0.status == .error }.count
         let plural = finished == 1 ? "render" : "renders"
@@ -1148,6 +1152,10 @@ extension Document {
         spec.denoise = it.filmDenoise
         spec.hasTracks = batchItemAnim(it).tracks != nil
         spec.volumeClock = true
+        spec.batchItem = it.uid
+        let rec = fileRecord(it)
+        spec.itemRecord = ["filmDur", "filmFps", "filmAspect", "filmLoop", "filmDenoise", "filmKeys", "motion", "anim", "rendreSnap", "post", "lightsSnap"]
+            .map { k in rec[k].map { k + String(decoding: JSONCodec.serialize($0), as: UTF8.self) } ?? "" }.joined()
         let keys = it.filmKeys
         f.longEdge = max(it.W, it.H); f.samples = it.SPP
         if Prefs.embedMovieRecipe, keys.count >= 2 { let f0 = f; spec.recipe = { [weak self] in self?.movieRecipe(keys: keys, film: f0) } }
@@ -1175,16 +1183,25 @@ extension Document {
             RenderClock.shared.learnItem(batchJob(batchItems[j]), scene: clockScene, itemSeconds: t, inner: out.seconds)
         }
         batchLive = nil
-        // Done only with a finished movie on disk; one stopped part way is done and says how far it got
+        // Done only with a whole movie on disk. One stopped part way waits, so Finish goes on from its pieces; without pieces to go on
+        // from it is done and says how far it got
+        let uid = batchItems[j].uid
+        let goesOn = out.frames < out.planned && !Self.mutated("batchShortIsDone")
+            && FilmRegistry.all().contains { $0.kind == "batch" && $0.item == uid && $0.scene == filmSceneID && $0.superseded != true }
         if let e = out.failure, !(out.frames > 0 && Self.mutated("movieDoneOnFailure")) {
             batchItems[j].status = .error; batchItems[j].out = nil
             batchItems[j].error = out.frames > 0 ? "\(e) (\(out.frames) of \(out.planned) frames rendered; nothing was written)" : e
         }
         else if out.frames == 0 { batchItems[j].status = .pending; batchItems[j].out = nil }
+        else if goesOn {
+            // in the file it is a render caught part way, so the batch opens again on Finish
+            batchItems[j].status = .pending; batchItems[j].interrupted = true; batchItems[j].resultURL = nil
+            batchItems[j].out = BatchFile.outRecord(out.url) ?? BatchOut(name: out.url.lastPathComponent, os: "mac")
+        }
         else {
             if BatchTest.armed("written", nth) { BatchTest.crash("written") }
-            batchItems[j].status = .done; batchItems[j].resultURL = url; batchItems[j].error = out.frames < out.planned ? "stopped: \(out.frames) of \(out.planned) frames" : nil
-            batchItems[j].out = BatchFile.outRecord(url) ?? BatchOut(name: url.lastPathComponent, os: "mac")
+            batchItems[j].status = .done; batchItems[j].resultURL = out.url; batchItems[j].error = out.frames < out.planned ? "stopped: \(out.frames) of \(out.planned) frames" : nil
+            batchItems[j].out = BatchFile.outRecord(out.url) ?? BatchOut(name: out.url.lastPathComponent, os: "mac")
         }
         batchItems[j].at = Date()
         await batchSplice(crashHalfway: BatchTest.armed("splice", nth))
@@ -1200,6 +1217,7 @@ extension Document {
         if it.kind == .film {
             ext = !stillSettings.transparent ? ".mp4" : turntable.alphaFormat == .mov ? ".mov" : "-frames"
         } else { ext = "." + it.format.ext }
+        if it.kind == .film, let u = filmBatchName(it.uid, ext: ext, in: folder) { return u }
         if it.interrupted, recorded, let name = it.out?.name {
             let u = folder.appendingPathComponent(name)
             var refused = false

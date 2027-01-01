@@ -16,8 +16,7 @@ struct FilmSettings: Equatable {
     /// A seamless loop (a looping shot baked alone): the last key equals the first, and the frames are 0…N−1 of N, so
     /// the first pose is never shown twice.
     var loop = false
-    /// Denoise every frame of a movie with OIDN as a still is (off in a file that does not say). Such a film renders on this
-    /// computer only: another computer's frames would arrive undenoised.
+    /// Each frame cleaned with OIDN as a still is, on whichever computer renders it.
     var denoise = false
 
     static let durationRange = 2.0 ... 240.0

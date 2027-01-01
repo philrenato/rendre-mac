@@ -64,7 +64,7 @@ final class MotionsCard: StageCard {
         empty.isHidden = !motion.isEmpty
         bar.isHidden = motion.isEmpty
         note.isHidden = true
-        wrigRow.isHidden = !d.wrigAvailable
+        wrigRow.isHidden = !d.wrigAvailable || motion.allSatisfy { d.rigs[$0.parts[0]]?.clip.track != nil }
         wrigButton.isEnabled = !d.jobRunning
         DispatchQueue.main.async { [weak self] in self?.relayoutRows() }
         playAllButton.state = d.rigPlay.map { !$0.solo } == true ? .on : .off
@@ -124,6 +124,7 @@ final class MotionRowView: NSStackView {
         chips = d.motionChips(row)
         chipsBox.orientation = .vertical; chipsBox.alignment = .leading; chipsBox.spacing = 4
         addButton = StageCard.button("+", tip: "add a clip after this one", target: self, action: #selector(addChip(_:)))
+        addButton.isHidden = d.rigs[row.parts[0]]!.clip.track != nil   // one clip: nothing to follow it
         addButton.controlSize = .small; addButton.bezelStyle = .texturedRounded
         addButton.widthAnchor.constraint(equalToConstant: 28).isActive = true
         for (k, it) in chips.enumerated() {

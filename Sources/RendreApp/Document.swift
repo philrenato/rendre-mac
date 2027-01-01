@@ -18,6 +18,7 @@ enum DocumentTypes {
     /// Rendre's own exported type for .rendre.
     static let byExtension: [String: String] = [
         "rendre": rendre,
+        "abc": "public.alembic",
         "stl": "public.standard-tesselated-geometry-format",
         "obj": "public.geometry-definition-format",
         "glb": "org.khronos.glb",
@@ -230,6 +231,8 @@ final class Document: NSDocument {
     var placements: [Int: simd_double4x4] = [:]
     /// Per import: the clips of a rigged model (Document+Rig.swift); ▶ Play under way; the Motion card and its part.
     var rigs: [Int: RigPart] = [:]
+    /// Alembic parts whose .abc was not found (by import index): the file's name.
+    var clipsMissing: [Int: String] = [:]
     var rigPlay: RigPlay?
     /// A Speed or Offset drag's state at its first move, by clock: the one undo step's "before".
     var motionDrag: [ObjectIdentifier: MotionState] = [:]
@@ -322,7 +325,17 @@ final class Document: NSDocument {
     var batchPaused = false { didSet { holdStageForStill() } }
     var batchStopping = false
     /// The stage holds its picture while a still renders or a running batch is not paused (Viewport.holdsForStill).
-    private func holdStageForStill() { viewport?.holdsForStill = stillJob != nil || (batchRunning && !batchPaused) }
+    private func holdStageForStill() {
+        viewport?.holdsForStill = stillJob != nil || (batchRunning && !batchPaused)
+        keepAwake()
+    }
+    /// A long film is often left alone: the Mac does not go to sleep by itself while one renders (its screen may).
+    private var awake: NSObjectProtocol?
+    private func keepAwake() {
+        let on = movieRecording || stillJob != nil || (batchRunning && !batchPaused)
+        if on, awake == nil { awake = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Rendering") }
+        if !on, let a = awake { ProcessInfo.processInfo.endActivity(a); awake = nil }
+    }
     var budgetHours: Double?
     /// The batch item rendering: when it began and what its still last said of the time left.
     struct BatchLive { var id: Int; var start: Date; var traceLeft: Double? = nil; var inPost = false }
@@ -361,8 +374,11 @@ final class Document: NSDocument {
     var turntableCard: TurntableCard?
     var turntable = TurntableSettings()
     /// A movie (Turntable, Film, a Batch film) is rendering; Stop sets movieCancel and keeps the frames done.
-    var movieRecording = false
+    var movieRecording = false { didSet { keepAwake() } }
     var movieCancel = false
+    /// Frames of the movie being written that an earlier run finished (Resume).
+    var movieResumed = 0
+    let filmKeep = FilmKeepState()
     var previewTimer: Timer?
     /// The last turntable's file, frames written, frames planned, and failure.
     var lastTurntable: (url: URL, frames: Int, planned: Int, failure: String?)?
@@ -643,6 +659,7 @@ final class Document: NSDocument {
         loading = true
         vp.renderer = nil
         let url = sourceURL
+        let beside = fileURL?.deletingLastPathComponent()
         let overlay = pendingOverlay
         pendingOverlay = nil
         vp.showProgress(url == nil ? nil : "Opening \(url!.lastPathComponent)…", step: 0)
@@ -672,7 +689,7 @@ final class Document: NSDocument {
                 }
                 let k = try Kernels.shared()
                 beat?.cancel()
-                var prep = try PreparedScene.prepare(url, overlay: overlay, backend: k.backend) { stage($0, steps[$0] ?? 0) }
+                var prep = try PreparedScene.prepare(url, overlay: overlay, backend: k.backend, beside: beside) { stage($0, steps[$0] ?? 0) }
                 stage(.uploading, 4)
                 let gs = try GPUScene(k, scene: &prep)
                 let lr = LiveRenderer(k, scene: gs, prepared: prep)
@@ -783,7 +800,7 @@ final class Document: NSDocument {
                         vp.showProgress(nil)
                         vp.showHint(true)
                         // a script's run shows no alert: the open step fails with the message and the run goes on
-                        if TestScript.path != nil { doc.loadFailure = msg; return }
+                        if TestScript.path != nil || MovieCommand.running { doc.loadFailure = msg; return }
                         let a = NSAlert()
                         a.messageText = "Rendre could not open \(url?.lastPathComponent ?? "the scene")."
                         a.informativeText = msg
@@ -884,6 +901,7 @@ final class Document: NSDocument {
                 var root = JSONObject(); root["parts"] = .array([]); doc = try RendreDocument(root: root)
             }
             try compose(into: doc)
+            pinFloor(doc)
             if !Self.mutated("placeNotBaked") { Placement.bake(doc) }
             return Self.encoded(doc, forDisk: forDisk)
         }
@@ -905,12 +923,24 @@ final class Document: NSDocument {
     }
 
     /// The look as Save writes it: the live state composed over the source's skeleton, the list's order as _srcOrder.
-    func composedLook() throws -> Data {
+    /// `floor`: with the floor's height, for what is written to disk. A part added in the window still settles it anew.
+    func composedLook(floor: Bool = false) throws -> Data {
         guard let sk = skeleton else { throw CocoaError(.fileWriteUnknown) }
         let base = try RendreDocument.load(data: sk)
         try compose(into: base)
+        if floor { pinFloor(base) }
         if let o = composedOrder { base.scene["_srcOrder"] = .array(o.map { .num(Double($0)) }) }
         return base.data()
+    }
+
+    /// A moving part is saved as it stands, and the floor is found from the lowest point on opening: without its height
+    /// in the file (as the web writes it) the floor would follow the pose the scene was saved in.
+    func pinFloor(_ doc: RendreDocument) {
+        guard !rigs.isEmpty, doc.scene["filigrana"] == nil, doc.look?["groundY"] == nil, let y = viewport?.camera?.groundY,
+              !Self.mutated("floorFollowsPose") else { return }
+        var l = doc.look ?? JSONObject()
+        l["groundY"] = .num(y)
+        doc.look = l
     }
 
     /// The live state written over a source document: camera, name, materials, pictures, labels, visibility, studio,
@@ -1075,7 +1105,7 @@ final class Document: NSDocument {
         saveFolder = url.deletingLastPathComponent()
         if op == .saveOperation { keepOpenedCopy() }
         pendingSave = canAsynchronouslyWrite(to: url, ofType: typeName, for: op) && skeleton != nil && sourceURL != nil
-            ? (try? composedLook()).map { ($0, sourceURL) } : nil
+            ? (try? composedLook(floor: true)).map { ($0, sourceURL) } : nil
         let done = completionHandler
         // a linked scene's save is where its next send from Rhino goes when no window carries the link
         let link = [.saveOperation, .saveAsOperation].contains(op) && typeName == DocumentTypes.rendre ? linkId : nil
@@ -1845,7 +1875,9 @@ final class Document: NSDocument {
         let old = film.aspect, oldKept = StillSettings.savedAspect
         stillSettings.aspect = a
         if !Self.mutated("aspectSplit") { film.aspect = a }
-        if TestScript.path == nil { UserDefaults.standard.set(kept ?? a, forKey: StillSettings.aspectKey) }
+        // the movie command's --size is its own, not the shape the person's next window opens with
+        let command = MovieCommand.running && !Self.mutated("movieWritesPrefs")
+        if TestScript.path == nil && !command { UserDefaults.standard.set(kept ?? a, forKey: StillSettings.aspectKey) }
         viewport?.safeAspect = a
         if abs(old - a) > 1e-9, let um = undoManager {
             um.registerUndo(withTarget: self) { doc in MainActor.assumeIsolated { doc.setRenderAspect(old, kept: oldKept) } }
@@ -1982,9 +2014,9 @@ final class Document: NSDocument {
         // a picture made the environment in this session (Environment from Image) is not in the scene file (a file saves "studio"
         // in its place): another computer would render the studio, so none is used
         let farmWhy = EnvLibrary.isDropped(env.slug)
-            ? "the environment is a picture opened on this Mac, not in the scene file"
+            ? "an environment made from a picture stays on this Mac"
             : r.photoShown && !st.transparent && !st.format.isEXR ? "a still with a photo renders on one computer"
-            : labelFarmBlocker()
+            : labelFarmBlocker() ?? cutFarmBlocker()
         if !helpers.isEmpty, let why = farmWhy {
             vp.machineLinesSeen = []
             vp.showMachines([("This Mac", 0, "tracing", false)] + helpers.map { ($0.name, 0, "not used: \(why)", true) })
@@ -1996,11 +2028,14 @@ final class Document: NSDocument {
                 let bundle = try sceneData(forDisk: false)
                 let (W, H) = jobSt.size
                 var spec: [String: Any] = ["w": W, "h": H, "exr": jobSt.format.isEXR, "transparent": jobSt.transparent,
-                                           "camera": ["pos": [cam.position.x, cam.position.y, cam.position.z], "tgt": [cam.target.x, cam.target.y, cam.target.z],
-                                                      "fov": cam.fovDegrees]]
+                                           "camera": Self.cameraJSON(cam)]
+                // parts a track holds posed are not in the scene file: their places go with the job
+                if anim.tracks?.movesParts == true, let moved = farmMovedRows() { spec["moved"] = moved }
+                // exact surfaces cut finer for this still than the file holds go as their own file
+                let cut = recut.drawn.isEmpty ? nil : try farmGeometry(RendreDocument.load(data: bundle))
                 if jobSt.shadowCatcher { spec["catcher"] = ["strength": jobSt.catcherStrength, "accurate": false] }
                 let key = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".ssh/id_ed25519").path
-                let run = SuperimputeRun(computers: helpers, samples: max(1, jobSt.samples), width: W, height: H, handshake: hs, bundle: bundle, job: spec,
+                let run = SuperimputeRun(computers: helpers, samples: max(1, jobSt.samples), width: W, height: H, handshake: hs, bundle: bundle, geometry: cut?.data, job: spec,
                                          identity: FileManager.default.fileExists(atPath: key) ? key : nil)
                 let v = Unchecked(vp), stamp = Unchecked(LastReport())
                 run.onChange = { [weak run] in

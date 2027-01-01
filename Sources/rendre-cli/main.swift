@@ -13,8 +13,27 @@ import RendreGPU
 // (UInt8, w·h: 0 miss, 1 floor, 2 part), little-endian, for gates.
 
 func usage() -> Never {
-    FileHandle.standardError.write("usage: rendre-cli render <file> --out x.png [--size 960x600] [--spp N] [--seed S] [--bounces N] [--raw x.bin]\n".data(using: .utf8)!)
+    FileHandle.standardError.write("usage: rendre-cli render <file> --out x.png [--size 960x600] [--spp N] [--seed S] [--bounces N] [--raw x.bin]\n       rendre-cli movie scene.rendre --out film.mov|film.mp4|folder/ [--fps N] [--size WxH] [--spp N] [--denoise] [--from F] [--to F]\n".data(using: .utf8)!)
     exit(2)
+}
+
+/// `rendre-cli movie scene.rendre --out film.mov|film.mp4|folder/ …`: films live in the app, so this runs the app's program
+/// with no window (RENDRE_APP, else Rendre.app beside this program, else the installed one).
+func runMovie(_ args: [String]) -> Never {
+    let fm = FileManager.default, inside = "Contents/MacOS/Rendre"
+    let here = URL(fileURLWithPath: Bundle.main.executablePath ?? CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent()
+    let named: String? = ProcessInfo.processInfo.environment["RENDRE_APP"].map { $0.hasSuffix(".app") ? $0 + "/" + inside : $0 }
+    let places: [String] = [named,
+                  here.appendingPathComponent("Rendre.app/" + inside).path, here.appendingPathComponent("Rendre").path,
+                  "/Applications/Rendre.app/" + inside, NSHomeDirectory() + "/Applications/Rendre.app/" + inside].compactMap { $0 }
+    guard let app = places.first(where: { fm.isExecutableFile(atPath: $0) }) else {
+        FileHandle.standardError.write(Data("rendre-cli: Rendre.app not found (set RENDRE_APP)\n".utf8))
+        exit(1)
+    }
+    let argv = ([app, "--movie"] + args).map { strdup($0) } + [nil]
+    execv(app, argv)
+    FileHandle.standardError.write(Data("rendre-cli: could not run \(app)\n".utf8))
+    exit(1)
 }
 
 func mb(_ b: UInt64) -> String { String(format: "%.0f MB", Double(b) / 1_048_576) }
@@ -74,6 +93,7 @@ func runRender(_ args: [String]) throws {
 
 let argv = Array(CommandLine.arguments.dropFirst())
 if let k = ProcessInfo.processInfo.environment["RENDRE_KERNELS"] { KernelPaths.directory = URL(fileURLWithPath: k) }   // checks compare two kernel folders with one tool
+if argv.first == "movie" { runMovie(Array(argv.dropFirst())) }
 guard ["render", "replay", "render-rt"].contains(argv.first ?? "") else { usage() }
 do {
     switch argv.first {

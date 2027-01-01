@@ -82,7 +82,12 @@ enum StillPost {
                     if refA > 0 { p.px[i + 3] = UInt16((refA * M).rounded()) }
                     else { p.px[i] = 0; p.px[i + 1] = 0; p.px[i + 2] = 0; p.px[i + 3] = UInt16((a * M).rounded()) }
                 } else {
-                    for c in 0 ..< 3 { p.px[i + c] = UInt16((Double(p.px[i + c]) * (1 - a)).rounded()) }
+                    // an 8-bit still's darkened floor is a float becoming 8 bits again: dithered, or the shadow bands
+                    let u = p.max == 255 ? Dither.offset(x: k % p.w, y: k / p.w, frame: 0) : 0
+                    for c in 0 ..< 3 {
+                        let v = Double(p.px[i + c]) * (1 - a)
+                        p.px[i + c] = p.max == 255 ? UInt16(Dither.byte(v / 255, u)) : UInt16(v.rounded())
+                    }
                     p.px[i + 3] = UInt16(M)
                 }
             } else { p.px[i + 3] = UInt16(M) }

@@ -98,7 +98,7 @@ final class RenderClock {
 
     private static let key = "renderClock"
     /// A script run neither reads nor writes the figures earlier runs kept.
-    private let persists = TestScript.path == nil
+    private let persists = TestScript.path == nil && !MovieCommand.running
 
     init() {
         guard persists, let d = UserDefaults.standard.data(forKey: Self.key),

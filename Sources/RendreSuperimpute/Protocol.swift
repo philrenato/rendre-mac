@@ -15,6 +15,8 @@ public enum Superimpute {
     public static let frameBase = 77777
     /// Without a frame from a worker for this long, it has stalled.
     public static let stallSeconds = 20.0
+    /// What a worker says it can do (its hello's caps), in the words a row uses when it cannot.
+    public static let capWords = ["shift": "do lens shift", "moved": "move parts", "geom": "take refined surfaces", "denoise": "denoise a frame"]
 
     public static func sha256(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
 }

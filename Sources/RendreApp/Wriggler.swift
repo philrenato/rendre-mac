@@ -64,6 +64,7 @@ extension Document {
         var idx: [Int] = []
         for i in (given.isEmpty ? selection() : given) where i >= 0 && i < r.scene.partCount && i != r.scene.groundPart && !idx.contains(i) { idx.append(i) }
         idx.sort()
+        guard !idx.contains(where: { rigs[$0]?.clip.track != nil || clipsMissing[$0] != nil }) else { vp.flash("Wriggler rigs a still mesh, not an Alembic clip.", seconds: 4); return nil }
         guard WrigglerWindow.available else { vp.flash("Wriggler is not in this copy of Rendre.", seconds: 4); return nil }
         guard !idx.isEmpty else { vp.flash("Select the parts to send to Wriggler first.", seconds: 4); return nil }
         guard isReady, !jobRunning else { vp.flash("Wait for the render to finish, then send to Wriggler.", seconds: 4); return nil }

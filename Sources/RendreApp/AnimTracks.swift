@@ -1,11 +1,12 @@
 import Foundation
 import RendreDoc
 import RendreScene
+import RendreShared
 import simd
 
 /// Tracks: channels keyed in scene seconds (frame f of a render is at f / fps), the file's `anim.tracks`. Each channel is
 /// a list of keys sorted by time; between two keys a value is the straight line, before the first and after the last it
-/// is held. A track set carries the camera (position, aim, field of view, roll), the dome (turn, intensity), parts
+/// is held. The camera's path can be smooth instead (`cameraEase`, SmoothKeys). A track set carries the camera (position, aim, field of view, roll), the dome (turn, intensity), parts
 /// moved as rigid bodies (a turn about an axis through a pivot, then a move), rig lights (colour, intensity) and parts'
 /// emission (colour, glow) and parts' material (a medium's density, the base colour). Stage units throughout (the file's `mm.perUnit` says what one is).
 struct AnimTracks: Equatable {
@@ -26,6 +27,8 @@ struct AnimTracks: Equatable {
 
     /// keys [t, px, py, pz, tx, ty, tz, fov, roll]; roll in degrees.
     var camera: [[Double]] = []
+    /// The camera's path through its keys: straight lines, or smooth (the file's `cameraEase: "smooth"`; absent is straight).
+    var cameraSmooth = false
     /// keys [t, rot degrees, intensity] (an intensity under 0 leaves the dome's own).
     var env: [[Double]] = []
     var parts: [PartTrack] = []
@@ -50,7 +53,10 @@ struct AnimTracks: Equatable {
         return (0 ..< width).map { a[$0] + (b[$0] - a[$0]) * u }
     }
 
-    func cameraLine(at t: Double) -> [Double]? { Self.sample(camera, at: t, width: 9) }
+    /// `loop`: the animation loops, so a smooth path whose first and last keys hold the same camera closes on itself.
+    func cameraLine(at t: Double, loop: Bool) -> [Double]? {
+        cameraSmooth ? SmoothKeys.sample(camera, at: t, width: 9, loop: loop) : Self.sample(camera, at: t, width: 9)
+    }
     func envLine(at t: Double) -> (rot: Double, intensity: Double?)? {
         guard let s = Self.sample(env, at: t, width: 2) else { return nil }
         let i = Self.sample(env, at: t, width: 3).map { $0[2] }
@@ -99,6 +105,7 @@ struct AnimTracks: Equatable {
         // a key without its roll (8 numbers) is a camera key with roll 0
         camera = table(o["camera"], 8).map { $0.count == 8 ? $0 + [0] : $0 }
         env = table(o["env"], 2)
+        cameraSmooth = o["cameraEase"]?.string == "smooth"
         for p in o["parts"]?.array ?? [] {
             guard let po = p.object, let raw = po["parts"]?.doubles, let piv = vec(po["pivot"]), let ax = vec(po["axis"]) else { continue }
             let ids = raw.compactMap { Self.index($0) }
@@ -125,6 +132,7 @@ struct AnimTracks: Equatable {
         func vec(_ v: SIMD3<Double>) -> JSON { .array([.num(v.x), .num(v.y), .num(v.z)]) }
         var o = JSONObject()
         if !camera.isEmpty { o["camera"] = table(camera) }
+        if cameraSmooth && !camera.isEmpty { o["cameraEase"] = .string("smooth") }
         if !env.isEmpty { o["env"] = table(env) }
         if !parts.isEmpty {
             o["parts"] = .array(parts.map { p in

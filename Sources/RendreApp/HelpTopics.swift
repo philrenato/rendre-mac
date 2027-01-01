@@ -42,11 +42,11 @@ struct HelpTopic: Sendable, Equatable {
 enum HelpTopics {
     static let all: [HelpTopic] = [
         HelpTopic(id: "import", title: "Import a model", parts: [
-            .web("↑ Import…, or drag a file onto the viewport: OBJ · STL · glTF/GLB · Rhino 3DM · STEP · IGES · 3MF"), .mac(" · USDZ and USD, ASCII or binary."),
+            .web("↑ Import…, or drag a file onto the viewport: OBJ · STL · glTF/GLB · Rhino 3DM · STEP · IGES · 3MF"), .mac(" · USDZ and USD, ASCII or binary · Alembic (.abc) clips."),
             .web("It lands auto-scaled, centered on the studio floor and framed; STL, 3DM, STEP and IGES are read Z-up, as Rhino writes them, or Y-up from SolidWorks and Creo."),
             .web("Turn on Add to scene to append the next import beside what’s already on the stage instead of starting fresh."),
         ], commands: ["file.import", "file.addToScene", "file.open"], control: "stage.import",
-           aliases: ["open", "load", "model", "stl", "obj", "glb", "gltf", "3dm", "3mf", "usdz", "usd", "rhino", "file", "append", "step", "iges",
+           aliases: ["open", "load", "model", "stl", "obj", "glb", "gltf", "3dm", "3mf", "usdz", "usd", "rhino", "file", "append", "step", "iges", "abc", "alembic",
                      "y-up", "z-up", "up axis", "solidworks", "creo"]),
         HelpTopic(id: "reimport", title: "Update a model", parts: [
             .web("Re-importing a file with the SAME name asks whether to Update (replaces matching parts, keeps your materials) or Append instead."),
@@ -240,6 +240,11 @@ enum HelpTopics {
             .web("The keys’ camera plays when the camera source is Film keys;"), .mac("their lights and materials play while Lighting is on."),
         ], commands: ["film.open", "film.capture", "film.prev", "film.next", "film.delete", "film.clear", "film.preview", "film.render"],
            control: "stage.film", aliases: ["keyframe", "keys", "animation", "video", "movie", "timeline", "mp4", "animate"]),
+        HelpTopic(id: "filmstopped", title: "A film that stopped", parts: [
+            .mac("If a film stops, by you or by a crash, the finished part is a video you can play."),
+            .mac("Right after, or when you open its scene again, Resume renders the rest and Keep saves the part as it is."),
+            .mac("Resume needs the same scene and settings."),
+        ], commands: ["film.render"], control: "stage.film", aliases: ["resume", "keep", "stopped", "unfinished", "crash", "interrupted", "recover"]),
         HelpTopic(id: "motion", title: "Motion", parts: [
             .web("Motion in ANIMATION (its Edit… opens the card) has one row for every clock that moves: a rigged model’s clips"), .mac("."),
             .web("Solo plays one row while the rest hold, ▶ Play all plays every row and ■ Stop ends the preview."),
@@ -252,7 +257,12 @@ enum HelpTopics {
             .web("Pick another Clip in its row and press ▶ Play all to loop it on the stage."),
             .mac("Right-click the part › Motion… opens its own card."),
             .web("Animation and Batch renders follow Fit, Speed and Offset while Motion is on; a saved scene keeps the rig, its clips and your settings."),
-        ], control: "stage.motion", aliases: ["rig", "rigged", "skeleton", "skin", "bones", "glb", "gltf", "animation", "clip"]),
+        ], control: "stage.motion", aliases: ["rig", "rigged", "skeleton", "skin", "bones", "glb", "gltf", "animation", "clip", "abc", "alembic"]),
+        HelpTopic(id: "alembic", title: "Alembic clips (.abc)", parts: [
+            .mac("Import an .abc, a mesh that changes shape over time. It gets a row in Motion, with Fit, Speed and Offset like a rig."),
+            .mac("A scene names the .abc instead of holding it, so keep the two files together."),
+            .mac("If it goes missing the part stands still: right-click it › Find Clip File…"),
+        ], commands: ["file.import"], control: "stage.motion", aliases: ["abc", "alembic", "clip", "cloth", "simulation", "vertex animation", "find clip"]),
         HelpTopic(id: "wriggler", title: "Wriggler — rig and animate a part", parts: [
             .web("right-click a part or a selection (on the stage or in Parts), or a group’s folder in Parts, and choose Send to Wriggler… to rig and animate it in Wriggler"),
             .mac(", which comes with Rendre."),

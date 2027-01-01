@@ -652,8 +652,11 @@ final class Viewport: MTKView, MTKViewDelegate {
             let w = card.widthAnchor.constraint(equalToConstant: 860); w.priority = Document.mutated("previewGrowsWindow") ? .defaultHigh : .init(490)
             let cx = card.centerXAnchor.constraint(equalTo: leadingAnchor, constant: bounds.midX)
             let cy = card.centerYAnchor.constraint(equalTo: topAnchor, constant: bounds.midY - 20)
-            let mw = card.widthAnchor.constraint(lessThanOrEqualToConstant: 860), mh = card.heightAnchor.constraint(lessThanOrEqualToConstant: 620)
-            previewCenterX = cx; previewCenterY = cy; previewMaxW = mw; previewMaxH = mh
+            // the mutation is the layout from before r460: caps that are shares of the stage, which the card can push wider
+            let grows = Document.mutated("previewGrowsWindow")
+            let mw = grows ? card.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.9) : card.widthAnchor.constraint(lessThanOrEqualToConstant: 860)
+            let mh = grows ? card.heightAnchor.constraint(lessThanOrEqualTo: heightAnchor, multiplier: 0.6) : card.heightAnchor.constraint(lessThanOrEqualToConstant: 620)
+            previewCenterX = cx; previewCenterY = cy; previewMaxW = grows ? nil : mw; previewMaxH = grows ? nil : mh
             NSLayoutConstraint.activate([
                 cx, cy, mw, mh,
                 aspect, w,

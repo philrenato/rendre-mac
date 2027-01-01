@@ -6,7 +6,8 @@
 // glTF 2.0 skins: a vertex moves by the sum of weight * world(joint) * inverseBind(joint); world(joint) runs through
 // every ancestor; the skinned mesh node's own transform is ignored; a normal takes the same blended 3x3 and is
 // renormalized. Samplers: LINEAR (a rotation by shortest-path slerp, renormalized), STEP holds the earlier key,
-// CUBICSPLINE keeps its value elements and plays as LINEAR. Morph target weights are not played. A clip is sampled at
+// CUBICSPLINE keeps its value elements and plays as LINEAR. Morph target weights are not played. A RigClip can also
+// stand for an Alembic mesh (Alembic.swift), which shares the clock, the rows and the placement. A clip is sampled at
 // `Rig.fps`: sample i is time t0 + i/fps, clamped to the clip.
 import Foundation
 
@@ -343,6 +344,8 @@ public final class RigClip: @unchecked Sendable {
     public let rig: Rig
     public let geo: RigGeo
     public var rigId: String?
+    /// An Alembic mesh in place of a skin: its samples are the frames (rig and geo stand empty).
+    public let track: AlembicTrack?
     /// A deforming translation-only rig takes smooth normals from its posed triangles; false (a gate's red run) leaves
     /// the file's normals unturned.
     nonisolated(unsafe) public static var smoothTranslationOnlyNormals = true
@@ -351,7 +354,15 @@ public final class RigClip: @unchecked Sendable {
         let clips = rig.anims.map { RigClipInfo(name: $0.name, dur: $0.dur, N: Rig.clipN($0.dur)) }
         let c = max(0, min(clips.count - 1, cur))
         self.rig = rig; self.geo = geo; self.clips = clips; self.cur = clips.isEmpty ? 0 : c; self.N = clips.isEmpty ? 1 : clips[c].N
-        self.fps = Rig.fps; self.rigId = rigId
+        self.fps = Rig.fps; self.rigId = rigId; track = nil
+    }
+
+    public init(track: AlembicTrack, name: String, rigId: String?) {
+        let m = track.mesh
+        rig = Rig(parent: [], T: [], R: [], S: [], names: [], joints: [], ibm: [], anims: [])
+        geo = RigGeo(nV: 0, rest: [], restN: nil, tri: [], jnt: [], wgt: [])
+        self.track = track; self.rigId = rigId; fps = m.fps; N = m.N; cur = 0
+        clips = [RigClipInfo(name: name, dur: Double(max(0, m.N - 1)) / m.fps, N: m.N)]
     }
 
     public func choose(_ ci: Int) {
@@ -364,7 +375,7 @@ public final class RigClip: @unchecked Sendable {
     /// _seqLay: nil unless the settings hold two or more chips. Item i starts at S(i) = S(i-1) + d(i-1) - b(i); a blend never
     /// exceeds the chip before it less its own blend-in, nor the chip it leads into.
     public func seqLay(_ s: RigSettings?) -> SeqLay? {
-        guard let q = s?.seq, q.count >= 2, !clips.isEmpty else { return nil }
+        guard track == nil, let q = s?.seq, q.count >= 2, !clips.isEmpty else { return nil }
         let f = fps != 0 ? fps : Rig.fps
         var items: [SeqLay.Item] = []
         for (i, it) in q.enumerated() {
@@ -414,6 +425,7 @@ public final class RigClip: @unchecked Sendable {
     /// _rigMeshAt: the flat per-triangle points and normals of the part at a (possibly fractional) sample index, in file
     /// space. `skin: false` leaves the rest pose (a gate's red switch).
     public func meshAt(_ fIdx: Double, skin: Bool = true, pose: SeqPose? = nil) -> (pos: [Float], nrm: [Float]) {
+        if let track { return track.mesh.frame(fIdx, blend: track.blend) }
         let g = geo, nV = g.nV, tri = g.tri, nC = tri.count
         if g.P.count != nV * 3 { g.P = [Float](repeating: 0, count: nV * 3); g.N = [Float](repeating: 0, count: nV * 3) }
         let X = g.rest, XN = g.restN, jn = g.jnt, wt = g.wgt

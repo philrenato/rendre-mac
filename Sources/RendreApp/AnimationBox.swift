@@ -26,6 +26,7 @@ final class AnimationBox: NSStackView {
     let trackColours = NSButton(title: "Colors…", target: nil, action: nil), trackClear = NSButton(title: "Clear", target: nil, action: nil)
     let trackMaterial = NSButton(title: "◆ Material", target: nil, action: nil), trackSteep = NSButton(title: "Steep", target: nil, action: nil)
     let trackCount = NSTextField(labelWithString: "")
+    let trackEase = NSSegmentedControl(labels: ["Straight", "Smooth"], trackingMode: .selectOne, target: nil, action: nil)
     let roll = SliderRow(title: "Roll", unit: "°", lo: -15, hi: 15, k: 10, digits: 1, tip: "Tilt the camera about its sight line")
     let partTurn = SliderRow(title: "Part turn", unit: "°", lo: -180, hi: 180, k: 1, digits: 0, tip: "Degrees the picked part turns about its vertical")
     let partX = SliderRow(title: "Part move X", unit: "mm", lo: -10, hi: 10, k: 10, digits: 1, tip: "Millimeters the picked part slides along X")
@@ -118,12 +119,18 @@ final class AnimationBox: NSStackView {
             b.setAccessibilityLabel(b.title)
         }
         trackCount.font = .systemFont(ofSize: 10); trackCount.textColor = .quietText
+        trackEase.controlSize = .small; trackEase.font = .systemFont(ofSize: 11); trackEase.selectedSegment = 0
+        trackEase.target = self; trackEase.action = #selector(trackEasePicked(_:))
+        tip(trackEase, "How the camera goes through its keys")
+        trackEase.setToolTip(Prefs.tooltips ? "Straight lines from key to key" : nil, forSegment: 0)
+        trackEase.setToolTip(Prefs.tooltips ? "A soft curve through every key" : nil, forSegment: 1)
+        trackEase.setAccessibilityLabel("Camera path")
         roll.onChange = { [weak self] v, final in self?.panel?.onTrack?("roll", ["deg": v, "final": final ? 1 : 0]) }
         let r1 = NSStackView(views: [trackCamera, trackDome]); r1.spacing = 6
         let r2 = NSStackView(views: [trackPart, trackColour]); r2.spacing = 6
         let r3 = NSStackView(views: [trackColours, trackClear, trackCount]); r3.spacing = 6
         let r4 = NSStackView(views: [trackMaterial, trackSteep]); r4.spacing = 6
-        for v in [r1, roll, r2, partTurn, partX, partY, partZ, r4, r3] as [NSView] { addArrangedSubview(v) }
+        for v in [r1, trackEase, roll, r2, partTurn, partX, partY, partZ, r4, r3] as [NSView] { addArrangedSubview(v) }
         for v in [roll, partTurn, partX, partY, partZ] as [NSView] { v.widthAnchor.constraint(equalTo: widthAnchor).isActive = true }
         for b in [p.shotsButton, p.turnButton, p.filmButton, p.explodreButton, p.motionButton, p.lightingButton] {
             b.title = "Edit…"; b.image = nil; b.bezelStyle = .push; b.controlSize = .small; b.font = .systemFont(ofSize: 11)
@@ -150,6 +157,7 @@ final class AnimationBox: NSStackView {
     @objc private func shotPicked(_ s: NSPopUpButton) { if let id = s.selectedItem?.representedObject as? String { panel?.onAnimShot?(id) } }
     @objc private func keyPressed(_ s: Any?) { panel?.onAnimKey?() }
     @objc private func trackCameraPressed(_ s: Any?) { panel?.onTrack?("camera", [:]) }
+    @objc private func trackEasePicked(_ s: NSSegmentedControl) { panel?.onTrack?("ease", ["smooth": Double(s.selectedSegment)]) }
     @objc private func trackDomePressed(_ s: Any?) { panel?.onTrack?("dome", [:]) }
     @objc private func trackPartPressed(_ s: Any?) {
         panel?.onTrack?("part", ["turn": partTurn.value, "x": partX.value, "y": partY.value, "z": partZ.value])
@@ -199,6 +207,8 @@ final class AnimationBox: NSStackView {
         let tk = d.trackKeyCount
         trackCount.stringValue = tk == 0 ? "" : tk == 1 ? "1 track key" : "\(tk) track keys"
         trackClear.isEnabled = tk > 0
+        trackEase.selectedSegment = d.anim.tracks?.cameraSmooth == true ? 1 : 0
+        trackEase.isEnabled = (d.anim.tracks?.camera.count ?? 0) >= 2
         roll.show(d.viewport?.camera?.roll ?? 0)
     }
 

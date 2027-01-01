@@ -69,6 +69,7 @@ extension Document {
     func rigSoup(_ pi: Int, _ fIdx: Double) -> (pos: [Float], nrm: [Float])? {
         guard let rp = rigs[pi] else { return nil }
         var (p, n) = rp.clip.placedMesh(fIdx, rp.xform, skin: !Self.mutated("rigNoSkin"), seq: rp.settings)
+        if let t = rp.clip.track { ClipStore.pad(&p, &n, triangles: t.mesh.maxTriangles) }
         if let m = placements[pi], !Placement.isIdentity(m) {
             let nm = Placement.normalMatrix(m)
             var i = 0
@@ -206,7 +207,7 @@ extension Document {
     /// The row's chips: two or more are a sequence on one clock, one is an ordinary clip. The first chip's clip is the
     /// row's clip and Range holds that whole clip. One undo step.
     func rigSetSeq(_ pi: Int, _ items: [SeqItem]) {
-        guard let rp = rigs[pi], !rp.clip.clips.isEmpty, !items.isEmpty else { return }
+        guard let rp = rigs[pi], rp.clip.track == nil, !rp.clip.clips.isEmpty, !items.isEmpty else { return }
         let n = rp.clip.clips.count
         let clean = SeqItem.clean(items, clipCount: n)
         let first = clean?[0].clip ?? max(0, min(n - 1, items[0].clip))
@@ -378,7 +379,7 @@ extension Document {
     func rigFilmStep(at p: Double, duration: Double) {
         stopRigPlay()
         var frames: [Int: Double] = [:]
-        for (pi, rp) in rigs {
+        for (pi, rp) in rigs where !(rp.clip.track != nil && Self.mutated("clipFilmStill")) {
             let f = rp.clip.sampleIndex(rp.settings, pShot: p, shotDuration: duration)
             if let was = rp.shown, abs(was - f) < 1e-4 { continue }
             frames[pi] = f
@@ -393,6 +394,7 @@ extension Document {
     func writeRigs(into doc: RendreDocument) {
         let imports = doc.parts.indices.filter { doc.parts[$0].src == "import" }
         for (pi, k) in imports.enumerated() {
+            if let rp = rigs[pi], let t = rp.clip.track { writeClip(rp, t, into: doc, part: k); continue }
             guard let rp = rigs[pi], var skin = doc.parts[k].raw[RigRecord.key]?.object,
                   let enc = RigRecord.encode(clip: rp.clip, settings: rp.settings, xform: rp.xform, file: rp.file, geometry: false).object else { continue }
             for key in ["fps", "rigId", "file", "settings", "xform"] { skin[key] = enc[key] }
@@ -410,6 +412,26 @@ extension Document {
             }
             doc.parts[k].raw[RigRecord.key] = .object(skin)
         }
+    }
+
+    /// An Alembic part's record (the web's clipRef) and the frame on the stage as its points.
+    private func writeClip(_ rp: RigPart, _ t: AlembicTrack, into doc: RendreDocument, part k: Int) {
+        var rec = ClipRecord.encode(mesh: t.mesh, file: rp.file ?? "", settings: rp.settings, xform: rp.xform, over: doc.parts[k].raw[ClipRecord.key]).object ?? JSONObject()
+        rec[RigRecord.shownKey] = nil; rec[ClipStore.heldKey] = nil
+        if let shown = rp.shown {
+            if var m = doc.parts[k].mesh {
+                let pose = rp.clip.placedMesh(shown, rp.xform)
+                if pose.pos.count != m.positions.values.count { m.uv = nil }
+                m.positions.values = pose.pos
+                m.normals = RendreGeometry(values: pose.nrm)
+                doc.parts[k].mesh = m
+                doc.parts[k].nrmFlat = false
+            } else {
+                rec[RigRecord.shownKey] = .num(shown)
+                rec[ClipStore.heldKey] = .string(ClipStore.hold(t.mesh))
+            }
+        }
+        doc.parts[k].raw[ClipRecord.key] = .object(rec)
     }
 
     // MARK: the Motion card

@@ -24,6 +24,14 @@ struct MovieSpec {
     var hasTracks = false
     /// The gzip'd recipe an opaque movie carries (Recipe in movies), built when the movie is done.
     var recipe: (() -> Data?)?
+    /// A batch film: its item's uid and what the item renders (its pieces are found by these).
+    var batchItem: String?
+    var itemRecord = ""
+    /// Asked for by the movie command: the same command goes on from its pieces.
+    var command = false
+    /// A part of a longer movie (the movie command's --from and --to): frame i here is frame `first + i` of `total`.
+    var first = 0
+    var total: Int?
 }
 
 /// What a movie render left: its file or folder, frames written of those planned, how it ended, and what it wrote.
@@ -64,21 +72,45 @@ extension Document {
     /// ProRes 4444 with alpha in a .mov, or the PNG frames in a folder with a README. Each frame goes into the
     /// movie as it lands; Stop keeps the frames done. The movie (or the frames' folder) is written beside `url` under a
     /// hidden name and takes its place only once finished and readable, so a failure leaves what was there untouched.
-    func recordMovie(_ m: MovieSpec, to url: URL, pose: (Double) async -> OrbitCamera?) async -> MovieOutcome {
+    /// The movie is made in pieces (FilmChunks): what is finished survives a crash, and Resume goes on from it.
+    func recordMovie(_ m: MovieSpec, to chosen: URL, pose: (Double) async -> OrbitCamera?) async -> MovieOutcome {
         let N = m.frames
         let output = !m.alpha ? "video" : m.alphaFormat == .mov ? "alpha-mov" : "png-sequence"
         let codec = !m.alpha ? "avc1 (H.264, every frame a key frame)" : m.alphaFormat == .mov ? "ap4h (ProRes 4444, straight alpha)" : "png (RGBA, lossless) frames in a folder"
+        var url = chosen
         var res = MovieOutcome(url: url, frames: 0, planned: N, failure: nil, stopped: false, seconds: 0, encodeSeconds: 0, output: output, codec: codec, bitrate: nil, bytes: 0)
         guard let vp = viewport, let r = vp.renderer, !movieRecording, stillJob == nil else { res.failure = "busy"; return res }
+        if !batchRunning { autosaveNow() }   // the backup holds the scene as it was before the frames are posed
         movieRecording = true; movieCancel = false
         applyTransparency()
         let fm = FileManager.default
         let toFolder = m.alpha && m.alphaFormat == .frames
+        var run: FilmRun?
+        do {
+            let W = m.W, H = m.H, fps = m.fps, alpha = m.alpha, plane = !Self.mutated("filmNoAlpha")
+            run = try await filmBegin(m, to: url) { u in
+                if !alpha { return try MP4Sink(url: u, width: W, height: H, fps: fps) }
+                return try ProResSink(url: u, width: W, height: H, fps: fps, alpha: plane)
+            }
+        } catch {
+            movieRecording = false
+            res.failure = (error as? MovieError)?.description ?? "\(error)"
+            return res
+        }
+        url = run!.url
         let stage = Self.mutated("movieWritesInPlace") ? url
             : url.deletingLastPathComponent().appendingPathComponent(".\(url.deletingPathExtension().lastPathComponent)-\(UUID().uuidString.prefix(8)).partial" + (url.pathExtension.isEmpty ? "" : "." + url.pathExtension), isDirectory: toFolder)
         if stage == url, toFolder { try? fm.removeItem(at: url) }
-        let frameDir = toFolder ? stage : fm.temporaryDirectory.appendingPathComponent("rendre-movie-\(UUID().uuidString)", isDirectory: true)
+        // a film goes on framed as it began
+        var m = m
+        if let v = run!.job.viewAspect { m.viewAspect = v }
+        let chunks = run!.chunks
+        let resumed = chunks.resumed
+        filmKeep.lastResumed = resumed
+        // the encoder's input files wait among the pieces, so what a crash leaves of them goes with the pieces
+        let frameDir = chunks.work.appendingPathComponent("scratch", isDirectory: true)
         var finished = false
+        var written = url
         var sink: MovieSink?
         var cams: [Int: OrbitCamera] = [:]
         // the frames that have landed (a file ready for the encoder), the next to encode, and the order work is handed out in
@@ -90,12 +122,14 @@ extension Document {
         var givenBack: [String] = []
         var macFrames = 0, macSeconds = 0.0
         var frozen: OrbitCamera?
-        var first: (data: Data, hash: String)?
+        var first: (data: Data, hash: String, geometry: (data: Data, hash: String)?)?
         Self.lastMovieCameras = []
         Self.lastMovieLabelFrames = [:]
         let t0 = Date()
-        movieProgress = (0, N, t0)
-        defer { movieProgress = nil }
+        for f in 0 ..< resumed { tally.seed(f) }
+        nextWrite = resumed; nextNew = resumed
+        movieProgress = (resumed, N, t0); movieResumed = resumed
+        defer { movieProgress = nil; movieResumed = 0 }
         // video labels follow the movie's own clock: frame f is at f / fps, and the live clock comes back afterwards
         let liveLabelTime = labelTime
         defer { setLabelTime(liveLabelTime) }
@@ -133,7 +167,7 @@ extension Document {
                     farm.accept(a)
                     let fu = frameDir.appendingPathComponent(String(format: "frame_%04d.png", a.frame))
                     try a.png.write(to: fu)
-                    if let d = Self.scriptFrameDir { try? a.png.write(to: d.appendingPathComponent(String(format: "frame_%04d_remote.png", a.frame))) }
+                    if let d = Self.scriptFrameDir { try? DeepPixels.writePNG8(a.png, frame: m.first + a.frame, to: d.appendingPathComponent(String(format: "frame_%04d_remote.png", a.frame))) }
                     ready[a.frame] = fu
                     tally.land(a.frame, remote: true)
                     movieProgress = (tally.landed, N, t0)
@@ -147,22 +181,23 @@ extension Document {
                 if let sink {
                     let e0 = Date()
                     let box = Unchecked(sink)
-                    try await Self.encode { try box.value.append(png: fu) }
+                    let n = m.first + nextWrite   // its number in the whole film: the dither follows it
+                    try await Self.encode { try box.value.append(png: fu, frame: n) }
                     res.encodeSeconds += Date().timeIntervalSince(e0)
                     try? fm.removeItem(at: fu)
                 }
                 if let c = cams[nextWrite] { Self.lastMovieCameras.append(c) }
                 ready[nextWrite] = nil
                 nextWrite += 1
+                if m.command { MovieCommand.progress(nextWrite, N) }
             }
         }
         do {
             try fm.createDirectory(at: frameDir, withIntermediateDirectories: true)
-            if !m.alpha { let s = try MP4Sink(url: stage, width: m.W, height: m.H, fps: m.fps); res.bitrate = s.bitrate; sink = s }
-            else if m.alphaFormat == .mov { sink = try ProResSink(url: stage, width: m.W, height: m.H, fps: m.fps, alpha: !Self.mutated("filmNoAlpha")) }
+            sink = chunks
             var st = StillSettings()
             st.width = m.W; st.height = m.H; st.aspect = Double(m.W) / Double(m.H); st.longEdge = max(m.W, m.H)
-            st.samples = m.samples; st.denoise = m.denoise && !Self.mutated("filmDenoiseIgnored"); st.transparent = m.alpha; st.format = .png8
+            st.samples = m.samples; st.denoise = m.denoise && !Self.mutated("filmDenoiseIgnored"); st.transparent = m.alpha; st.format = .png16   // 16 bits to the sink; 8 bits are made on this Mac, once
             vp.showStill("\(head) · preparing · \(m.samples) samples…", fraction: 0, stop: "Stop")
             if let farm { vp.machineLinesSeen = []; vp.showMachines([("This Mac", 0, "0 frames", false)] + farm.rows(total: N)) }
             while nextWrite < N {
@@ -204,29 +239,42 @@ extension Document {
                     }
                 }
                 guard let f else { continue }
-                if m.volumeClock { setVolTime(Double(f) / Double(max(m.fps, 1))) }
-                if !Self.mutated("videoClockIgnored") { setLabelTime(Double(f) / Double(max(m.fps, 1))) }
+                // the clock is the frame's number in the whole film, whichever piece it lands in (red: each piece off by one more)
+                let at = m.first + (Self.mutated("filmChunkClock") ? f + f / chunks.chunkFrames : f)
+                let T = m.total ?? N
+                if m.volumeClock { setVolTime(Double(at) / Double(max(m.fps, 1))) }
+                if !Self.mutated("videoClockIgnored") { setLabelTime(Double(at) / Double(max(m.fps, 1))) }
                 if TestScript.path != nil { Self.lastMovieLabelFrames[f] = (labelPacked?.key ?? "").split(separator: ",").compactMap { $0.split(separator: "#").last.flatMap { Int($0.split(separator: "|")[0]) } } }
-                guard let cam = await pose(N < 2 ? 0 : Double(f) / Double(m.loop && !Self.mutated("loopRepeatsFrame") ? N : N - 1)) else { throw MovieError("the frame's pose could not be set") }
+                guard let cam = await pose(T < 2 ? 0 : Double(at) / Double(m.loop && !Self.mutated("loopRepeatsFrame") ? T : T - 1)) else { throw MovieError("the frame's pose could not be set") }
                 if movieCancel { break }
                 cams[f] = cam
                 let fu = frameDir.appendingPathComponent(String(format: "frame_%04d.png", f))
                 // a new frame goes to another computer that has room, as the stage stands now
-                if fresh, let farm, let rem = farm.idle(), cam.shift == .zero, !Self.mutated("farmOff") {
+                // what this frame asks of the other computer beyond a plain one
+                let moved = m.hasTracks ? farmMovedRows() : nil
+                var needs: Set<String> = []
+                if cam.shift != .zero { needs.insert("shift") }
+                if moved != nil { needs.insert("moved") }
+                if st.denoise { needs.insert("denoise") }
+                // exact surfaces are cut to this frame's view before anyone traces it: another computer is sent the cut
+                if !Self.mutated("filmOnViewCut") { await recutForStill(camera: cam, width: m.W, height: m.H, viewAspect: m.viewAspect) }
+                if movieCancel { break }
+                if !recut.drawn.isEmpty { needs.insert("geom") }
+                if fresh, let farm, let rem = farm.idle(needs: needs), !Self.mutated("farmOff") {
                     do {
-                        let b: (data: Data, hash: String)
+                        let b: (data: Data, hash: String, geometry: (data: Data, hash: String)?)
                         if frozen == nil { frozen = cam }
                         // depth of field reads the scene file's own camera distance (focus and aperture follow it), so a scene with it on sends each
                         // frame's camera in its file; otherwise the file is the same every frame and goes once
                         if Self.mutated("farmStaleBundle"), let first { b = first } else { b = try frameFarmBundle(camera: r.aperture > 0 ? cam : frozen!); if r.aperture == 0 { first = first ?? b } }
                         let hs = try StillJob(renderer: r, camera: cam, viewAspect: m.viewAspect, settings: st, url: fu).handshake()
-                        farm.send(rem, frame: f, bundle: b.data, hash: b.hash, camera: Self.cameraJSON(cam), viewAspect: m.viewAspect, words: hs.words)
+                        var extra: [String: Any] = ["transparent": st.transparent, "denoise": st.denoise, "format": st.format == .png16 ? "png16" : "png8"]
+                        if let moved { extra["moved"] = moved }
+                        farm.send(rem, frame: f, bundle: b.data, hash: b.hash, geometry: b.geometry, camera: Self.cameraJSON(cam), viewAspect: m.viewAspect, words: hs.words, extra: extra)
                         tally.sent(f)
                         continue
                     } catch { givenBack.append("frame \(f + 1): its scene file could not be made (\(error)); rendered here") }
                 }
-                if !Self.mutated("filmOnViewCut") { await recutForStill(camera: cam, width: m.W, height: m.H, viewAspect: m.viewAspect) }
-                if movieCancel { break }
                 let job = StillJob(renderer: r, camera: cam, viewAspect: m.viewAspect, settings: st, url: fu)
                 if !Self.mutated("livePreviewOff") {
                     let v = Unchecked(vp)
@@ -255,7 +303,7 @@ extension Document {
                 }
                 if tally.has(f) { try? fm.removeItem(at: fu); continue }    // another computer's copy of this frame landed first
                 farm?.forget(frame: f)
-                if let d = Self.scriptFrameDir { try? fm.copyItem(at: fu, to: d.appendingPathComponent(String(format: "frame_%04d_mac.png", f))) }
+                if let d = Self.scriptFrameDir { try? DeepPixels.writePNG8(Data(contentsOf: fu), frame: m.first + f, to: d.appendingPathComponent(String(format: "frame_%04d_mac.png", f))) }
                 ready[f] = fu
                 tally.land(f, remote: false)
                 movieProgress = (tally.landed, N, t0)
@@ -265,25 +313,32 @@ extension Document {
             if done == 0 { throw MovieError("no frames rendered") }
             vp.showStill("\(m.hudPrefix)\(m.title) · writing \(url.lastPathComponent)…", fraction: 1, stop: nil)
             let e0 = Date()
-            if let sink {
+            if sink != nil {
                 if Self.mutated("movieFinishFails") { throw MovieError("the encoder failed while finishing (gate)") }
-                let box = Unchecked(sink)
-                try await Self.encode { try box.value.finish() }
+                let box = Unchecked(chunks), out = stage
+                try await Self.encode { try box.value.finish(); try box.value.writeOut(to: out) }
                 if !m.alpha, let r = m.recipe?() {
                     // the movie read mapped and rewritten off the main thread (a long film is hundreds of MB)
                     let at = stage
                     try await Self.encode { try MovieRecipe.inject(try Data(contentsOf: at, options: .alwaysMapped), payload: r).write(to: at, options: .atomic) }
                 }
                 // finished means a movie that opens with a video track that lasts
-                let asset = AVURLAsset(url: stage)
-                let tracks = try await asset.loadTracks(withMediaType: .video), length = try await asset.load(.duration)
-                guard !tracks.isEmpty, length.seconds > 0 else { throw MovieError("the movie did not finish writing") }
-            } else {
-                try movieFramesReadme(frames: done, width: m.W, height: m.H, fps: m.fps, samples: m.samples)
-                    .write(to: frameDir.appendingPathComponent("README.txt"), atomically: true, encoding: .utf8)
+                if !toFolder {
+                    let asset = AVURLAsset(url: stage)
+                    let tracks = try await asset.loadTracks(withMediaType: .video), length = try await asset.load(.duration)
+                    guard !tracks.isEmpty, length.seconds > 0 else { throw MovieError("the movie did not finish writing") }
+                } else {
+                    try movieFramesReadme(frames: done, width: m.W, height: m.H, fps: m.fps, samples: m.samples)
+                        .write(to: stage.appendingPathComponent("README.txt"), atomically: true, encoding: .utf8)
+                }
             }
             res.encodeSeconds += Date().timeIntervalSince(e0)
-            if stage != url { try Self.swapIn(stage, at: url) }
+            if stage != url {
+                written = run!.fromRecord ? run!.job.target : url
+                if toFolder { written = Self.framesTarget(written) }
+                if done < N, run!.fromRecord, run!.job.placedHolds(done) { try? fm.removeItem(at: stage) } else { try Self.swapIn(stage, at: written) }
+                res.url = written
+            }
             finished = true
         } catch {
             res.failure = "\(error)"
@@ -291,22 +346,24 @@ extension Document {
         }
         if !finished && stage != url { try? fm.removeItem(at: stage) }
         vp.showStillPreview(nil)
-        if !toFolder { try? fm.removeItem(at: frameDir) }
+        try? fm.removeItem(at: frameDir)
         res.stopped = movieCancel || nextWrite < N
+        filmEnd(run!, finished: finished, whole: finished && nextWrite >= N, at: written)
         stillJob = nil
         movieRecording = false
         vp.showStill(nil)
         vp.showMachines([])
         res.frames = nextWrite
         res.seconds = Date().timeIntervalSince(t0)
-        res.bytes = Self.byteCount(url)
+        res.bytes = Self.byteCount(written)
+        if !m.alpha && res.frames > 0 { res.bitrate = res.bytes * 8 * m.fps / res.frames }   // what the movie came to
         if let farm {
             if !Self.mutated("farmKeepsLinks") { farm.finish() }
-            let s = Self.farmSummary(farm, macFrames: macFrames, macLanded: tally.mac, macSeconds: macSeconds, frames: N, seconds: res.seconds, otherSeconds: res.seconds - res.traceSeconds,
+            let s = Self.farmSummary(farm, macFrames: macFrames, macLanded: tally.mac, macSeconds: macSeconds, frames: N - resumed, seconds: res.seconds, otherSeconds: res.seconds - res.traceSeconds,
                                      givenBack: givenBack)
             res.farm = s; Self.lastFarm = s
         }
-        if finished, !res.stopped, res.farm?.shares.dropFirst().contains(where: { $0.frames > 0 }) != true {
+        if finished, resumed == 0, !res.stopped, res.farm?.shares.dropFirst().contains(where: { $0.frames > 0 }) != true {
             RenderClock.shared.learnFilm(RenderJob(W: m.W, H: m.H, spp: m.samples, frames: N, film: true), scene: clockScene, frames: nextWrite,
                                          traceSeconds: res.traceSeconds, movieSeconds: res.seconds)
         }
@@ -513,7 +570,9 @@ extension Document {
     func filmOutcomeLine(_ o: MovieOutcome) -> String {
         if let e = o.failure { return "video render failed: \(e)" }
         let what = o.output == "alpha-mov" ? "TRANSPARENT ProRes 4444 movie" : o.output == "png-sequence" ? "transparent PNG frames" : "H.264"
-        return "\(o.stopped ? "stopped" : "done") — \(o.frames) frames → \(o.url.lastPathComponent) (\(Self.megabytes(o.bytes)) · \(what))" + (o.farm.map { " · " + $0.line } ?? "")
+        // a clip whose file was not found stood still through the film
+        let missing = Self.mutated("filmClipSilent") ? nil : clipsMissing.values.sorted().first
+        return "\(o.stopped ? "stopped" : "done") — \(o.frames) frames → \(o.url.lastPathComponent) (\(Self.megabytes(o.bytes)) · \(what))" + (missing.map { " · \($0) wasn’t found, its part stood still" } ?? "") + (o.farm.map { " · " + $0.line } ?? "")
     }
 
     /// The render info (rtFilmRenderVideo's meta): what was rendered, at what settings, in which studio.
@@ -695,6 +754,8 @@ final class FarmTally: @unchecked Sendable {
     var mac: Int { lock.lock(); defer { lock.unlock() }; return macCount }
     func has(_ f: Int) -> Bool { lock.lock(); defer { lock.unlock() }; return done.contains(f) }
     func sent(_ f: Int) {}
+    /// A frame an earlier run finished: landed, but not part of this run's pace.
+    func seed(_ f: Int) { lock.lock(); defer { lock.unlock() }; done.insert(f) }
     func land(_ f: Int, remote: Bool) {
         lock.lock(); defer { lock.unlock() }
         guard done.insert(f).inserted else { return }

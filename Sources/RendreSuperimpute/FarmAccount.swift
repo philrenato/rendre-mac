@@ -15,6 +15,14 @@ public struct FarmAccount: Sendable {
     public private(set) var forgotten = Set<Int>()
     public init() {}
 
+    /// Frames handed to it, and why the last one it was passed over for could not go (a word its Rendre lacks).
+    public private(set) var sent = 0
+    private var lacked: String?
+    public mutating func handed() { sent += 1 }
+    public mutating func passedOver(_ why: String) { lacked = why }
+    /// Why it was not used: only while no frame at all has gone to it. A frame it took later makes the earlier reason untrue.
+    public var unused: String? { sent == 0 ? lacked : nil }
+
     /// A frame the movie kept: counted once, with the seconds it took.
     public mutating func accept(seconds: Double) { delivered += 1; wall += max(seconds, 0) }
     public var mean: Double? { delivered > 0 ? wall / Double(delivered) : nil }

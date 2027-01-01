@@ -66,7 +66,7 @@ extension Document {
         guard let vp = viewport, !movieRecording, stillJob == nil, let run = await animBegin() else { return }
         filmInfo = nil
         animRenderCard?.isHidden = true
-        let alpha = stillSettings.transparent, (W, H) = film.size, f = film, keys = filmKeys, a = anim
+        let alpha = stillSettings.transparent, (W, H) = MovieCommand.size ?? film.size, f = film, keys = filmKeys, a = anim
         var spec = MovieSpec(title: "Animation", W: W, H: H, fps: f.fps, frames: f.frames, samples: f.samples, alpha: alpha,
                              alphaFormat: turntable.alphaFormat, viewAspect: viewAspect)
         spec.volumeClock = true
@@ -74,6 +74,11 @@ extension Document {
         spec.denoise = f.denoise
         spec.hasTracks = a.tracks != nil
         if Prefs.embedMovieRecipe, keys.count >= 2 { spec.recipe = { [weak self] in self?.movieRecipe(keys: keys, film: f) } }
+        if MovieCommand.running {
+            spec.command = true
+            spec.first = MovieCommand.from; spec.total = f.frames
+            spec.frames = (MovieCommand.to ?? f.frames - 1) - MovieCommand.from + 1
+        }
         Self.lastAnimSignatures = []
         let out = await recordMovie(spec, to: url) { [weak self, weak vp] p in
             guard let self else { return nil }
@@ -83,6 +88,12 @@ extension Document {
         }
         await animEnd(run)
         lastFilm = out
+        // a Resume on a changed film did nothing: what is on the card stays (the offer says why)
+        if out.failure == FilmRun.changed {
+            animRenderCard?.isHidden = false
+            animRenderCard?.sync()
+            return
+        }
         if a.cam == .turn { lastTurntable = (url, out.frames, out.planned, out.failure) }
         if out.failure == nil {
             filmInfo = (renderInfo(out, settings: f, keyCount: keys.count, animation: a), url.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "-frames", with: "") + ".json")
@@ -91,7 +102,11 @@ extension Document {
         animRenderCard?.isHidden = false
         animRenderCard?.sync()
         filmCard?.sync()
-        if let e = out.failure { vp.flash("Video render failed: \(e)", seconds: 6) } else { vp.flash(filmNote, seconds: 8) }
+        // stopped or failed with frames to go on from: the offer says so, where the progress was
+        filmKeep.close()
+        let toOffer = out.failure != nil || out.stopped ? FilmRegistry.all().first { $0.kind == "film" && $0.scene == filmSceneID }?.id : nil
+        if let toOffer { filmOffer(toOffer) }
+        if let e = out.failure { vp.flash("Video render failed: \(e)", seconds: 6) } else if toOffer == nil { vp.flash(filmNote, seconds: 8) }
     }
 
     // MARK: Batch

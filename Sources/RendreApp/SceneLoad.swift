@@ -71,6 +71,19 @@ enum SceneSource {
                 }
                 if case .object(var so)? = raw[RigRecord.key] { so[RigRecord.shownKey] = nil; raw[RigRecord.key] = .object(so) }
             }
+            // an Alembic part alike: the sample the look last showed becomes its points
+            if case .object(var rec)? = raw[ClipRecord.key], let shown = rec[RigRecord.shownKey]?.double {
+                let word = rec[ClipStore.heldKey]?.string ?? ""
+                rec[RigRecord.shownKey] = nil; rec[ClipStore.heldKey] = nil; raw[ClipRecord.key] = .object(rec)
+                if var m = p.mesh, let mesh = ClipStore.live(word) {
+                    let clip = RigClip(track: AlembicTrack(mesh), name: "", rigId: nil)
+                    var pose = clip.placedMesh(shown, ClipRecord.xform(.object(rec)))
+                    ClipStore.pad(&pose.pos, &pose.nrm, triangles: mesh.maxTriangles)
+                    if pose.pos.count != m.positions.values.count { m.uv = nil }
+                    m.positions.values = pose.pos; m.normals = RendreGeometry(values: pose.nrm)
+                    p.mesh = m; p.nrmFlat = false
+                }
+            }
             p.raw = raw
             return p
         }
@@ -79,7 +92,7 @@ enum SceneSource {
 
     /// Movies whose embedded recipe reopens as a keyed scene (the web writes MP4 or WebM; QuickTime is MP4's box format).
     static let movieExtensions: Set<String> = ["mp4", "mov", "m4v", "webm"]
-    static let meshExtensions: Set<String> = ["stl", "obj", "glb", "gltf", "3dm", "3mf", "usdz", "usda", "usdc", "usd", "step", "stp", "iges", "igs"]
+    static let meshExtensions: Set<String> = ["stl", "obj", "glb", "gltf", "3dm", "3mf", "usdz", "usda", "usdc", "usd", "step", "stp", "iges", "igs", "abc"]
 
     /// rtRestoreFromMovie: the recipe's scene (`base.rendre`) with its keys rebuilt as the web rebuilds them (the
     /// base's other fields, the key's look, its ease) and the film's settings.
@@ -106,14 +119,28 @@ enum SceneSource {
         let ext = url.pathExtension.lowercased()
         if ext == "rendre" || ext == "json" { return try ExactFill.load(url: url, bundle: AppPaths.centinaBundle) }
         if movieExtensions.contains(ext) { return try movieDocument(url) }
-        var parts: [(name: String, positions: [Float])]
+        var parts: [(name: String, positions: [Float])] = []
         // Per-part normals as the file carries them (glTF, OBJ vn); nil = flat, as the web marks STL nrmFlat.
         var normals: [[Float]?] = []
         var uvs: [[Float]?] = [], dress: [MeshPart] = [], extras: GLTFExtras?, sources: [SourceMaterial?] = [], layers: [String?] = []
         var exacts: [JSONObject?] = [], exactNote: String?, placements: [[Double]?] = [], rids: [String?] = [], layerPaths: [String?] = []
         var stated: ImportScale.Unit?
         var rigged: [RigAttachment?] = []
-        if ext == "3dm" || ExactImport.cadExtensions.contains(ext) {
+        var clips: [AlembicMesh] = []
+        if ext == "abc" {
+            for m in try ClipStore.meshes(url) {
+                // a clip that builds up can begin with no faces: its part is taken from the first sample that has some
+                var first = m.frame(0, blend: false), at = 1
+                while first.pos.isEmpty, at < m.N { first = m.frame(Double(at), blend: false); at += 1 }
+                if first.pos.isEmpty { continue }
+                clips.append(m)
+                let stem = (url.lastPathComponent as NSString).deletingPathExtension
+                parts.append(("", first.pos)); normals.append(first.nrm)
+                parts[parts.count - 1].name = stem.isEmpty ? "clip" : stem
+            }
+            if clips.count > 1 { for k in parts.indices { parts[k].name += " — " + (clips[k].path.last ?? "part \(k + 1)") } }
+            ClipStore.remember(url)
+        } else if ext == "3dm" || ExactImport.cadExtensions.contains(ext) {
             let n = try nurbsParts(url)
             stated = n.unit
             parts = n.parts.map { ($0.name, $0.positions) }
@@ -141,8 +168,19 @@ enum SceneSource {
         }
         if parts.isEmpty { throw LoadError.empty(url.lastPathComponent) }
         let span = ImportScale.span(parts.map(\.positions))
-        let frame = fixed.flatMap { f in f.count == 4 && f.allSatisfy(\.isFinite) && f[0] > 0 ? place(&parts, s: Float(f[0]), c: SIMD3(Float(f[1]), Float(f[2]), Float(f[3]))) : nil }
+        let asRead = clips.isEmpty ? [] : parts.map(\.positions)
+        var frame = fixed.flatMap { f in f.count == 4 && f.allSatisfy(\.isFinite) && f[0] > 0 ? place(&parts, s: Float(f[0]), c: SIMD3(Float(f[1]), Float(f[2]), Float(f[3]))) : nil }
             ?? normalize(&parts)   // uniform scale + translation: normals are unchanged
+        // a clip's frames are placed by its record, in the web's double arithmetic: its first is placed the same way
+        var clipXform: RigXform?
+        if !clips.isEmpty {
+            var mn = SIMD3<Double>(repeating: .infinity), mx = -SIMD3<Double>(repeating: .infinity)
+            for p in asRead { var i = 0; while i + 2 < p.count { let v = SIMD3(Double(p[i]), Double(p[i + 1]), Double(p[i + 2])); mn = simd_min(mn, v); mx = simd_max(mx, v); i += 3 } }
+            let xf = RigXform(s: 1.6 / max(mx.x - mn.x, mx.y - mn.y, mx.z - mn.z, 1e-9), cx: (mn.x + mx.x) / 2, cz: (mn.z + mx.z) / 2, by: mn.y)
+            for k in parts.indices { var p = asRead[k]; RigClip.applyXform(&p, xf); parts[k].positions = p }
+            frame = (Float(xf.s), SIMD3(Float(xf.cx), Float(xf.by), Float(xf.cz)))
+            clipXform = xf
+        }
         var root = JSONObject()
         root["v"] = .num(1)
         root["parts"] = .array([])
@@ -152,6 +190,13 @@ enum SceneSource {
         let doc = try RendreDocument(root: root)
         doc.importedName = FileNaming.importedName(fromFile: url.lastPathComponent)
         doc.importFrame = [Double(frame.s), Double(frame.c.x), Double(frame.c.y), Double(frame.c.z)]
+        let clipGroup = clips.count > 1 ? "g" + String((0 ..< 7).map { _ in "0123456789abcdefghijklmnopqrstuvwxyz".randomElement()! }) : nil
+        if let g = clipGroup {
+            var names = JSONObject()
+            names[g] = .string("\((url.lastPathComponent as NSString).deletingPathExtension) (IMotion, \(clips.count))")
+            doc.scene["groups"] = .object(names)
+        }
+        let clipSettings = RigSettings(range: [0, max(0, (clips.map(\.N).max() ?? 1) - 1)], speed: 1, offset: 0, fit: "once")
         doc.parts = zip(parts, normals).enumerated().map { k, pn in
             let (p, n) = pn
             let uv = k < uvs.count ? uvs[k] : nil
@@ -163,6 +208,10 @@ enum SceneSource {
                 // a rig's frames are posed in file space and placed by the same transform as its first frame
                 let xf = RigXform(s: Double(frame.s), cx: Double(frame.c.x), cz: Double(frame.c.z), by: Double(frame.c.y), dx: 0)
                 part.raw[RigRecord.key] = RigRecord.encode(clip: r.clip, settings: r.settings, xform: xf, file: url.lastPathComponent)
+            }
+            if k < clips.count, let xf = clipXform {
+                part.raw[ClipRecord.key] = ClipRecord.encode(mesh: clips[k], file: url.lastPathComponent, settings: clipSettings, xform: xf)
+                if let g = clipGroup { part.groupId = .string(g) }
             }
             if k < rids.count, let r = rids[k] { part.rid = r }
             if k < exacts.count, var e = exacts[k] {
@@ -337,6 +386,8 @@ struct PreparedScene: @unchecked Sendable {
     var partPlacements: [simd_double4x4?] = []
     /// Per import: its skin record's clips, when it holds together and fits the part's triangles.
     var partRigs: [RigRecord.Loaded?] = []
+    /// Alembic parts whose .abc was not found (by import index): the file's name.
+    var clipsMissing: [Int: String] = [:]
     /// Per import: its matLink (parts that share one look).
     var partLinks: [String?] = []
     /// Per import: where its material came from (matFrom), nil when set by hand or the default.
@@ -394,25 +445,34 @@ struct PreparedScene: @unchecked Sendable {
                          uploading = "Building the scene on the GPU", compiling = "Compiling the path tracer" }
 
     /// `overlay`: an autosaved look (Persistence) laid over the source's scene before packing.
-    static func prepare(_ url: URL?, overlay: Data? = nil, backend: TraceIntersect? = nil, stage: (Stage) -> Void) throws -> PreparedScene {
+    static func prepare(_ url: URL?, overlay: Data? = nil, backend: TraceIntersect? = nil, beside: URL? = nil, stage: (Stage) -> Void) throws -> PreparedScene {
         stage(.reading)
         var doc: RendreDocument
         if let url { doc = try SceneSource.document(from: url) } else {
             var root = JSONObject(); root["parts"] = .array([]); doc = try RendreDocument(root: root)
         }
         if let overlay, let look = try? RendreDocument.load(data: overlay) { doc = try SceneSource.overlay(look, on: doc) }
-        var prep = try prepare(document: doc, backend: backend, stage: stage)
+        var prep = try prepare(document: doc, backend: backend, beside: [beside, url?.deletingLastPathComponent()].compactMap { $0 }, stage: stage)
         prep.skeleton = SceneSource.skeleton(doc)
         return prep
     }
 
-    static func prepare(document doc: RendreDocument, backend given: TraceIntersect? = nil, stage: (Stage) -> Void = { _ in }) throws -> PreparedScene {
+    static func prepare(document source: RendreDocument, backend given: TraceIntersect? = nil, beside: [URL] = [], stage: (Stage) -> Void = { _ in }) throws -> PreparedScene {
+        // Alembic parts are posed and given room in a copy: the caller's document keeps the file's own geometry
+        var doc = source
+        var clips: (loaded: [Int: RigRecord.Loaded], missing: [Int: String]) = ([:], [:])
+        if source.parts.contains(where: { $0.raw[ClipRecord.key] != nil }) {
+            doc = source.copy(parts: source.parts)
+            doc.importedName = source.importedName
+            clips = ClipStore.link(doc, beside: beside)
+        }
         let lib = try SharedData.materials(in: AppPaths.shared)
         let backend = try given ?? Kernels.shared().backend
         if Document.mutated("filiIgnored") || backend == .bvh { doc.scene["filigrana"] = nil }   // the cage's stones are spheres the BVH walk has no structure for
         let placed = doc.parts.filter { $0.src == "import" }.map { Placement.matrix($0.raw[Placement.key]) }
         // a rig as its source holds it: the part's own `place` stands on top of it, so it is read before the bake folds it in
-        let rigs: [RigRecord.Loaded?] = doc.parts.filter { $0.src == "import" }.map { p in
+        let rigs: [RigRecord.Loaded?] = doc.parts.filter { $0.src == "import" }.enumerated().map { i, p in
+            if let c = clips.loaded[i] { return c }
             guard let r = RigRecord.decode(p.raw[RigRecord.key]), r.clip.geo.tri.count / 3 == p.mesh?.triangleCount else { return nil }
             return r
         }
@@ -438,6 +498,10 @@ struct PreparedScene: @unchecked Sendable {
                                  importedName: doc.effectiveImportedName,
                                  partNames: imports.enumerated().map { $1.name ?? "part \($0 + 1)" } + ["Floor"])
         prep.importNote = doc.importNote
+        prep.clipsMissing = clips.missing
+        if let file = clips.missing.values.sorted().first {
+            prep.importNote = [doc.importNote, "\(file) wasn’t found, so its part stands still. Right-click it › Find Clip File…"].compactMap { $0 }.joined(separator: " ")
+        }
         prep.recutBase = recutBase
         if doc.camera?.position != nil { prep.shift = doc.camera?.shift ?? .zero; prep.roll = Document.clampedRoll(doc.camera?.raw["roll"]?.double) }
         prep.photo = PhotoRecord(json: look["photo"])

@@ -53,6 +53,9 @@ public struct GeometryPack: Sendable {
         /// A Filigrana part (after the Floor): no part of the floor height. Stones carry (centre, radius) per placeholder.
         public var fili: Bool = false
         public var spheres: [Float]? = nil
+        /// A part whose mesh changes shape (an Alembic clip): every corner keeps its own vertex, so a later frame
+        /// cannot be bound by two corners that met in this one.
+        public var loose = false
     }
 
     public static func build(document doc: RendreDocument, library: MaterialLibrary? = nil) throws -> GeometryPack {
@@ -88,7 +91,8 @@ public struct GeometryPack: Sendable {
             let uv = p.mesh?.uv?.values
             out.append(Part(name: p.name, positions: pos, normals: nrm,
                             uv: (uv != nil && uv!.count == nT * 6) ? uv : nil,
-                            materialRow: row, overrideRow: nil, visible: p.visible, ground: false, flat: flat))
+                            materialRow: row, overrideRow: nil, visible: p.visible, ground: false, flat: flat,
+                            loose: p.raw[ClipRecord.key] != nil))
         }
         // finish(): prune session rows, ensure the ground row, then re-resolve each part from its saved record
         rows.pruneSession()

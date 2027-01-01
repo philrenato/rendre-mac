@@ -62,6 +62,7 @@ public enum Placement {
         guard var mesh = p.mesh, !isIdentity(m) else { return }
         composeExactXf(&p, m)
         if let skin = RigRecord.composed(p.raw[RigRecord.key], edit: m) { p.raw[RigRecord.key] = skin }   // a rig's frames land where its edited pose does
+        if let clip = RigRecord.composed(p.raw[ClipRecord.key], edit: m) { p.raw[ClipRecord.key] = clip }   // and an Alembic part's
         if mesh.normals == nil, linearDeterminant(m) < 0 {
             mesh.normals = RendreGeometry(values: mesh.resolvedNormals, encoding: mesh.positions.encoding)
             p.nrmFlat = false

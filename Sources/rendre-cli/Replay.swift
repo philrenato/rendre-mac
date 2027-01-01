@@ -49,6 +49,6 @@ func runReplay(_ args: [String]) throws {
         // |Δ| per channel ×100, so a 1% difference of a unit-radiance pixel shows full scale
         var diff = [Float](repeating: 1, count: web.count)
         for k in stride(from: 0, to: web.count, by: 4) { for c in 0 ..< 3 { diff[k + c] = abs(nat[k + c] - web[k + c]) / Float(f) * 100 } }
-        try writePNG(diff, width: cap.width, height: cap.height, depth: .eight, to: out.appendingPathComponent("parity_diff.png"))
+        try writePNG(diff, width: cap.width, height: cap.height, depth: .eight, to: out.appendingPathComponent("parity_diff.png"), dither: false)
     }
 }

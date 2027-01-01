@@ -58,7 +58,8 @@ extension Document {
         add("Settle on Floor", id: "settle", enabled: hasBox) { [weak self] in guard let self else { return }; self.settle(self.bodyParts(pi)) }
         add("Frame This", id: "frame", enabled: hasBox) { [weak self] in self?.framePart(pi) }
         if rigs[pi] != nil { add("Motion…", id: "motion") { [weak self] in self?.openMotion(pi) } }
-        if wrigAvailable { add(wrigTitle([pi]), id: "wriggler", enabled: !jobRunning) { [weak self] in self?.wrigOpen([pi]) } }
+        if clipsMissing[pi] != nil { add("Find Clip File…", id: "findclip", enabled: !jobRunning) { [weak self] in self?.findClip(pi) } }
+        if wrigAvailable, rigs[pi]?.clip.track == nil, clipsMissing[pi] == nil { add(wrigTitle([pi]), id: "wriggler", enabled: !jobRunning) { [weak self] in self?.wrigOpen([pi]) } }
         let excluded = pi < partExcluded.count && partExcluded[pi]
         add(excluded ? "Include in Shot Framing" : "Exclude from Shot Framing", id: "framing") { [weak self] in self?.toggleExcludeFromFraming(pi) }
         add(isIsolated(pi) ? "Show All" : "Isolate", id: "isolate") { [weak self] in self?.isolate(pi) }

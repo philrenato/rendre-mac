@@ -144,9 +144,7 @@ final class AfterImageScene: @unchecked Sendable {
     func rgba8() -> [UInt8] {
         var f = [Float](repeating: 0, count: W * H * 4)
         try? f.withUnsafeMutableBytes { try GPUStorage.read(target, region: MTLRegionMake2D(0, 0, W, H), into: $0.baseAddress!, bytesPerRow: W * 16) }
-        var o = [UInt8](repeating: 255, count: W * H * 4)
-        for i in stride(from: 0, to: f.count, by: 4) { for c in 0 ..< 3 { o[i + c] = UInt8(min(max(f[i + c], 0), 1) * 255 + 0.5) } }
-        return o
+        return Dither.rgba8(f, width: W, y0: 0, opaque: true)
     }
 }
 

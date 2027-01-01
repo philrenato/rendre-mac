@@ -60,6 +60,14 @@ extension Document {
         viewport?.flash("◆ camera key at \(String(format: "%.1f", trackClock)) s", seconds: 2)
     }
 
+    /// Straight / Smooth: how the camera goes through its keys. One undo step.
+    func setCameraSmooth(_ on: Bool) {
+        guard var t = anim.tracks, t.cameraSmooth != on else { return }
+        guard !trackBusy() else { viewport?.controls.animBox.sync(self); return }
+        t.cameraSmooth = on && !Self.mutated("easeDead")
+        setTracks(t, action: "Camera Path")
+    }
+
     /// ◆ Dome: the dome's turn and intensity.
     func trackKeyDome() {
         guard !Self.mutated("trackKeyDead"), !trackBusy() else { return }

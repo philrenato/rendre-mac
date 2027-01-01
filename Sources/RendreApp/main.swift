@@ -38,7 +38,7 @@ enum Prefs {
     /// Live preview auto-stop (off by default): the stage's samples cap, 64…4096.
     static let liveStopKey = "liveStop", liveStopOnKey = "liveStopOn"
     static var liveStop: Int? {
-        guard TestScript.path == nil, UserDefaults.standard.bool(forKey: liveStopOnKey) else { return nil }
+        guard TestScript.path == nil, !MovieCommand.running, UserDefaults.standard.bool(forKey: liveStopOnKey) else { return nil }
         let n = UserDefaults.standard.integer(forKey: liveStopKey)
         return n >= 64 && n <= 4096 ? n : 512
     }
@@ -64,7 +64,7 @@ enum Prefs {
     /// their NURBS (ExactImport); off, a .3dm's render meshes are read, and a STEP/IGES file takes OpenCascade's mesh.
     static let exact3dmKey = "exact3dm"
     nonisolated(unsafe) static var scriptExact3dm: Bool?
-    static var exact3dm: Bool { scriptExact3dm ?? (TestScript.path != nil ? true : UserDefaults.standard.bool(forKey: exact3dmKey)) }
+    static var exact3dm: Bool { scriptExact3dm ?? (TestScript.path != nil || MovieCommand.running ? true : UserDefaults.standard.bool(forKey: exact3dmKey)) }
     /// The view cut (Document+Recut): on, except under a test script unless the script turns it on.
     nonisolated(unsafe) static var scriptViewCut: Bool?
     static var viewCut: Bool { scriptViewCut ?? (TestScript.path == nil) }
@@ -73,7 +73,7 @@ enum Prefs {
     nonisolated(unsafe) static var scriptSurfacePx: Double?
     static var surfacePx: Double {
         if let v = scriptSurfacePx { return v }
-        let v = TestScript.path != nil ? 0.5 : UserDefaults.standard.double(forKey: surfacePxKey)
+        let v = TestScript.path != nil || MovieCommand.running ? 0.5 : UserDefaults.standard.double(forKey: surfacePxKey)
         return min(4, max(0.25, v > 0 ? v : 0.5))
     }
     static let camBelowFloorKey = "camBelowFloor"
@@ -81,7 +81,7 @@ enum Prefs {
 
     /// The person's setting; under a test script the default, so a run reads the same on every Mac.
     private static func stored(_ key: String, default d: Bool) -> Bool {
-        TestScript.path != nil ? d : UserDefaults.standard.bool(forKey: key)
+        TestScript.path != nil || MovieCommand.running ? d : UserDefaults.standard.bool(forKey: key)
     }
 }
 
@@ -529,6 +529,11 @@ if AppPaths.devBuild, let i = CommandLine.arguments.firstIndex(of: "--bake-swatc
         return true
     }
     exit(ok ? 0 : 1)
+}
+
+// `Rendre --movie <scene> --out <film> …` (rendre-cli movie): the scene's animation rendered with no window.
+if let i = CommandLine.arguments.firstIndex(of: "--movie") {
+    MainActor.assumeIsolated { MovieCommand.main(Array(CommandLine.arguments.dropFirst(i + 1))) }
 }
 
 // A script run neither reopens the windows an earlier run left nor leaves its own to be reopened.

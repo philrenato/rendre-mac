@@ -1036,7 +1036,7 @@ final class TestScript {
             let to = row.toPos(a["to"] as? Double ?? 0).rounded(), n = max(1, a["steps"] as? Int ?? 6)
             let from = sl.doubleValue
             w.makeKey()
-            try await press(w, (0 ... n).map { knobPoint(sl, from + (to - from) * Double($0) / Double(n)) })
+            if try await dragKnob(sl, w, (0 ... n).map { from + (to - from) * Double($0) / Double(n) }) { rec["hooked"] = true }
             try await afterEdit(d, &rec)
             rec["slider"] = sl.doubleValue; rec["value"] = row.value; rec["field"] = row.field.stringValue
         case "realEditorType":
@@ -1367,7 +1367,7 @@ final class TestScript {
             let to = a["to"] as? Double ?? 0, n = max(1, a["steps"] as? Int ?? 6)
             let from = sl.doubleValue
             w.makeKey()
-            try await press(w, (0 ... n).map { knobPoint(sl, from + (to - from) * Double($0) / Double(n)) })
+            if try await dragKnob(sl, w, (0 ... n).map { from + (to - from) * Double($0) / Double(n) }) { rec["hooked"] = true }
             try await afterEdit(d, &rec)
             rec["slider"] = sl.doubleValue
         case "realSliderScroll":
@@ -1907,6 +1907,7 @@ final class TestScript {
                               "first": Array(c.pos.prefix(9)).map(Double.init)])
             }
             rec["parts"] = parts
+            rec["missing"] = d.clipsMissing.keys.sorted()
             rec["playing"] = d.rigPlay != nil; rec["frames"] = d.rigPlay?.frames ?? 0
             rec["card"] = d.motionCard != nil
             rec["previewing"] = d.filmPreviewing
@@ -2013,6 +2014,7 @@ final class TestScript {
             guard let r = d.viewport?.renderer, d.rigs[pi] != nil else { throw TestError("no rigged part \(pi)") }
             let c = r.scene.paintCorners(part: pi)
             try c.pos.withUnsafeBytes { try Data($0).write(to: u) }
+            if let n = a["normals"] as? String { try c.nrm.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: n)) } }
             rec["corners"] = c.pos.count / 3
         case "watchRig":
             // polls the rigged parts while a Film or Turntable preview or ▶ Play runs: the distinct samples and geometries seen
@@ -2097,6 +2099,14 @@ final class TestScript {
             rec["placed"] = [r.lightBounds.c.x, r.lightBounds.c.y, r.lightBounds.c.z, r.lightBounds.r]
             rec["parts"] = [b.c.x, b.c.y, b.c.z, b.r]
             rec["lights"] = d.lights.count
+        case "findClip":
+            // Find Clip File… on part `part`, with importPath (scriptAnswers) as the chosen file
+            let d = try doc()
+            guard let pi = a["part"] as? Int ?? d.clipsMissing.keys.sorted().first else { throw TestError("no part is missing its clip") }
+            d.findClip(pi)
+            try await waitUntil(60, "the relinked scene") { d.clipsMissing[pi] == nil && d.rigs[pi] != nil }
+            try await ready(d)
+            try await Task.sleep(nanoseconds: 300_000_000)
         case "rigFrame":
             // a rigged part's pose on the stage at sample `f`, as the Film's step puts it (a gate's direct hook)
             let d = try doc()
@@ -2566,6 +2576,9 @@ final class TestScript {
             rec["emisTracks"] = t?.emis.map { ["part": $0.part, "keys": $0.keys.count] } ?? []
             rec["matTracks"] = t?.mats.map { ["part": $0.part, "keys": $0.keys] } ?? []
             rec["cameraKeyRows"] = t?.camera ?? []
+            rec["cameraSmooth"] = t?.cameraSmooth ?? false; rec["easeShown"] = d.viewport?.controls.animBox.trackEase.selectedSegment ?? -1
+            rec["easeOn"] = d.viewport?.controls.animBox.trackEase.isEnabled ?? false
+            if let c = d.viewport?.camera { rec["camera"] = [c.position.x, c.position.y, c.position.z, c.target.x, c.target.y, c.target.z, c.fovDegrees, c.roll] }
             rec["roll"] = d.viewport?.camera?.roll ?? 0
             rec["anchored"] = d.labels.parts.enumerated().flatMap { pi, ls in ls.map { [pi, $0.anchor != nil ? 1 : 0] } }
             rec["undoName"] = d.undoManager?.undoActionName ?? ""
@@ -2668,6 +2681,8 @@ final class TestScript {
             }
             rec["cameras"] = Document.lastMovieCameras.map { [$0.position.x, $0.position.y, $0.position.z, $0.target.x, $0.target.y, $0.target.z, $0.fovDegrees] }
             rec["note"] = d.filmNote
+            rec["synced"] = FilmChunks.synced
+            if let o = d.lastFilm { rec["line"] = d.filmOutcomeLine(o) }
             rec["labelFrames"] = Document.lastMovieLabelFrames.sorted { $0.key < $1.key }.map { $0.value }
             rec["labelTimeAfter"] = d.labelTime
             // worker programs still running on this Mac a moment after the film (a loopback computer that was not let go)
@@ -2681,6 +2696,33 @@ final class TestScript {
             }
             if let c = d.viewport?.camera { rec["cameraAfter"] = [c.position.x, c.position.y, c.position.z, c.target.x, c.target.y, c.target.z, c.fovDegrees] }
             rec["envRotAfter"] = d.env.rot
+        case "filmOffer":
+            // the unfinished-film offer on the stage: {do: state (waits `wait` seconds for it) | resume | keep}, and the records kept
+            let d = try doc()
+            let act = a["do"] as? String ?? "state"
+            if let w = a["wait"] as? Double { try? await waitUntil(w, "the offer") { d.filmKeep.offer != nil } }
+            try await waitUntil(120, "the pieces to be read") { d.filmKeep.looking == 0 }
+            if act == "resume" {
+                guard let b = d.filmKeep.resumeButton else { throw TestError("no Resume to press") }
+                d.lastFilm = nil
+                b.performClick(nil)
+                try await waitUntil(3600, "the resumed film") { d.filmKeep.resumeID == nil && !d.movieRecording && !d.batchRunning }
+            } else if act == "keep" {
+                guard let b = d.filmKeep.keepButton else { throw TestError("no Keep to press") }
+                b.performClick(nil)
+                try await Task.sleep(nanoseconds: 300_000_000)
+                try await waitUntil(600, "Keep") { FilmRegistry.active.isEmpty }
+            }
+            try await Task.sleep(nanoseconds: 300_000_000)
+            try await waitUntil(120, "the pieces to be read") { d.filmKeep.looking == 0 }
+            rec["scanOnMain"] = FilmChunks.scannedOnMain
+            rec["scanSeconds"] = FilmChunks.scanSeconds
+            rec["shown"] = d.filmKeep.offer != nil
+            rec["text"] = d.filmKeep.label?.stringValue ?? ""
+            rec["resume"] = d.filmKeep.resumeButton != nil
+            rec["resumed"] = d.filmKeep.lastResumed
+            rec["jobs"] = FilmRegistry.all().count
+            if let o = d.lastFilm { rec["film"] = ["path": o.url.path, "frames": o.frames, "planned": o.planned, "failure": o.failure ?? "", "stopped": o.stopped] }
         case "waitFilmPreview":
             let d = try doc()
             try await waitUntil(20, "the preview to start") { d.filmPreviewing || d.animEndBusy }
@@ -3340,6 +3382,7 @@ final class TestScript {
                 host = lv; lv.scrollToVisible(lv.bounds); p = lv.convert(NSPoint(x: lv.bounds.midX, y: lv.bounds.midY), to: nil)
             } else if let i = a["row"] as? Int {
                 guard let rv = vp.parts.row(for: i) else { throw TestError("no row \(i)") }
+                w.contentView?.layoutSubtreeIfNeeded()   // a scene just opened: the list has its rows, not yet their places
                 host = rv; host.scrollToVisible(host.bounds)
                 p = host.convert(NSPoint(x: host.bounds.midX, y: host.bounds.midY), to: nil)
                 rec["target"] = i
@@ -4172,14 +4215,16 @@ final class TestScript {
             rec["guides"] = vp.controls.guidesSeg.selectedSegment
             rec["guidesShown"] = vp.safeGuidesShown
             if a["floorPixels"] as? Bool == true, let r = vp.renderer, let px = r.imageBytes() {
-                // the Floor's display luma (bgra8): its darkest 2 % (the shadow) and its median
+                // the Floor's display luma (bgra8): its darkest 2 %, its median, and `dark`, the lightest of its darkest pixels as many
+                // as half the model's own (the shadow, whatever share of the stage the floor fills)
                 let ids = r.idSnapshot(), g = UInt32(r.scene.groundPart + 1)
                 var l: [Double] = []
                 for i in 0 ..< min(ids.count, px.count / 4) where ids[i] == g {
                     l.append((0.0722 * Double(px[i * 4]) + 0.7152 * Double(px[i * 4 + 1]) + 0.2126 * Double(px[i * 4 + 2])) / 255)
                 }
                 l.sort()
-                if !l.isEmpty { rec["floorLuma"] = ["p02": l[l.count / 50], "p50": l[l.count / 2], "n": l.count] }
+                let model = ids.reduce(0) { $0 + ($1 != 0 && $1 != g ? 1 : 0) }
+                if !l.isEmpty { rec["floorLuma"] = ["p02": l[l.count / 50], "dark": l[min(l.count - 1, model / 2)], "p50": l[l.count / 2], "n": l.count] }
             }
             if a["menu"] as? Bool == true, let m = ControlIndex.lastMenu { rec["menu"] = ["titles": m.titles, "positioned": m.positioned, "part": m.part] }
         case "closeSheet":
@@ -4776,6 +4821,7 @@ final class TestScript {
         case "anim.fold": vp.controls.animFold
         case "anim.key": vp.controls.animBox.keyButton
         case "anim.trackCamera": vp.controls.animBox.trackCamera
+        case "anim.trackEase": vp.controls.animBox.trackEase
         case "anim.trackDome": vp.controls.animBox.trackDome
         case "anim.trackPart": vp.controls.animBox.trackPart
         case "anim.trackColour": vp.controls.animBox.trackColour

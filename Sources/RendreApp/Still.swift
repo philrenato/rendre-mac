@@ -1269,11 +1269,7 @@ final class StillJob: @unchecked Sendable {
                 sample()
                 if preview != nil && !settings.transparent { paintPreview(f, firstRow: y0) }   // the band as saved (denoised)
                 if fmt.bits == 8 {
-                    var o = [UInt8](repeating: 0, count: f.count)
-                    for i in stride(from: 0, to: f.count, by: 4) {
-                        for c in 0 ..< 3 { o[i + c] = UInt8(min(max(f[i + c], 0), 1) * 255 + 0.5) }
-                        o[i + 3] = cut ? UInt8(min(max(f[i + 3], 0), 1) * 255 + 0.5) : 255
-                    }
+                    let o = Dither.rgba8(f, width: W, y0: y0, opaque: !cut)   // y0: the band's place in the whole picture
                     try o.withUnsafeBytes { try file.append($0) }
                 } else {
                     var o = [UInt16](repeating: 0, count: f.count)

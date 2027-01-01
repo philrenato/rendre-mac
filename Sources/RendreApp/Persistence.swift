@@ -33,7 +33,7 @@ final class AutosaveSession {
 
 @MainActor
 enum Autosave {
-    static var enabled: Bool { TestScript.path == nil || AppPaths.env("RENDRE_AUTOSAVE_DIR") != nil }
+    static var enabled: Bool { TestScript.path == nil && !MovieCommand.running || AppPaths.env("RENDRE_AUTOSAVE_DIR") != nil }
     static var root: URL {
         if let d = AppPaths.env("RENDRE_AUTOSAVE_DIR") { return URL(fileURLWithPath: d, isDirectory: true) }
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -262,8 +262,9 @@ extension Document {
     /// The window's record (source, saved file, look) appended to its journal now; a snapshot when two minutes passed.
     func autosaveNow() {
         if let run = animRun, run.isPreview, !Self.mutated("saveWritesHeldFrame") { autosaveSoon(); return }   // the stage shows a frame, not the scene
+        if movieRecording { autosaveSoon(); return }   // a movie's frame, likewise
         guard Autosave.enabled, !Self.mutated("autosaveOff"), let s = autosave, isReady, let src = s.source,
-              let lookData = try? composedLook(), let base = try? RendreDocument.load(data: lookData) else { return }
+              let lookData = try? composedLook(floor: true), let base = try? RendreDocument.load(data: lookData) else { return }
         s.timer?.invalidate(); s.timer = nil
         if Self.mutated("versionOnAutosave"), hasHistoryFile, let f = fileURL { recordHistoryPoint(f) }   // red: the crash backup is no history point
         var o = JSONObject()

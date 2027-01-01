@@ -43,7 +43,7 @@ let package = Package(
                 .linkedFramework("CoreGraphics"), .linkedFramework("CoreText"), .linkedFramework("Foundation"),
             ]
         ),
-        .target(name: "RendreGPU", dependencies: ["RendreImport"]),
+        .target(name: "RendreGPU", dependencies: ["RendreImport", "RendreShared"]),
         // the exact .3dm path: COpenNURBS's Brep mirrors cut by centina/centina_exact.js in JavaScriptCore
         .target(name: "RendreExact", dependencies: ["COpenNURBS", "RendreDoc"], linkerSettings: [.linkedFramework("JavaScriptCore")]),
         // optimized in debug builds too: the app packs and solves whole scenes (Explodre's sweep is 100× slower unoptimized)

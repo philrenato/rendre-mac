@@ -111,7 +111,7 @@ extension Document {
                             try? FileManager.default.removeItem(at: back); try? FileManager.default.removeItem(at: to)
                             doc.importFile(url, mode: o.mode, preread: kept.value); return
                         }
-                        doc.autoMotionPending = kept.value?.parts.contains { $0.raw[RigRecord.key] != nil } == true
+                        doc.autoMotionPending = kept.value?.parts.contains { $0.raw[RigRecord.key] != nil || $0.raw[ClipRecord.key] != nil } == true
                         doc.commitSwap(to: to, back: back, actionName: o.mode == .update ? "Update Model" : "Import", message: o.note)
                     }
                 }
@@ -133,6 +133,7 @@ extension Document {
         switch mode {
         case .replace:
             cur.parts = added + rest
+            if let g = incoming.scene["groups"] { cur.scene["groups"] = g }
             cur.scene[RhinoLink.key] = nil   // a model put in place of the linked one ends the link
             cur.scene["mm"] = incoming.scene["mm"]
             brought = (withMats ? ["its materials"] : []) + SceneSource.mergeExtras(into: cur, from: incoming, append: false, dx: 0)
@@ -147,9 +148,19 @@ extension Document {
                 guard var v = added[k].mesh?.positions.values else { continue }
                 var i = 0; while i < v.count { v[i] += dx; i += 3 }
                 added[k].mesh?.positions.values = v
+                // a part that is posed again (a rig, a clip) keeps its place beside the model
+                for key in [RigRecord.key, ClipRecord.key] where !mutated("appendClipHome") {
+                    guard var rec = added[k].raw[key]?.object, var x = rec["xform"]?.object else { continue }
+                    x["dx"] = .num((x["dx"]?.double ?? 0) + Double(dx)); rec["xform"] = .object(x); added[k].raw[key] = .object(rec)
+                }
                 if added[k].raw[ExactRecord.key] != nil { added[k].raw[ExactRecord.key] = ExactRecord.shifted(added[k].raw[ExactRecord.key], dx: Double(dx)) }
             }
             cur.parts = imports + added + rest
+            if let g = incoming.scene["groups"]?.object {
+                var all = cur.scene["groups"]?.object ?? JSONObject()
+                for (k, v) in g.entries { all[k] = v }
+                cur.scene["groups"] = .object(all)
+            }
             cur.scene["mm"] = incoming.scene["mm"]
             brought = SceneSource.mergeExtras(into: cur, from: incoming, append: true, dx: Double(dx))
             note = "Added \(url.lastPathComponent) beside the model — \(Self.kTris(tris)) triangles\(brought.isEmpty ? "" : ", with " + brought.joined(separator: ", "))."
@@ -213,6 +224,7 @@ extension Document {
             let old = p.mesh?.positions.values ?? []
             p.mesh = np.mesh; p.nrmFlat = np.nrmFlat
             p.raw[ExactRecord.key] = np.raw[ExactRecord.key]
+            p.raw[ClipRecord.key] = np.raw[ClipRecord.key]
             if let r = np.rid { p.rid = r; p.name = np.name }   // matched by id: the name follows the file (a layer renamed in Rhino)
             if !mutated("updateKeepsLabelAnchors") { ExactRecord.reanchorLabels(&p, old: old) }
             // a material a rule or the file chose follows the file; one set by hand (no matFrom) stays
@@ -382,7 +394,7 @@ extension Document {
 
     // MARK: the swap
 
-    private func sceneFile() throws -> URL {
+    func sceneFile() throws -> URL {
         let fm = FileManager.default
         if sceneDir == nil {
             let d = fm.temporaryDirectory.appendingPathComponent("rendre-scenes-\(getpid())-\(UUID().uuidString.prefix(8))", isDirectory: true)
@@ -412,7 +424,7 @@ extension Document {
         }
     }
 
-    func commitSwap(to url: URL, back: URL, actionName: String, message: String?, undoable: Bool = true) {
+    func commitSwap(to url: URL, back: URL, actionName: String, message: String?, undoable: Bool = true, changed: Bool = true) {
         // part indices may all change: the set and an open chooser's targets go now, not when the new scene lands
         closeApplyChooser(); groupPick = []
         if undoable, let um = undoManager {
@@ -427,7 +439,7 @@ extension Document {
             }
             um.setActionName(actionName)
             if own { um.endUndoGrouping(); um.groupsByEvent = byEvent }
-        } else if !undoable {
+        } else if !undoable, changed {
             updateChangeCount(.changeDone)
         }
         closeStageCards()
@@ -473,6 +485,7 @@ extension Document {
         refreshParts()
         autosaveSourceChanged()
         openMotionsAfterImport()
+        filmOfferSoon()
         receivingLinkId = nil
         if let m = sceneMessage { viewport?.flash(m, seconds: 4); sceneMessage = nil }
     }

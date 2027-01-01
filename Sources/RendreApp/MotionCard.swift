@@ -72,7 +72,7 @@ final class MotionCard: StageCard {
     /// The card shows the part's clips and clock; `frame` is the sample on the stage while it plays or scrubs.
     func sync(frame: Double? = nil) {
         guard let d = document, let rp = d.rigs[d.motionPart] else { return }
-        wrigRow.isHidden = !d.wrigAvailable
+        wrigRow.isHidden = !d.wrigAvailable || rp.clip.track != nil
         wrigButton.isEnabled = !d.jobRunning
         partLabel.stringValue = (d.motionPart < d.partNames.count ? d.partNames[d.motionPart] : "") + (rp.file.map { " — " + $0 } ?? "")
         let titles = rp.clip.clips.map { String(format: "%@ · %.2f s", $0.name, $0.dur) }

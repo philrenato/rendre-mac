@@ -123,7 +123,7 @@ public struct LeanPack: Sendable {
                         h ^= h >> 32
                         var s = Int(truncatingIfNeeded: h) & mask
                         var v = -1
-                        while table[s] != 0 {
+                        while !p.loose && table[s] != 0 {
                             let q = classBase + Int(table[s]) - 1
                             if posW[q * 3] == x && posW[q * 3 + 1] == y && posW[q * 3 + 2] == z && owner[q] == UInt32(pi) {
                                 var same = true
@@ -138,7 +138,7 @@ public struct LeanPack: Sendable {
                         }
                         if v < 0 {
                             v = nV; nV += 1
-                            table[s] = UInt32(v - classBase + 1)
+                            if !p.loose { table[s] = UInt32(v - classBase + 1) }
                             posW[v * 3] = x; posW[v * 3 + 1] = y; posW[v * 3 + 2] = z
                             owner[v] = UInt32(pi)
                             if hasN {

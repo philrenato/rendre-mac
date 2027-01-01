@@ -64,7 +64,7 @@ final class FilmCard: StageCard {
         animBreakupRow = StageCard.row("Animate Breakup", animBreakupButton)
         animBreakupRow.isHidden = true
         add(animBreakupRow)
-        denoiseButton = StageCard.toggle("Off", tip: "Clean each frame with OIDN; the film renders on this Mac only", target: self, action: #selector(denoiseToggled(_:)))
+        denoiseButton = StageCard.toggle("Off", tip: "Clean each frame with OIDN", target: self, action: #selector(denoiseToggled(_:)))
         add(StageCard.row("Denoise", denoiseButton))
         previewButton = StageCard.button("▶ Preview", tip: "Play the animation on the clock, every type that is on", target: self, action: #selector(preview(_:)))
         previewButton.controlSize = .small

@@ -22,6 +22,9 @@ public enum RigRecord {
         public var settings: RigSettings
         public var xform: RigXform?
         public var file: String?
+        public init(clip: RigClip, settings: RigSettings, xform: RigXform?, file: String?) {
+            self.clip = clip; self.settings = settings; self.xform = xform; self.file = file
+        }
     }
 
     static func b64(_ a: [Float]) -> JSON {

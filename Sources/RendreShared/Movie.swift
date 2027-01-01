@@ -10,10 +10,11 @@ public struct MovieError: Error, CustomStringConvertible {
     public init(_ s: String) { description = s }
 }
 
-/// A movie written one PNG frame at a time, each frame at time count/fps.
+/// A movie written one PNG frame at a time, each frame at time count/fps. `frame` is the frame's number in the film
+/// (from 0): an 8-bit codec's dither follows it.
 public protocol MovieSink: AnyObject {
     var count: Int { get }
-    func append(png url: URL) throws
+    func append(png url: URL, frame: Int) throws
     func finish() throws
     func cancel()
 }
@@ -32,7 +33,8 @@ public class PixelBufferSink: MovieSink {
     let fps: Int, W: Int, H: Int
     public private(set) var count = 0
 
-    init(url: URL, fileType: AVFileType, width: Int, height: Int, fps: Int, settings: [String: Any]) throws {
+    init(url: URL, fileType: AVFileType, width: Int, height: Int, fps: Int, settings: [String: Any],
+         pixels: OSType = kCVPixelFormatType_32BGRA) throws {
         W = width; H = height; self.fps = fps
         try? FileManager.default.removeItem(at: url)
         writer = try AVAssetWriter(outputURL: url, fileType: fileType)
@@ -41,18 +43,21 @@ public class PixelBufferSink: MovieSink {
         input = AVAssetWriterInput(mediaType: .video, outputSettings: s)
         input.expectsMediaDataInRealTime = false
         adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: W,
+            kCVPixelBufferPixelFormatTypeKey as String: pixels, kCVPixelBufferWidthKey as String: W,
             kCVPixelBufferHeightKey as String: H])
         writer.add(input)
         guard writer.startWriting() else { throw writer.error ?? MovieError("the video writer did not start") }
         writer.startSession(atSourceTime: .zero)
     }
 
-    /// Writes the decoded frame into the buffer's BGRA bytes.
-    func fill(_ img: CGImage, _ base: UnsafeMutableRawPointer, _ bytesPerRow: Int) {}
+    /// Writes the decoded frame into the buffer's bytes, in the format the sink was made with.
+    func fill(_ img: DeepPixels, _ pb: CVPixelBuffer, frame: Int) {}
 
-    public func append(png url: URL) throws {
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { throw MovieError("frame \(count) unreadable") }
+    public func append(png url: URL) throws { try append(png: url, frame: count) }
+
+    public func append(png url: URL, frame: Int) throws {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let cg = CGImageSourceCreateImageAtIndex(src, 0, nil),
+              let img = DeepPixels(cg), img.width == W, img.height == H else { throw MovieError("frame \(count) unreadable") }
         var t0 = Date()
         while !input.isReadyForMoreMediaData {
             if Date().timeIntervalSince(t0) > 10 { throw MovieError("the video encoder stopped accepting frames") }
@@ -63,7 +68,7 @@ public class PixelBufferSink: MovieSink {
         CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pb)
         guard let pb else { throw MovieError("no pixel buffer") }
         CVPixelBufferLockBaseAddress(pb, [])
-        if let base = CVPixelBufferGetBaseAddress(pb) { fill(img, base, CVPixelBufferGetBytesPerRow(pb)) }
+        fill(img, pb, frame: frame)
         CVPixelBufferUnlockBaseAddress(pb, [])
         t0 = Date()
         guard adaptor.append(pb, withPresentationTime: CMTime(value: CMTimeValue(count), timescale: CMTimeScale(fps))) else {
@@ -84,66 +89,82 @@ public class PixelBufferSink: MovieSink {
 }
 
 /// H.264 in an .mp4, every frame a key frame (rtFilmRenderVideo's encoder: P-frame motion compensation smears
-/// noisy path-traced frames), bitrate W·H·fps·0.35 clamped to 8–50 Mb/s. Frames are composited opaque.
+/// noisy path-traced frames). Constant quality, not a bitrate: at a bitrate the encoder smooths a dark gradient's
+/// dither away and the bands come back (1080p, row means off by 0.67 of a level at 17 Mb/s, 0.15 at this quality,
+/// 0.05 at 1.0). A file is as large as its picture needs. Frames are composited opaque.
 public final class MP4Sink: PixelBufferSink {
-    public let bitrate: Int
+    public static let quality = 0.94
 
     public init(url: URL, width: Int, height: Int, fps: Int) throws {
-        let b = min(50_000_000, max(8_000_000, Int((Double(width * height * fps) * 0.35).rounded())))
-        bitrate = b
         try super.init(url: url, fileType: .mp4, width: width, height: height, fps: fps, settings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
-            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: b, AVVideoMaxKeyFrameIntervalKey: 1, AVVideoExpectedSourceFrameRateKey: fps],
-        ])
+            AVVideoCompressionPropertiesKey: [AVVideoQualityKey: Self.quality, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
+                                              AVVideoMaxKeyFrameIntervalKey: 1],
+        ], pixels: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)
     }
 
-    override func fill(_ img: CGImage, _ base: UnsafeMutableRawPointer, _ bpr: Int) {
-        let ctx = CGContext(data: base, width: W, height: H, bitsPerComponent: 8, bytesPerRow: bpr, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        ctx?.draw(img, in: CGRect(x: 0, y: 0, width: W, height: H))
+    /// A luma or chroma value in levels, rounded with the offset `u`.
+    @inline(__always) private static func level(_ v: Double, _ u: Double) -> UInt8 {
+        let t = v + 0.5 + u
+        return t >= 255 ? 255 : t > 0 ? UInt8(t) : 0
+    }
+
+    /// 16 bits in, straight to the codec's own 8-bit 4:2:0 (Rec. 709, video range), dithered there with the film's frame
+    /// number: dithered in RGB first, two neighboring grays often become the same luma and the band comes back.
+    /// Composited over black.
+    override func fill(_ img: DeepPixels, _ pb: CVPixelBuffer, frame: Int) {
+        guard let yBase = CVPixelBufferGetBaseAddressOfPlane(pb, 0), let cBase = CVPixelBufferGetBaseAddressOfPlane(pb, 1) else { return }
+        let yRow = CVPixelBufferGetBytesPerRowOfPlane(pb, 0), cRow = CVPixelBufferGetBytesPerRowOfPlane(pb, 1)
+        nonisolated(unsafe) let luma = yBase.assumingMemoryBound(to: UInt8.self), chroma = cBase.assumingMemoryBound(to: UInt8.self)
+        let W = W, H = H
+        img.px.withUnsafeBufferPointer { px in
+            nonisolated(unsafe) let s = px
+            // two picture rows and their chroma row at a time: no two touch the same bytes
+            DispatchQueue.concurrentPerform(iterations: (H + 1) / 2) { cy in
+                for cx in 0 ..< (W + 1) / 2 {
+                    var br = 0.0, rr = 0.0, n = 0.0
+                    for y in cy * 2 ..< min(cy * 2 + 2, H) {
+                        for x in cx * 2 ..< min(cx * 2 + 2, W) {
+                            let i = (y * W + x) * 4, a = Double(s[i + 3]) / (65535 * 65535)
+                            let r = Double(s[i]) * a, g = Double(s[i + 1]) * a, b = Double(s[i + 2]) * a
+                            let l = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                            luma[y * yRow + x] = Self.level(16 + 219 * l, Dither.offset(x: x, y: y, frame: frame))
+                            br += (b - l) / 1.8556; rr += (r - l) / 1.5748; n += 1
+                        }
+                    }
+                    let u = Dither.offset(x: cx, y: cy, frame: frame)
+                    chroma[cy * cRow + cx * 2] = Self.level(128 + 224 * br / n, u)
+                    chroma[cy * cRow + cx * 2 + 1] = Self.level(128 + 224 * rr / n, u)
+                }
+            }
+        }
     }
 }
 
-/// ProRes 4444 in a QuickTime .mov with a straight alpha channel ('ap4h', 12-bit alpha). The PNG frames' straight
-/// RGBA is copied into the buffer unchanged. Straight rather than premultiplied: both decode correctly through
-/// AVFoundation (QuickTime Player, Quick Look, AVAssetImageGenerator), but ffmpeg ignores the premultiplied tag
-/// and reads that file as straight, darkening every soft edge; straight round-trips 8-bit values exactly.
+/// ProRes 4444 in a QuickTime .mov with a straight alpha channel ('ap4h', 12-bit alpha), fed 16-bit ARGB so nothing is
+/// rounded to 8 bits on the way in. The PNG frames' straight RGBA is copied into the buffer unchanged. Straight rather than
+/// premultiplied: both decode correctly through AVFoundation (QuickTime Player, Quick Look, AVAssetImageGenerator), but
+/// ffmpeg ignores the premultiplied tag and reads that file as straight, darkening every soft edge.
 public final class ProResSink: PixelBufferSink {
     /// `alpha` false writes ProRes 422, which has no alpha plane (a gate's red run).
     public init(url: URL, width: Int, height: Int, fps: Int, alpha: Bool = true) throws {
         try super.init(url: url, fileType: .mov, width: width, height: height, fps: fps, settings: alpha ? [
             AVVideoCodecKey: AVVideoCodecType.proRes4444,
             AVVideoCompressionPropertiesKey: [kVTCompressionPropertyKey_AlphaChannelMode as String: kVTAlphaChannelMode_StraightAlpha],
-        ] : [AVVideoCodecKey: AVVideoCodecType.proRes422])
+        ] : [AVVideoCodecKey: AVVideoCodecType.proRes422], pixels: kCVPixelFormatType_64ARGB)
     }
 
-    override func fill(_ img: CGImage, _ base: UnsafeMutableRawPointer, _ bpr: Int) {
-        let dst = base.assumingMemoryBound(to: UInt8.self)
-        let order = img.bitmapInfo.intersection(.byteOrderMask)
-        let plain = img.bitsPerComponent == 8 && img.bitsPerPixel == 32 && img.width == W && img.height == H
-            && (order == [] || order == .byteOrder32Big) && (img.alphaInfo == .last || img.alphaInfo == .noneSkipLast)
-        if plain, let data = img.dataProvider?.data, let src = CFDataGetBytePtr(data) {
-            let sbpr = img.bytesPerRow, opaque = img.alphaInfo == .noneSkipLast
+    override func fill(_ img: DeepPixels, _ pb: CVPixelBuffer, frame: Int) {
+        guard let base = CVPixelBufferGetBaseAddress(pb) else { return }
+        let bpr = CVPixelBufferGetBytesPerRow(pb)
+        img.px.withUnsafeBufferPointer { s in
             for y in 0 ..< H {
-                let s = src + y * sbpr, d = dst + y * bpr
+                let d = (base + y * bpr).assumingMemoryBound(to: UInt16.self)
                 for x in 0 ..< W {
-                    let k = x * 4
-                    d[k] = s[k + 2]; d[k + 1] = s[k + 1]; d[k + 2] = s[k]; d[k + 3] = opaque ? 255 : s[k + 3]
+                    let i = (y * W + x) * 4
+                    d[x * 4] = s[i + 3].bigEndian
+                    d[x * 4 + 1] = s[i].bigEndian; d[x * 4 + 2] = s[i + 1].bigEndian; d[x * 4 + 3] = s[i + 2].bigEndian
                 }
-            }
-            return
-        }
-        // Any other layout: composite premultiplied, then divide the alpha back out.
-        guard let ctx = CGContext(data: base, width: W, height: H, bitsPerComponent: 8, bytesPerRow: bpr, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return }
-        ctx.clear(CGRect(x: 0, y: 0, width: W, height: H))
-        ctx.draw(img, in: CGRect(x: 0, y: 0, width: W, height: H))
-        for y in 0 ..< H {
-            let d = dst + y * bpr
-            for x in 0 ..< W {
-                let k = x * 4, a = Int(d[k + 3])
-                guard a > 0 && a < 255 else { continue }
-                for c in 0 ..< 3 { d[k + c] = UInt8(min(255, (Int(d[k + c]) * 255 + a / 2) / a)) }
             }
         }
     }

@@ -2,6 +2,7 @@ import Foundation
 import CoreGraphics
 import ImageIO
 import UniformTypeIdentifiers
+import RendreShared
 
 public enum PNGDepth: Sendable { case eight, sixteen }
 
@@ -12,8 +13,9 @@ public enum PNGDepth: Sendable { case eight, sixteen }
 }
 
 /// Writes linear float RGBA (row 0 = top, w·h·4 floats) as an sRGB-encoded PNG.
-/// Color is encoded with the sRGB curve; alpha stays linear and is stored unpremultiplied.
-public func writePNG(_ rgba: [Float], width: Int, height: Int, depth: PNGDepth, to url: URL) throws {
+/// Color is encoded with the sRGB curve; alpha stays linear and is stored unpremultiplied. 8 bits are dithered (Dither),
+/// unless `dither` is false: a data picture.
+public func writePNG(_ rgba: [Float], width: Int, height: Int, depth: PNGDepth, to url: URL, dither: Bool = true) throws {
     precondition(rgba.count == width * height * 4, "rgba must hold width*height*4 floats")
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
     let data: Data
@@ -24,8 +26,10 @@ public func writePNG(_ rgba: [Float], width: Int, height: Int, depth: PNGDepth, 
         bpc = 8
         var out = [UInt8](repeating: 0, count: rgba.count)
         for i in stride(from: 0, to: rgba.count, by: 4) {
-            for c in 0..<3 { out[i + c] = UInt8((linearToSRGB(rgba[i + c]) * 255 + 0.5).rounded(.down)) }
-            out[i + 3] = UInt8((min(max(rgba[i + 3], 0), 1) * 255 + 0.5).rounded(.down))
+            let p = i / 4, a = Dither.alpha(Double(rgba[i + 3]))
+            let u = dither && a != 0 ? Dither.offset(x: p % width, y: p / width, frame: 0) : 0
+            for c in 0..<3 { out[i + c] = Dither.byte(Double(linearToSRGB(rgba[i + c])), u) }
+            out[i + 3] = a
         }
         data = Data(out)
     case .sixteen:
