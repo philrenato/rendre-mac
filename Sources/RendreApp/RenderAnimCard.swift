@@ -13,6 +13,7 @@ final class RenderAnimCard: StageCard {
     let alphaBox = ChoiceButton(checkboxWithTitle: "Transparent background", target: nil, action: nil)
     private(set) var formatSeg: NSSegmentedControl!
     private var formatRow: NSView!
+    let blur = StageCard.blurRow()
     let eta = StageCard.label("")
     private(set) var renderButton: NSButton!
     private(set) var batchButton: NSButton!
@@ -35,6 +36,8 @@ final class RenderAnimCard: StageCard {
         sppCol.orientation = .vertical; sppCol.alignment = .leading; sppCol.spacing = 4
         sppSeg.widthAnchor.constraint(equalTo: sppCol.widthAnchor).isActive = true
         add(sppCol)
+        blur.onChange = { [weak d] v, _ in d?.setFilmBlur(v / 100) }
+        add(blur)
         alphaBox.font = .systemFont(ofSize: 11)
         alphaBox.target = self; alphaBox.action = #selector(alphaChanged(_:))
         tip(alphaBox, "Render the animation over nothing, every frame cut out")
@@ -69,6 +72,7 @@ final class RenderAnimCard: StageCard {
         sizeSeg.selectedSegment = FilmSettings.sizes.firstIndex { $0.px == f.longEdge } ?? -1
         aspectSeg.selectedSegment = FilmSettings.aspects.firstIndex { abs($0.value - f.aspect) < 1e-3 } ?? -1
         sppSeg.selectedSegment = FilmSettings.sampleCounts.firstIndex { $0.n == f.samples } ?? -1
+        blur.show(f.blur * 100)
         let alpha = d.stillSettings.transparent
         alphaBox.state = alpha ? .on : .off
         formatRow.isHidden = !alpha
@@ -84,6 +88,7 @@ final class RenderAnimCard: StageCard {
         let busy = d.movieRecording
         for c in [sizeSeg, aspectSeg, sppSeg, formatSeg] as [NSControl] { c.isEnabled = !busy }
         for b in [renderButton, batchButton, alphaBox] as [NSButton] { b.isEnabled = !busy }
+        blur.slider.isEnabled = !busy
     }
 
     @objc private func changed(_ sender: Any?) {

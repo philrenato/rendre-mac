@@ -242,14 +242,18 @@ extension Document {
         if let data = try? data(ofType: DocumentTypes.rendre), let j = try? JSONCodec.parse(data) { walk(j, 0) } else { put(UUID().uuidString) }
         for row in libRows where row < matRows.count { walk(.object(jsonObject(matRows[row].fields)), 3) }
         put("|\(Self.rendreRelease)|\(m.W)x\(m.H)@\(m.fps) \(m.frames) \(m.samples) \(m.alpha) \(m.alphaFormat.rawValue) \(m.loop) \(m.denoise) \(m.volumeClock) \(m.first) \(m.total ?? m.frames)")
-        // each Alembic part's file as it is now: a new export with the same counts is another film
+        // each Alembic or shape-key part's file as it is now, and the ones not found: a new export with the same counts, or a
+        // file that has gone, is another film
         if !Self.mutated("filmClipAnyFile") {
             let beside = [fileURL, sourceURL].compactMap { $0?.deletingLastPathComponent() }
-            for name in Set(rigs.values.filter { $0.clip.track != nil }.compactMap(\.file)).sorted() {
+            let morphs = !Self.mutated("filmMorphFileUnread")
+            let named = rigs.values.filter { $0.clip.track != nil || (morphs && $0.clip.geo.morph != nil) }.compactMap(\.file) + (morphs ? Array(clipsMissing.values) : [])
+            for name in Set(named).sorted() {
                 let a = ClipStore.locate(name, beside: beside).flatMap { try? FileManager.default.attributesOfItem(atPath: $0.resolvingSymlinksInPath().path) }
                 put("|\(name) \(a?[.size] as? Int ?? -1) \((a?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)")
             }
         }
+        if m.blur > 0 && !Self.mutated("blurNotFingerprinted") { put("|blur \(m.blur)") }
         put("|\(Prefs.dispersionAdvanced) \(Prefs.surfacePx) \(Prefs.viewCut) \(m.itemRecord)")
         return h.finalize().map { String(format: "%02x", $0) }.joined()
     }

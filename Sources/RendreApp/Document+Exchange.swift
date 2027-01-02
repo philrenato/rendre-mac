@@ -181,7 +181,7 @@ extension Document {
             if case .array(let parts)? = sc["parts"] {
                 sc["parts"] = .array(parts.map { j in
                     guard case .object(var o) = j, o["src"]?.string == "import" else { return j }
-                    o["pos"] = .string(""); o["nrm"] = .string(""); o[RigRecord.key] = nil; return .object(o)
+                    o["pos"] = .string(""); o["nrm"] = .string(""); RigRecord.drop(&o); return .object(o)
                 })
             }
             if case .object(var dc)? = sc["decal"] { dc["img"] = .string(""); sc["decal"] = .object(dc) }

@@ -2,7 +2,7 @@ import AppKit
 import RendreDoc
 import RendreShared
 
-/// `Rendre --movie scene.rendre --out film.mov|film.mp4|folder/ [--fps N] [--size WxH] [--spp N] [--denoise] [--from F] [--to F]`
+/// `Rendre --movie scene.rendre --out film.mov|film.mp4|folder/ [--fps N] [--size WxH] [--spp N] [--denoise] [--blur 0…1] [--from F] [--to F]`
 /// (rendre-cli movie runs it): the scene's animation through recordMovie, with no window shown. It is its own process,
 /// reads none of the person's preferences and writes none, and keeps no autosave, so a Rendre that is open is not
 /// touched. The same command run again goes on from the pieces a stopped one left.
@@ -13,12 +13,13 @@ enum MovieCommand {
     static var from = 0
     static var to: Int?
 
-    static let usage = "usage: rendre-cli movie scene.rendre --out film.mov|film.mp4|folder/ [--fps N] [--size WxH] [--spp N] [--denoise] [--from F] [--to F]"
+    static let usage = "usage: rendre-cli movie scene.rendre --out film.mov|film.mp4|folder/ [--fps N] [--size WxH] [--spp N] [--denoise] [--blur 0..1] [--from F] [--to F]"
 
     struct Args {
         var scene = "", out = ""
         var fps: Int?, size: (w: Int, h: Int)?, spp: Int?, to: Int?
         var from = 0, denoise = false
+        var blur: Double?
     }
 
     nonisolated static func say(_ s: String) { FileHandle.standardError.write(Data((s + "\n").utf8)) }
@@ -38,6 +39,7 @@ enum MovieCommand {
             case "--from": guard let v = int(0, 1 << 20) else { return nil }; a.from = v
             case "--to": guard let v = int(0, 1 << 20) else { return nil }; a.to = v
             case "--denoise": a.denoise = true
+            case "--blur": guard let v = value().flatMap(Double.init), (0 ... 1).contains(v) else { return nil }; a.blur = v
             case "--size":
                 let p = (value() ?? "").split(separator: "x").compactMap { Int($0) }
                 guard p.count == 2, p.allSatisfy({ (16 ... StillSettings.maxLongEdge).contains($0) && $0 % 2 == 0 }) else { return nil }
@@ -97,6 +99,7 @@ enum MovieCommand {
         if let v = a.fps { f.fps = v }
         if let v = a.spp { f.samples = v }
         if a.denoise { f.denoise = true }
+        if let v = a.blur { f.blur = v }
         if let s = a.size { f.aspect = Double(s.w) / Double(s.h); f.longEdge = max(s.w, s.h) }
         d.setFilm(f)
         size = a.size
@@ -109,10 +112,12 @@ enum MovieCommand {
         guard from < total, (to ?? total - 1) >= from, (to ?? total - 1) < total else { throw MovieError("--from and --to are frames 0 to \(total - 1)") }
         if let p = AppPaths.env("RENDRE_MOVIE_FRAMES") { Document.scriptFrameDir = URL(fileURLWithPath: p, isDirectory: true); try FileManager.default.createDirectory(atPath: p, withIntermediateDirectories: true) }
         say("\(out.lastPathComponent): \((to ?? total - 1) - from + 1) frames, \((size ?? d.film.size).w)x\((size ?? d.film.size).h), \(d.film.fps) fps, \(d.film.samples) samples")
+        if d.film.blur > 0 && MotionBlur.count(samples: d.film.samples) < 2 { say("no motion blur: it needs at least \(2 * MotionBlur.leastSamples) samples") }
         await d.recordAnim(to: folder ? URL(fileURLWithPath: out.path, isDirectory: false) : out)
         guard let o = d.lastFilm else { throw MovieError("the movie did not start") }
         if let e = o.failure { throw MovieError(e) }
         guard !o.stopped, o.frames == o.planned else { throw MovieError("stopped at \(o.frames) of \(o.planned) frames") }
+        if let why = o.blurRefused { say("no motion blur: \(why)") }
         say("done: \(o.url.path)")
     }
 }

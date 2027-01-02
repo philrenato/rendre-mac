@@ -249,6 +249,13 @@ extension Document {
     }
 
     /// Film denoise (File: film.denoise): one undo step.
+    func setFilmBlur(_ v: Double) {
+        let b = FilmSettings.shutter(v)
+        guard !movieRecording, !animPlaying, film.blur != b else { return }
+        var f = film; f.blur = b
+        setFilm(f)
+    }
+
     func setFilmDenoise(_ on: Bool) {
         guard !movieRecording, !animPlaying, film.denoise != on else { return }
         var f = film; f.denoise = on

@@ -160,7 +160,7 @@ final class BatchDrawer: GlassPanel, NSTextFieldDelegate {
     private var runningDetail: (Int, NSTextField)?
 
     private func detailLine(_ d: Document, _ it: BatchItem) -> String {
-        (it.kind == .film ? "film · \(it.frames) frames · " : "") + "\(it.W) × \(it.H) · \(it.SPP) samples · "
+        (it.kind == .film ? "film · \(it.frames) frames · " + (it.filmBlur > 0 ? "motion blur \(Int((it.filmBlur * 100).rounded())) % · " : "") : "") + "\(it.W) × \(it.H) · \(it.SPP) samples · "
             + (it.status == .done && it.seconds != nil ? "took \(batchDuration(it.seconds!))" : "~\(batchDuration(d.batchItemSeconds(it)))" + (it.status == .running ? " left" : ""))
     }
 

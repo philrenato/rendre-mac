@@ -18,6 +18,8 @@ struct FilmSettings: Equatable {
     var loop = false
     /// Each frame cleaned with OIDN as a still is, on whichever computer renders it.
     var denoise = false
+    /// Motion blur: the shutter as a part of a frame's time, 0 (off) to 1. The file's `blur`; absent is off.
+    var blur = 0.0
 
     static let durationRange = 2.0 ... 240.0
     static let rates: [(fps: Int, tip: String)] = [(12, "animatic"), (24, "cinematic"), (30, "broadcast"), (60, "smooth")]
@@ -32,6 +34,8 @@ struct FilmSettings: Equatable {
     /// ▶ Preview's samples per frame (rt.film.prevSpp) and the most it waits for them.
     static let previewSamples = 4, previewSeconds = 1.1
 
+    static func shutter(_ v: Double?) -> Double { v.map { $0.isFinite ? min(1, max(0, $0)) : 0 } ?? 0 }
+
     var size: (w: Int, h: Int) { StillSettings.dims(longEdge, aspect) }
     /// Frames in the clip: round(dur × fps), at least 2, at most 12000 (rtFilmRenderVideo's cap).
     var frames: Int { min(12000, max(2, Int((duration * Double(fps)).rounded()))) }
@@ -43,6 +47,7 @@ struct FilmSettings: Equatable {
         o["aspect"] = .num(aspect); o["animateBreakup"] = .bool(animateBreakup)
         if loop { o["loop"] = .bool(true) }
         if denoise && !Document.mutated("denoiseNotSaved") { o["denoise"] = .bool(true) }
+        if blur > 0 && !Document.mutated("blurNotSaved") { o["blur"] = .num(blur) }
         return o
     }
 
@@ -56,6 +61,7 @@ struct FilmSettings: Equatable {
         animateBreakup = o["animateBreakup"]?.bool ?? false
         loop = o["loop"]?.bool ?? false
         denoise = o["denoise"]?.bool ?? false
+        blur = Self.shutter(o["blur"]?.double)
     }
 }
 

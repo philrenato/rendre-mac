@@ -72,6 +72,7 @@ extension Document {
         spec.volumeClock = true
         spec.loop = a.loop
         spec.denoise = f.denoise
+        spec.blur = f.blur
         spec.hasTracks = a.tracks != nil
         if Prefs.embedMovieRecipe, keys.count >= 2 { spec.recipe = { [weak self] in self?.movieRecipe(keys: keys, film: f) } }
         if MovieCommand.running {
@@ -83,7 +84,7 @@ extension Document {
         let out = await recordMovie(spec, to: url) { [weak self, weak vp] p in
             guard let self else { return nil }
             await self.animStep(run, p: p)
-            if TestScript.path != nil { Self.lastAnimSignatures.append(self.animSignature()) }
+            if TestScript.path != nil, !self.posingMoment { Self.lastAnimSignatures.append(self.animSignature()) }
             return vp?.camera
         }
         await animEnd(run)
@@ -122,6 +123,7 @@ extension Document {
         batchIdSeq += 1
         it.kind = .film
         it.frames = film.frames
+        it.filmBlur = film.blur
         it.filmKeys = filmKeys; it.filmDur = film.duration; it.filmFps = film.fps; it.filmAspect = docAspect; it.filmLoop = film.loop; it.filmDenoise = film.denoise && !Self.mutated("batchDropsFilmDenoise")
         it.motion = rigClipAny ? motionStates() : nil
         it.anim = anim

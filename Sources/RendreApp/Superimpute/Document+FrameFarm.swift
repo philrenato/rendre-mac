@@ -47,6 +47,7 @@ extension Document {
     func frameFarmBlocker(_ m: MovieSpec) -> String? {
         guard let r = viewport?.renderer else { return "nothing is on the stage" }
         if Self.mutated("farmEverything") { return nil }
+        if m.blur > 0 { return "motion blur draws only on this Mac" }
         if let why = labelFarmBlocker() { return why }
         // the two editions resample a photo a few levels apart at its edges, more than a frame may differ
         if viewport?.renderer?.photoShown == true { return "a photo behind the model draws only on this Mac" }

@@ -1219,6 +1219,7 @@ final class TestScript {
             rec["lights"] = d.lights.count
             var spec = MovieSpec(title: "farm", W: 64, H: 64, fps: 12, frames: 4, samples: 1, alpha: false, alphaFormat: d.turntable.alphaFormat, viewAspect: 1)
             spec.denoise = d.film.denoise
+            spec.blur = d.film.blur
             spec.hasTracks = d.anim.tracks != nil
             rec["movieFarm"] = d.frameFarmBlocker(spec) ?? ""
             spec.hasTracks = false
@@ -2683,6 +2684,8 @@ final class TestScript {
             rec["note"] = d.filmNote
             rec["synced"] = FilmChunks.synced
             if let o = d.lastFilm { rec["line"] = d.filmOutcomeLine(o) }
+            rec["moments"] = Document.lastMovieMoments; rec["poseSeconds"] = Document.lastMoviePoseSeconds
+            rec["blurRefused"] = d.lastFilm?.blurRefused ?? ""; rec["filmBlur"] = d.film.blur
             rec["labelFrames"] = Document.lastMovieLabelFrames.sorted { $0.key < $1.key }.map { $0.value }
             rec["labelTimeAfter"] = d.labelTime
             // worker programs still running on this Mac a moment after the film (a loopback computer that was not let go)
@@ -4905,6 +4908,8 @@ final class TestScript {
         case "film.timeline": fc?.timeline
         case "film.duration": fc?.duration
         case "film.durationField": fc?.duration.textField
+        case "film.blurField": fc?.blur.textField
+        case "animcard.blurField": rc?.blur.textField
         case "film.fps": fc?.fpsSeg
         case "film.preview": fc?.previewButton
         case "film.size", "animcard.size": rc?.sizeSeg

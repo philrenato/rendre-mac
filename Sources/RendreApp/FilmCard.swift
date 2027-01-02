@@ -25,6 +25,7 @@ final class FilmCard: StageCard {
     private(set) var spanRows: [(label: NSTextField, bar: FilmSpanBar)] = []
     private(set) var previewButton: NSButton!
     private(set) var denoiseButton: NSButton!
+    let blur = StageCard.blurRow()
     private(set) var animBreakupButton: NSButton!
     private var animBreakupRow: NSView!
     let note = StageCard.label("")
@@ -66,6 +67,8 @@ final class FilmCard: StageCard {
         add(animBreakupRow)
         denoiseButton = StageCard.toggle("Off", tip: "Clean each frame with OIDN", target: self, action: #selector(denoiseToggled(_:)))
         add(StageCard.row("Denoise", denoiseButton))
+        blur.onChange = { [weak d] v, _ in d?.setFilmBlur(v / 100) }
+        add(blur)
         previewButton = StageCard.button("▶ Preview", tip: "Play the animation on the clock, every type that is on", target: self, action: #selector(preview(_:)))
         previewButton.controlSize = .small
         add(StageCard.row("Preview in the viewport", previewButton))
@@ -101,6 +104,7 @@ final class FilmCard: StageCard {
         timeline.isHidden = n == 0
         timeline.needsDisplay = true
         duration.show(f.duration)
+        blur.show(f.blur * 100)
         syncSpans(d, duration: f.duration)
         fpsSeg.selectedSegment = FilmSettings.rates.firstIndex { $0.fps == f.fps } ?? -1
         note.stringValue = d.anim.cam == .film ? "" : "Not the camera: pick Film keys in ANIMATION."
@@ -112,6 +116,7 @@ final class FilmCard: StageCard {
         previewButton.isEnabled = !d.movieRecording
         clearButton.isEnabled = !busy && n > 0
         duration.slider.isEnabled = !busy
+        blur.slider.isEnabled = !busy
     }
 
     private func syncSpans(_ d: Document, duration: Double) {
@@ -146,6 +151,13 @@ final class FilmCard: StageCard {
     @objc private func deleteKey(_ sender: Any?) { document?.deleteFilmKey() }
     @objc private func preview(_ sender: Any?) { document?.toggleFilmPreview() }
     @objc private func render(_ sender: Any?) { document?.openAnimRender() }
+}
+
+extension StageCard {
+    /// The Film and Render animation cards' one Motion blur slider.
+    static func blurRow() -> SliderRow {
+        SliderRow(title: "Motion blur", unit: "%", lo: 0, hi: 100, k: 1, digits: 0, tip: "Shutter time per frame: 0 is off, 50 is film")
+    }
 }
 
 extension NSStackView {

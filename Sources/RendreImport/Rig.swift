@@ -6,8 +6,9 @@
 // glTF 2.0 skins: a vertex moves by the sum of weight * world(joint) * inverseBind(joint); world(joint) runs through
 // every ancestor; the skinned mesh node's own transform is ignored; a normal takes the same blended 3x3 and is
 // renormalized. Samplers: LINEAR (a rotation by shortest-path slerp, renormalized), STEP holds the earlier key,
-// CUBICSPLINE keeps its value elements and plays as LINEAR. Morph target weights are not played. A RigClip can also
-// stand for an Alembic mesh (Alembic.swift), which shares the clock, the rows and the placement. A clip is sampled at
+// CUBICSPLINE keeps its value elements and plays as LINEAR. Morph targets (Morph.swift) move a rig's rest pose before
+// its skin. A RigClip can also stand for a mesh that only morphs, or for an Alembic mesh (Alembic.swift); both share the
+// clock, the rows and the placement. A clip is sampled at
 // `Rig.fps`: sample i is time t0 + i/fps, clamped to the clip.
 import Foundation
 
@@ -63,12 +64,15 @@ public final class Rig: @unchecked Sendable {
     }
 
     /// Samples in a clip of `dur` seconds.
-    public static func clipN(_ dur: Double) -> Int { max(1, Int((dur * fps).rounded(.toNearestOrAwayFromZero)) + 1) }
+    /// A day: a longer clip is refused where shape keys are read, and counts as a day anywhere else.
+    public static let maxSeconds = 86400.0
+    public static func clipN(_ dur: Double) -> Int { dur > 0 ? Int((min(dur, maxSeconds) * fps).rounded(.toNearestOrAwayFromZero)) + 1 : 1 }
 
     /// The clip a rig opens on: one named idle when there is one, else the first.
-    public var defaultClip: Int {
-        anims.firstIndex { a in
-            let n = a.name
+    public var defaultClip: Int { Self.idleClip(anims.map(\.name)) }
+
+    public static func idleClip(_ names: [String]) -> Int {
+        names.firstIndex { n in
             guard n.lowercased().hasPrefix("idle") else { return false }
             let rest = n.dropFirst(4)
             guard let c = rest.first else { return true }
@@ -208,6 +212,10 @@ public final class RigGeo: @unchecked Sendable {
     /// Four joints and four weights per vertex; weights sum to 1.
     public var jnt: [UInt16], wgt: [Float]
     var P: [Float] = [], N: [Float] = []
+    /// Shape keys an animation drives; with them `rest` is the unmoved base.
+    public var morph: MorphData?
+    /// A mesh that only morphs (no skin): its node's transform, 16 column-major, and the normal matrix, 9.
+    public var world: (m: [Double], n: [Double])?
 
     public init(nV: Int, rest: [Float], restN: [Float]?, tri: [UInt32], jnt: [UInt16], wgt: [Float]) {
         self.nV = nV; self.rest = rest; self.restN = restN; self.tri = tri; self.jnt = jnt; self.wgt = wgt
@@ -346,6 +354,10 @@ public final class RigClip: @unchecked Sendable {
     public var rigId: String?
     /// An Alembic mesh in place of a skin: its samples are the frames (rig and geo stand empty).
     public let track: AlembicTrack?
+    /// Where a morphing part sits in its file: "node/primitive" (and "/k" for a node placed more than once), and its name.
+    public var morphPath = "", morphName = ""
+    /// Shape keys and no skin.
+    public var onlyMorphs: Bool { geo.world != nil }
     /// A deforming translation-only rig takes smooth normals from its posed triangles; false (a gate's red run) leaves
     /// the file's normals unturned.
     nonisolated(unsafe) public static var smoothTranslationOnlyNormals = true
@@ -355,6 +367,60 @@ public final class RigClip: @unchecked Sendable {
         let c = max(0, min(clips.count - 1, cur))
         self.rig = rig; self.geo = geo; self.clips = clips; self.cur = clips.isEmpty ? 0 : c; self.N = clips.isEmpty ? 1 : clips[c].N
         self.fps = Rig.fps; self.rigId = rigId; track = nil
+    }
+
+    /// A mesh that only morphs.
+    public init(morphing geo: RigGeo, clips: [RigClipInfo], cur: Int, rigId: String?) {
+        let c = max(0, min(clips.count - 1, cur))
+        rig = Rig(parent: [], T: [], R: [], S: [], names: [], joints: [], ibm: [], anims: [])
+        self.geo = geo; self.clips = clips; self.cur = clips.isEmpty ? 0 : c; N = clips.isEmpty ? 1 : clips[c].N
+        fps = Rig.fps; self.rigId = rigId; track = nil
+    }
+
+    /// This clip's shape keys, choice and place in the file on a rig read from elsewhere (a scene file's skin record).
+    public func wearing(rig: Rig, rigId: String?) -> RigClip {
+        let c = RigClip(rig: rig, geo: geo, cur: cur, rigId: rigId)
+        c.morphPath = morphPath; c.morphName = morphName
+        return c
+    }
+
+    /// A part's own clip over the same mesh, for a second part or a second window.
+    public func copy() -> RigClip {
+        let c = onlyMorphs ? RigClip(morphing: geo, clips: clips, cur: cur, rigId: rigId) : RigClip(rig: rig, geo: geo, cur: cur, rigId: rigId)
+        c.morphPath = morphPath; c.morphName = morphName
+        return c
+    }
+
+    private func morphWeights(_ mo: MorphData, _ time: Double, _ pose: SeqPose?) -> [Double] {
+        guard let p = pose else { return mo.weights(cur, time) }
+        var w = mo.weights(p.a, p.t)
+        if p.w > 0, let b = p.b { let u = mo.weights(b, p.tb); for k in w.indices { w[k] += (u[k] - w[k]) * p.w } }
+        return w
+    }
+
+    /// The flat points and normals of a part that only morphs, placed by its node, in file space.
+    private func morphedAt(_ time: Double, _ pose: SeqPose?, _ morph: MorphData, _ world: (m: [Double], n: [Double]), base: Bool) -> (pos: [Float], nrm: [Float]) {
+        let g = geo, M = base ? (P: g.rest, N: g.restN) : morph.apply(morphWeights(morph, time, pose), g.rest, g.restN)
+        let m = world.m, q = world.n
+        var P = [Float](repeating: 0, count: g.nV * 3), Nn = M.N != nil ? [Float](repeating: 0, count: g.nV * 3) : []
+        for v in 0 ..< g.nV {
+            let x = Double(M.P[v * 3]), y = Double(M.P[v * 3 + 1]), z = Double(M.P[v * 3 + 2])
+            P[v * 3] = Float(m[0] * x + m[4] * y + m[8] * z + m[12]); P[v * 3 + 1] = Float(m[1] * x + m[5] * y + m[9] * z + m[13]); P[v * 3 + 2] = Float(m[2] * x + m[6] * y + m[10] * z + m[14])
+            if let XN = M.N {
+                let a = Double(XN[v * 3]), b = Double(XN[v * 3 + 1]), c = Double(XN[v * 3 + 2])
+                let nx = q[0] * a + q[3] * b + q[6] * c, ny = q[1] * a + q[4] * b + q[7] * c, nz = q[2] * a + q[5] * b + q[8] * c
+                var l = v8hypot(nx, ny, nz); if l == 0 { l = 1 }
+                Nn[v * 3] = Float(nx / l); Nn[v * 3 + 1] = Float(ny / l); Nn[v * 3 + 2] = Float(nz / l)
+            }
+        }
+        let nC = g.tri.count
+        var pos = [Float](repeating: 0, count: nC * 3), nrm = M.N != nil ? [Float](repeating: 0, count: nC * 3) : []
+        for c in 0 ..< nC {
+            let v = Int(g.tri[c]) * 3, o = c * 3
+            pos[o] = P[v]; pos[o + 1] = P[v + 1]; pos[o + 2] = P[v + 2]
+            if M.N != nil { nrm[o] = Nn[v]; nrm[o + 1] = Nn[v + 1]; nrm[o + 2] = Nn[v + 2] }
+        }
+        return (pos, M.N != nil ? nrm : Self.flatNormals(pos))
     }
 
     public init(track: AlembicTrack, name: String, rigId: String?) {
@@ -427,8 +493,12 @@ public final class RigClip: @unchecked Sendable {
     public func meshAt(_ fIdx: Double, skin: Bool = true, pose: SeqPose? = nil) -> (pos: [Float], nrm: [Float]) {
         if let track { return track.mesh.frame(fIdx, blend: track.blend) }
         let g = geo, nV = g.nV, tri = g.tri, nC = tri.count
+        let at = max(0, min(Double(N - 1), fIdx)) / (fps != 0 ? fps : Rig.fps)
+        if let world = g.world, let morph = g.morph { return morphedAt(at, pose, morph, world, base: !skin) }
         if g.P.count != nV * 3 { g.P = [Float](repeating: 0, count: nV * 3); g.N = [Float](repeating: 0, count: nV * 3) }
-        let X = g.rest, XN = g.restN, jn = g.jnt, wt = g.wgt
+        var X = g.rest, XN = g.restN
+        if let mo = g.morph { let M = mo.apply(morphWeights(mo, at, pose), g.rest, g.restN); X = M.P; XN = M.N }
+        let jn = g.jnt, wt = g.wgt
         let time = max(0, min(Double(N - 1), fIdx)) / (fps != 0 ? fps : Rig.fps)
         if !skin { g.P = X; if let XN { g.N = XN } }
         else {

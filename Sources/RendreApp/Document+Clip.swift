@@ -10,7 +10,8 @@ extension Document {
         guard let w = window, clipsMissing[pi] != nil, canSwapScene else { return }
         if let u = Self.scriptImportURL { relinkClip(pi, u); return }
         let p = NSOpenPanel()
-        p.allowedContentTypes = [UTType(filenameExtension: "abc")].compactMap { $0 }
+        let ext = ((clipsMissing[pi] ?? "") as NSString).pathExtension.lowercased()
+        p.allowedContentTypes = (ext == "abc" ? ["abc"] : ["glb", "gltf"]).compactMap { UTType(filenameExtension: $0) }
         p.allowsMultipleSelection = false
         p.message = "Choose \(clipsMissing[pi] ?? "the clip")."
         p.beginSheetModal(for: w) { [weak self] r in
@@ -25,6 +26,7 @@ extension Document {
     /// position. The records are rewritten and the scene reloaded, one undo step.
     func relinkClip(_ pi: Int, _ url: URL) {
         guard let vp = viewport, canSwapScene else { return }
+        if ((clipsMissing[pi] ?? "") as NSString).pathExtension.lowercased() != "abc" { relinkMorph(pi, url); return }
         do {
             let meshes = try ClipStore.meshes(url)
             let look = try composedLook(), back = try sceneFile(), to = try sceneFile()
@@ -60,6 +62,40 @@ extension Document {
             let same = (try? Data(contentsOf: to)) == (try? Data(contentsOf: back))
             commitSwap(to: to, back: back, actionName: "Find Clip File",
                        message: other ? "\(url.lastPathComponent) doesn’t match what was saved; check how it plays." : "\(url.lastPathComponent) plays again.", undoable: !same, changed: !same)
+        } catch {
+            vp.flash("\(url.lastPathComponent): \(error)", seconds: 7)
+        }
+    }
+
+    /// Shape keys come back from their .glb: every part waiting on that file name takes the new name; one that the file
+    /// does not hold keeps waiting.
+    private func relinkMorph(_ pi: Int, _ url: URL) {
+        guard let vp = viewport else { return }
+        do {
+            let found = try ClipStore.morphClips(url)
+            let look = try composedLook(), back = try sceneFile(), to = try sceneFile()
+            let cur = try RendreDocument.load(data: try Document.saved(look: look, over: sourceURL))
+            try cur.data().write(to: back)
+            let imports = cur.parts.indices.filter { cur.parts[$0].src == "import" }
+            var took = 0, waiting = 0
+            for (i, k) in imports.enumerated() where clipsMissing[i] != nil && clipsMissing[i] == clipsMissing[pi] {
+                var part = cur.parts[k]
+                guard var rec = part.raw[ClipRecord.key]?.object, ClipRecord.isMorph(.object(rec)) else { continue }
+                waiting += 1
+                guard let m = part.mesh, ClipStore.morphMatch(.object(rec), found, triangles: m.triangleCount) != nil else { continue }
+                rec["file"] = .string(url.lastPathComponent)
+                part.raw[ClipRecord.key] = .object(rec)
+                cur.parts[k] = part
+                took += 1
+            }
+            guard took > 0 else { vp.flash("\(url.lastPathComponent) does not hold these shape keys.", seconds: 7); return }
+            ClipStore.remember(url)
+            try cur.data().write(to: to)
+            // the same records as before (the file was only somewhere else): nothing to undo
+            let same = (try? Data(contentsOf: to)) == (try? Data(contentsOf: back))
+            commitSwap(to: to, back: back, actionName: "Find Clip File",
+                       message: took < waiting ? "\(url.lastPathComponent): shape keys back on \(took) of \(waiting) parts. The rest differ from the saved mesh." : "\(url.lastPathComponent): shape keys play again.",
+                       undoable: !same, changed: !same)
         } catch {
             vp.flash("\(url.lastPathComponent): \(error)", seconds: 7)
         }

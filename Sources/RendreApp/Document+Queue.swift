@@ -1150,11 +1150,12 @@ extension Document {
                              viewAspect: snap.viewAspect, hudPrefix: "Batch \(idx)/\(total) · \(label) · ")
         spec.loop = batchItemAnim(it).loop
         spec.denoise = it.filmDenoise
+        spec.blur = Self.mutated("batchUsesLiveBlur") ? film.blur : it.filmBlur
         spec.hasTracks = batchItemAnim(it).tracks != nil
         spec.volumeClock = true
         spec.batchItem = it.uid
         let rec = fileRecord(it)
-        spec.itemRecord = ["filmDur", "filmFps", "filmAspect", "filmLoop", "filmDenoise", "filmKeys", "motion", "anim", "rendreSnap", "post", "lightsSnap"]
+        spec.itemRecord = ["filmDur", "filmFps", "filmAspect", "filmLoop", "filmDenoise", "filmBlur", "filmKeys", "motion", "anim", "rendreSnap", "post", "lightsSnap"]
             .map { k in rec[k].map { k + String(decoding: JSONCodec.serialize($0), as: UTF8.self) } ?? "" }.joined()
         let keys = it.filmKeys
         f.longEdge = max(it.W, it.H); f.samples = it.SPP
@@ -1169,7 +1170,7 @@ extension Document {
         let out = await recordMovie(spec, to: url) { [weak self, weak vp = viewport] p in
             guard let self else { return nil }
             await self.animStep(run, p: p)
-            if TestScript.path != nil { Self.lastBatchTrackSeconds.append(self.trackSeconds(p: p, run: run)); Self.lastBatchMats.append(self.animSignature()["mats"] as? [[Double]] ?? []) }
+            if TestScript.path != nil, !self.posingMoment { Self.lastBatchTrackSeconds.append(self.trackSeconds(p: p, run: run)); Self.lastBatchMats.append(self.animSignature()["mats"] as? [[Double]] ?? []) }
             return vp?.camera
         }
         await animEnd(run)
@@ -1355,6 +1356,7 @@ extension Document {
             o["filmDur"] = .num(it.filmDur); o["filmFps"] = .num(Double(it.filmFps)); o["filmAspect"] = .num(it.filmAspect)
             if it.filmLoop { o["filmLoop"] = .bool(true) }
             if it.filmDenoise { o["filmDenoise"] = .bool(true) }
+            if it.filmBlur > 0 { o["filmBlur"] = .num(it.filmBlur) }
             o["filmKeys"] = .array(it.filmKeys.map { .object(filmKeyRecord($0)) })
             o["motion"] = it.motion.map { .array($0.map { $0.map(RigRecord.motionJSON) ?? .null }) }
             if let a = it.anim { o["anim"] = .object(a.json) }
@@ -1407,6 +1409,7 @@ extension Document {
             it.filmDur = o["filmDur"]?.double ?? 8; it.filmFps = o["filmFps"]?.int(in: 1 ... 240) ?? 24; it.filmAspect = o["filmAspect"]?.double ?? 1.7778
             it.filmLoop = o["filmLoop"]?.bool ?? false
             it.filmDenoise = o["filmDenoise"]?.bool ?? false
+            it.filmBlur = FilmSettings.shutter(o["filmBlur"]?.double)
             it.raw["filmKeys"] = nil
             it.motion = o["motion"]?.array.map { $0.map { RigRecord.motionState($0) } }
             it.raw["motion"] = nil

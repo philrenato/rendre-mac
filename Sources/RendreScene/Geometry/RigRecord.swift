@@ -66,8 +66,11 @@ public enum RigRecord {
         guard geometry else { return .object(o) }
         let g = c.geo, r = c.rig
         var go = JSONObject()
-        go["nV"] = .num(Double(g.nV)); go["rest"] = b64(g.rest)
-        if let n = g.restN { go["restN"] = b64(n) }
+        // a rig with shape keys saves its rest pose under the file's own weights, so it stands right without the file
+        var rest = g.rest, restN = g.restN
+        if let mo = g.morph { let M = mo.apply(mo.def.map(Double.init), g.rest, g.restN); rest = M.P; restN = M.N }
+        go["nV"] = .num(Double(g.nV)); go["rest"] = b64(rest)
+        if let n = restN { go["restN"] = b64(n) }
         go["tri"] = b64(g.tri.map { Float($0) }); go["jnt"] = b64(g.jnt.map { Float($0) }); go["wgt"] = b64(g.wgt)
         o["geo"] = .object(go)
         var ro = JSONObject()
@@ -213,8 +216,14 @@ public enum RigRecord {
     public static func dropped(_ sc: JSONObject) -> JSONObject {
         guard case .array(let parts)? = sc["parts"], parts.contains(where: { $0.object?[key] != nil }) else { return sc }
         var out = sc
-        out["parts"] = .array(parts.map { j in guard case .object(var o) = j else { return j }; o[key] = nil; return .object(o) })
+        out["parts"] = .array(parts.map { j in guard case .object(var o) = j else { return j }; drop(&o); return .object(o) })
         return out
+    }
+
+    /// A part's skin record taken out, and with it the clipRef that only says where its shape keys are.
+    public static func drop(_ o: inout JSONObject) {
+        if o[key] != nil, ClipRecord.isMorph(o[ClipRecord.key]) { o[ClipRecord.key] = nil }
+        o[key] = nil
     }
 
     /// A record's frame at sample `fIdx`, placed by its own xform: what the saved pos and nrm hold.

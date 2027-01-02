@@ -71,8 +71,19 @@ enum SceneSource {
                 }
                 if case .object(var so)? = raw[RigRecord.key] { so[RigRecord.shownKey] = nil; raw[RigRecord.key] = .object(so) }
             }
-            // an Alembic part alike: the sample the look last showed becomes its points
-            if case .object(var rec)? = raw[ClipRecord.key], let shown = rec[RigRecord.shownKey]?.double {
+            // shape keys and an Alembic part alike: the sample the look last showed becomes its points
+            if case .object(var rec)? = raw[ClipRecord.key], ClipRecord.isMorph(.object(rec)), let shown = rec[RigRecord.shownKey]?.double {
+                let word = rec[ClipStore.heldKey]?.string ?? ""
+                rec[RigRecord.shownKey] = nil; rec[ClipStore.heldKey] = nil; raw[ClipRecord.key] = .object(rec)
+                if var m = p.mesh, let clip = ClipStore.liveClip(word), m.triangleCount == clip.geo.tri.count / 3 {
+                    let settings = ClipRecord.morphSettings(.object(rec), clips: clip.clips)
+                    clip.choose(settings.clip)
+                    let pose = clip.placedMesh(shown, ClipRecord.xform(.object(rec)), seq: settings)
+                    m.positions.values = pose.pos
+                    if m.normals != nil { m.normals!.values = pose.nrm }
+                    p.mesh = m
+                }
+            } else if case .object(var rec)? = raw[ClipRecord.key], let shown = rec[RigRecord.shownKey]?.double {
                 let word = rec[ClipStore.heldKey]?.string ?? ""
                 rec[RigRecord.shownKey] = nil; rec[ClipStore.heldKey] = nil; raw[ClipRecord.key] = .object(rec)
                 if var m = p.mesh, let mesh = ClipStore.live(word) {
@@ -159,6 +170,7 @@ enum SceneSource {
             if m.gltf != nil { dress = ranges; extras = m.gltf }
             if !m.notes.isEmpty { exactNote = m.notes.joined(separator: " ") }
             rigged = ranges.map(\.rig)
+            if rigged.contains(where: { $0?.clip.geo.morph != nil }) { ClipStore.remember(url) }
             sources = ranges.map { r in
                 guard let g = r.material, let from = g.source else { return nil }
                 return SourceMaterial(name: g.name, base: SIMD3(Double(g.baseColor.x), Double(g.baseColor.y), Double(g.baseColor.z)),
@@ -207,7 +219,8 @@ enum SceneSource {
             if k < rigged.count, let r = rigged[k], !Document.mutated("rigNotKept") {
                 // a rig's frames are posed in file space and placed by the same transform as its first frame
                 let xf = RigXform(s: Double(frame.s), cx: Double(frame.c.x), cz: Double(frame.c.z), by: Double(frame.c.y), dx: 0)
-                part.raw[RigRecord.key] = RigRecord.encode(clip: r.clip, settings: r.settings, xform: xf, file: url.lastPathComponent)
+                if !r.clip.onlyMorphs { part.raw[RigRecord.key] = RigRecord.encode(clip: r.clip, settings: r.settings, xform: xf, file: url.lastPathComponent) }
+                if r.clip.geo.morph != nil { part.raw[ClipRecord.key] = ClipRecord.encodeMorph(clip: r.clip, file: url.lastPathComponent, settings: r.settings, xform: xf) }
             }
             if k < clips.count, let xf = clipXform {
                 part.raw[ClipRecord.key] = ClipRecord.encode(mesh: clips[k], file: url.lastPathComponent, settings: clipSettings, xform: xf)
@@ -500,7 +513,9 @@ struct PreparedScene: @unchecked Sendable {
         prep.importNote = doc.importNote
         prep.clipsMissing = clips.missing
         if let file = clips.missing.values.sorted().first {
-            prep.importNote = [doc.importNote, "\(file) wasn’t found, so its part stands still. Right-click it › Find Clip File…"].compactMap { $0 }.joined(separator: " ")
+            let still = (file as NSString).pathExtension.lowercased() == "abc" ? "its part stands still"
+                : clips.missing.contains(where: { $0.value == file && $0.key < rigs.count && rigs[$0.key] != nil }) ? "its shape keys do not play (the bones do)" : "its shape keys do not play"
+            prep.importNote = [doc.importNote, "\(file) wasn’t found, so \(still). Right-click the part › Find Clip File…"].compactMap { $0 }.joined(separator: " ")
         }
         prep.recutBase = recutBase
         if doc.camera?.position != nil { prep.shift = doc.camera?.shift ?? .zero; prep.roll = Document.clampedRoll(doc.camera?.raw["roll"]?.double) }

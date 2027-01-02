@@ -319,12 +319,107 @@ extension Mesh {
         var parts: [MeshPart] = []
         var partHasN: [Bool] = []
         var anyN = false
-        // skinned primitives: one rig per skin, one clock shared by every skinned part of the file
+        // skinned primitives: one rig per skin, one clock shared by every skinned or morphing part of the file
         var rigs: [Int: Rig?] = [:]
         var rigSettings: RigSettings?
         let rigId = "r" + String((0 ..< 7).map { _ in "0123456789abcdefghijklmnopqrstuvwxyz".randomElement()! })
 
         func primitives(_ mesh: [String: Any]) -> [[String: Any]] { GX.objs(mesh["primitives"]) }
+
+        // MARK: morph targets — each accessor and each mesh's targets are read once
+        var once: [Int: Acc] = [:]
+        func readOnce(_ a: Any?) throws -> Acc {
+            guard let i = GX.index(a) else { throw bad("an accessor is missing") }
+            if let had = once[i] { return had }
+            let r = try readAccessor(i); once[i] = r; return r
+        }
+        typealias Anims = (spans: [(t0: Double, dur: Double)], clips: [RigClipInfo], channels: [Int: [Int: (sampler: [String: Any], t: [Float])]], moved: Set<Int>)
+        var read_: Anims?
+        func morphAnims() throws -> Anims {
+            if let read_ { return read_ }
+            var out: Anims = ([], [], [:], [])
+            for (ai, a) in animations.enumerated() {
+                var t0 = Double.infinity, t1 = -Double.infinity
+                let samplers = GX.arr(a["samplers"])
+                for c in GX.objs(a["channels"]) {
+                    let target = GX.obj(c["target"])
+                    guard let si = GX.index(c["sampler"]), si < samplers.count, let sm = samplers[si] as? [String: Any], let node = GX.index(target["node"]) else { continue }
+                    let tin = try readOnce(sm["input"]).data
+                    for x in tin {
+                        guard x.isFinite else { throw bad("an animation time is not a number") }
+                        t0 = min(t0, Double(x)); t1 = max(t1, Double(x))
+                    }
+                    if target["path"] as? String == "weights" { out.channels[node, default: [:]][ai] = (sm, tin) } else { out.moved.insert(node) }
+                }
+                if !(t1 >= t0) { t0 = 0; t1 = 0 }
+                if t1 - t0 > Rig.maxSeconds { throw bad("an animation is longer than 24 hours") }
+                var name = a["name"] as? String ?? ""
+                if name.isEmpty { name = "clip \(ai + 1)" }
+                out.spans.append((t0, t1 - t0))
+                out.clips.append(RigClipInfo(name: name, dur: t1 - t0, N: Rig.clipN(t1 - t0)))
+            }
+            read_ = out
+            return out
+        }
+        var cells = 0
+        var deltas: [String: (nT: Int, dP: [Float], dN: [Float]?)?] = [:]
+        /// A primitive's shape keys; nil for none, or past the limits (said in the import's notes).
+        func deltasOf(_ key: String, _ prim: [String: Any], vertices nV: Int, normals: Bool) throws -> (nT: Int, dP: [Float], dN: [Float]?)? {
+            if let had = deltas[key] { return had }
+            var out: (nT: Int, dP: [Float], dN: [Float]?)?
+            let targets = GX.arr(prim["targets"])
+            if !targets.isEmpty {
+                if targets.count > MorphData.maxTargets { leftOut("Left out: shape keys (more than \(MorphData.maxTargets) on one mesh).") }
+                else if cells + targets.count * nV > MorphData.maxCells { leftOut("Left out: shape keys (too large: points times keys is past \(MorphData.maxCells / 1_000_000) million).") }
+                else {
+                    cells += targets.count * nV
+                    let nT = targets.count
+                    var dP = [Float](repeating: 0, count: nT * nV * 3)
+                    var dN: [Float]? = normals && targets.contains { GX.obj($0)["NORMAL"] != nil } ? [Float](repeating: 0, count: nT * nV * 3) : nil
+                    for (k, t) in targets.enumerated() {
+                        guard let t = t as? [String: Any] else { throw bad("a shape key is broken") }
+                        func values(_ a: Any) throws -> [Float] {
+                            guard let i = GX.index(a), i < accessors.count, GX.index(accessors[i]["count"]) == nV else { throw bad("a shape key does not match its mesh") }
+                            let A = try readAccessor(i)
+                            guard A.ncomp == 3, A.count == nV else { throw bad("a shape key does not match its mesh") }
+                            guard A.data.allSatisfy(\.isFinite) else { throw bad("a shape key is not a number") }
+                            return A.data
+                        }
+                        if let a = t["POSITION"] { dP.replaceSubrange(k * nV * 3 ..< (k + 1) * nV * 3, with: try values(a)) }
+                        if dN != nil, let a = t["NORMAL"] { let v = try values(a); dN!.replaceSubrange(k * nV * 3 ..< (k + 1) * nV * 3, with: v) }
+                    }
+                    out = (nT, dP, dN)
+                }
+            }
+            deltas[key] = .some(out)
+            return out
+        }
+        /// The shape keys of a primitive on a node: its default weights and each animation's weights channel. `live` when
+        /// an animation drives them.
+        func morphOf(_ ni: Int, _ node: [String: Any], _ mesh: [String: Any], _ key: String, _ prim: [String: Any], vertices: Int, normals: Bool) throws -> (data: MorphData, live: Bool)? {
+            guard !GX.arr(prim["targets"]).isEmpty, let d = try deltasOf(key, prim, vertices: vertices, normals: normals) else { return nil }
+            var def = [Float](repeating: 0, count: d.nT)
+            if let given = node["weights"] ?? mesh["weights"] {
+                guard let w = given as? [NSNumber], w.count == d.nT, w.allSatisfy({ $0.doubleValue.isFinite }) else { throw bad("its shape key weights do not match its shape keys") }
+                def = w.map(\.floatValue)
+            }
+            let A = try morphAnims()
+            var ch = [MorphChannel?](repeating: nil, count: A.spans.count)
+            let by = A.channels[ni] ?? [:]
+            for (ai, c) in by {
+                let interp = c.sampler["interpolation"] as? String
+                let mode = interp == "STEP" ? 1 : interp == "CUBICSPLINE" ? 2 : 0
+                let O = try readOnce(c.sampler["output"])
+                guard O.ncomp == 1, O.count == c.t.count * d.nT * (mode == 2 ? 3 : 1) else { throw bad("its shape key animation does not match its shape keys") }
+                for i in c.t.indices.dropFirst() where c.t[i] < c.t[i - 1] { throw bad("its animation times run backwards") }
+                guard O.data.allSatisfy(\.isFinite) else { throw bad("a shape key weight is not a number") }
+                ch[ai] = MorphChannel(mode: mode, t: c.t, v: O.data)
+            }
+            return (MorphData(nT: d.nT, nV: vertices, dP: d.dP, dN: d.dN, def: def, spans: A.spans, ch: ch), !by.isEmpty)
+        }
+        var parentNode: [Int: Int] = [:]
+        for (i, n) in nodes.enumerated() { for c in GX.arr(n["children"]).compactMap(GX.index) { parentNode[c] = i } }
+        var placed: [Int: Int] = [:]
         /// Every weighted vertex names a joint the skin has; else the part comes in as the plain mesh it also is (as on Windows).
         func skinHolds(_ ji: Int, _ wi: Int, vertices: Int, joints: Int) throws -> Bool {
             let J = try readAccessor(ji), W = try readAccessor(wi)
@@ -334,7 +429,8 @@ extension Mesh {
             } }
             return true
         }
-        func place(_ node: [String: Any], _ world: simd_float4x4) throws {
+        func place(_ ni: Int, _ node: [String: Any], _ world: simd_float4x4) throws {
+            let seen = placed[ni, default: 0]; placed[ni] = seen + 1
             if node["camera"] != nil { extras.addCamera(node, json, world) }
             if GX.obj(node["extensions"])["KHR_lights_punctual"] != nil { extras.addLight(node, json, world) }
             if let mi = int(node["mesh"]) {
@@ -347,9 +443,12 @@ extension Mesh {
                     if let mode = int(prim["mode"]), mode != 4 { continue }
                     let attrs = (prim["attributes"] as? [String: Any]) ?? [:]
                     guard let pi = int(attrs["POSITION"]) else { continue }
-                    let P = try readAccessor(pi)
+                    var P = try readAccessor(pi)
                     guard P.ncomp == 3 else { throw bad("POSITION accessor \(pi) is not VEC3") }
-                    let N = try int(attrs["NORMAL"]).map(readAccessor).flatMap { $0.ncomp == 3 ? $0 : nil }
+                    var N = try int(attrs["NORMAL"]).map(readAccessor).flatMap { $0.ncomp == 3 ? $0 : nil }
+                    let mpath = "\(ni)/\(pj)" + (seen > 0 ? "/\(seen)" : ""), mname = "\((node["name"] as? String) ?? (mesh["name"] as? String) ?? "mesh \(mi)")/\(pj)"
+                    let mo = GX.arr(prim["targets"]).isEmpty ? nil
+                        : try morphOf(ni, node, mesh, "\(mi)/\(pj)", prim, vertices: P.count, normals: N.map { $0.count >= P.count } ?? false)
                     var layout = uvTransform(int(prim["material"]))
                     if layout.set > 0, attrs["TEXCOORD_\(layout.set)"] == nil { layout = (0, nil) }   // without that set the first stands as stored
                     let TC = try int(attrs["TEXCOORD_\(layout.set)"]).map(readAccessor)
@@ -365,11 +464,16 @@ extension Mesh {
                             for k in geo.jnt.indices where Int(geo.jnt[k]) >= rig.joints.count { geo.jnt[k] = 0 }   // unweighted, checked above; the posing still indexes by it
                             if geo.tri.count % 3 != 0 { geo.tri.removeLast(geo.tri.count % 3) }
                             guard geo.tri.allSatisfy({ Int($0) < geo.nV }) else { throw MeshImportError.malformed("index past POSITION count \(geo.nV)") }
+                            if let mo {
+                                if mo.live, !rig.anims.isEmpty { geo.morph = mo.data }
+                                else { let M = mo.data.apply(mo.data.def.map(Double.init), geo.rest, geo.restN); geo.rest = M.P; geo.restN = M.N }
+                            }
                             if rigSettings == nil, !rig.anims.isEmpty {
                                 let c0 = rig.defaultClip, n0 = Rig.clipN(rig.anims[c0].dur)
                                 rigSettings = RigSettings(range: [0, n0 - 1], speed: 1, offset: 0, fit: "loop", clip: c0)
                             }
                             let clip = RigClip(rig: rig, geo: geo, cur: rigSettings?.clip ?? 0, rigId: rigId)
+                            if geo.morph != nil { clip.morphPath = mpath; clip.morphName = mname }
                             let (rp, rn) = clip.meshAt(0)   // the part lands in the first frame of its clip (the rest pose when the file has none)
                             let nT = geo.tri.count / 3
                             let first = pos.count / 9
@@ -397,6 +501,60 @@ extension Mesh {
                     let idx = try int(prim["indices"]).map(readIndices)
                     let nT = (idx?.count ?? P.count) / 3
                     let first = pos.count / 9
+                    if let mo, !mo.live {
+                        let M = mo.data.apply(mo.data.def.map(Double.init), P.data, N?.data)
+                        P.data = M.P
+                        if let n = M.N { N?.data = n }
+                    }
+                    if let mo, mo.live {
+                        // shape keys an animation drives, and no skin: the part carries them, and lands in its clip's first frame
+                        let A = try morphAnims()
+                        if rigSettings == nil {
+                            let c0 = Rig.idleClip(A.clips.map(\.name))
+                            rigSettings = RigSettings(range: [0, A.clips[c0].N - 1], speed: 1, offset: 0, fit: "loop", clip: c0)
+                        }
+                        let settings = rigSettings!
+                        var tri: [UInt32] = []
+                        tri.reserveCapacity(nT * 3)
+                        for k in 0 ..< nT * 3 {
+                            let i = idx.map { $0[k] } ?? k
+                            guard i >= 0, i < P.count else { throw MeshImportError.malformed("index \(i) past POSITION count \(P.count)") }
+                            tri.append(UInt32(i))
+                        }
+                        let geo = RigGeo(nV: P.count, rest: Array(P.data.prefix(P.count * 3)), restN: N.flatMap { $0.count >= P.count ? Array($0.data.prefix(P.count * 3)) : nil }, tri: tri, jnt: [], wgt: [])
+                        geo.morph = mo.data
+                        let wm = [world.columns.0, world.columns.1, world.columns.2, world.columns.3].flatMap { [Double($0.x), Double($0.y), Double($0.z), Double($0.w)] }
+                        let upper3 = simd_double3x3(SIMD3(wm[0], wm[1], wm[2]), SIMD3(wm[4], wm[5], wm[6]), SIMD3(wm[8], wm[9], wm[10]))
+                        let nm = upper3.determinant == 0 ? simd_double3x3() : upper3.inverse.transpose
+                        geo.world = (wm, [nm.columns.0.x, nm.columns.0.y, nm.columns.0.z, nm.columns.1.x, nm.columns.1.y, nm.columns.1.z, nm.columns.2.x, nm.columns.2.y, nm.columns.2.z])
+                        let clip = RigClip(morphing: geo, clips: A.clips, cur: settings.clip, rigId: rigId)
+                        clip.morphPath = mpath; clip.morphName = mname
+                        let (rp, rn) = clip.meshAt(0)
+                        pos += rp; nrm += rn
+                        for c in tri {
+                            let vi = Int(c)
+                            if let TC, vi < TC.count, TC.ncomp >= 2 {
+                                var (u, w) = (TC.data[vi * TC.ncomp], TC.data[vi * TC.ncomp + 1])
+                                if let xf { (u, w) = xf(u, w) }
+                                uv.append(u); uv.append(w)
+                            } else { uv.append(0); uv.append(0) }
+                        }
+                        if N != nil { anyN = true }
+                        var up = Optional(ni), been = Set<Int>()
+                        while let a = up, been.insert(a).inserted {
+                            if A.moved.contains(a) { leftOut("Left out: the moving of objects (their shape keys play)."); break }
+                            up = parentNode[a]
+                        }
+                        let base = (node["name"] as? String) ?? (mesh["name"] as? String) ?? "mesh \(mi)"
+                        var part = MeshPart(name: base + (prims.count > 1 ? " /\(pj + 1)" : ""),
+                                            firstTriangle: first, triangleCount: nT, material: material(int(prim["material"])), hasUV: TC != nil)
+                        part.variants = variantMaterials(prim)
+                        part.colors = colors(attrs, vertices: P.count, corners: tri.count) { Int(tri[$0]) }
+                        part.rig = RigAttachment(clip: clip, settings: settings)
+                        parts.append(part)
+                        partHasN.append(N != nil)
+                        continue
+                    }
                     pos.reserveCapacity(pos.count + nT * 9)
                     nrm.reserveCapacity(nrm.count + nT * 9)
                     for t in 0..<nT {
@@ -454,7 +612,7 @@ extension Mesh {
             if tris > maxTriangles { throw bad("more than \(maxTriangles) triangles") }
             if zeros > max(1 << 16, bufferBytes) { throw bad("accessors with no bufferView name more elements than the file holds") }
         }
-        for s in stand { try place(nodes[s.node], s.world) }
+        for s in stand { try place(s.node, nodes[s.node], s.world) }
 
         if !anyN { nrm = [] } else {
             pos.withUnsafeBufferPointer { pb in

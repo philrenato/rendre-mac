@@ -560,22 +560,22 @@ final class StillJob: @unchecked Sendable {
     let settings: StillSettings
     let url: URL
     let debug: StillDebug
-    private let k: Kernels
-    private let renderer: LiveRenderer
-    private let camera: OrbitCamera
-    private let tanFov: Double
+    let k: Kernels
+    let renderer: LiveRenderer
+    let camera: OrbitCamera
+    let tanFov: Double
     /// The scene buffers editing writes into (LiveRender's setMaterialRow, setPartWord, setDecal, setVolumes).
-    static let editedInPlace = ["mats", "partMats", "decal", "volInfo"]
+    static let editedInPlace = ["mats", "partMats", "decal", "volInfo", "sphBuf"]
     /// The scene's filter bits (u.backdrop.y: a part hidden, a phantom or field part) when the still began.
-    private let filterBits: UInt32
+    let filterBits: UInt32
     /// The renderer's uniform words when the still began (environment, background, lights, lens): the main thread
     /// rewrites the live ones while the still runs, and the still's environment tables are the ones it took.
-    private let words: [UInt32]?
+    let words: [UInt32]?
     /// The image style when the still began (present binding 5); the EXR and passes stay ungraded.
-    private let style: ImageStyle
-    private let bufs: [String: MTLBuffer], logical: [String: Int], tex: [String: MTLTexture], samp: [String: MTLSamplerState]
-    private let accel: MTLAccelerationStructure?, subAccels: [MTLAccelerationStructure], tracePipe: MTLComputePipelineState
-    private let sphAccel: MTLAccelerationStructure?
+    let style: ImageStyle
+    let bufs: [String: MTLBuffer], logical: [String: Int], tex: [String: MTLTexture], samp: [String: MTLSamplerState]
+    let accel: MTLAccelerationStructure?, subAccels: [MTLAccelerationStructure], tracePipe: MTLComputePipelineState
+    let sphAccel: MTLAccelerationStructure?
     /// The viewport's height in points when the still began: the cage's line width scales by H over it.
     private let viewPoints: Double
     /// The present draws the Filigrana lines (not a catcher's floor-alone follower).
@@ -584,8 +584,8 @@ final class StillJob: @unchecked Sendable {
     private var cancelled = false
     /// The rig as the render started: layers traced (at most the kernel's 8) and the mix the present pass applies.
     private let lights: [SceneLight]
-    private let nL: Int
-    private let mixFloats: [Float]
+    let nL: Int
+    let mixFloats: [Float]
     let afterImage: AfterImageOptions?
     /// The photo behind the model as this still draws it; nil for a cutout or an EXR, which leave it out.
     private let photo: (pipes: Kernels.Photo, inputs: PhotoBlocks.Inputs)?
@@ -642,6 +642,7 @@ final class StillJob: @unchecked Sendable {
         words = Document.mutated("stillLiveWords") ? nil : r.baseWords
         style = r.style
         let lens = r.uniform(camera: cam, width: 8, height: 8, tanFov: tanFov, forwardShift: 0, frame: 0, spp: 0, selected: -1, over: words, photo: false)
+        lensWords = (lens[34], lens[35])
         if shows, let pipes = try? r.k.photo(), let inputs = r.photoInputs(lens) { photo = (pipes, inputs) } else { photo = nil }
         accel = r.scene.accel; subAccels = r.scene.subAccels; tracePipe = r.scene.tracePipe
         sphAccel = r.scene.sphAccel; viewPoints = r.viewFrame.map { Double($0.rect.height) } ?? r.viewHeightPoints   // the frame the still is
@@ -669,9 +670,13 @@ final class StillJob: @unchecked Sendable {
     var gain: RowFile?
     /// Superimpute: this machine's part of a still traced by several (StillSplit). The follower is traced whole.
     var split: StillSplit?
+    /// Motion blur: this frame at each moment of its shutter, each one's job holding what it saw. Empty: one moment, this one.
+    var moments: [StillJob] = []
+    /// Aperture and focus distance as they were at init (u[34], u[35]).
+    let lensWords: (UInt32, UInt32)
 
     /// The shadow catcher reads its shadow off the lit floor as a plane: envVis 1 (no cove), the white floor off.
-    private func catcherWords(_ w: inout [UInt32]) {
+    func catcherWords(_ w: inout [UInt32]) {
         // the filter bits as they were at init: a part hidden then is hidden for the whole still
         if !Document.mutated("stillSharesBuffers") { backdrop(&w) }
         guard settings.shadowCatcher else { return }
@@ -713,6 +718,7 @@ final class StillJob: @unchecked Sendable {
         let spp = max(1, settings.samples)
         res.width = W; res.height = H; res.requested = spp
         guard W >= 2, H >= 2, max(W, H) <= StillSettings.maxLongEdge else { throw Failure(description: "a still is 2 to \(StillSettings.maxLongEdge) px on a side") }
+        if !moments.isEmpty { return try runMoments(progress: progress) }
         let sp = try k.still()
         let dev = k.ctx.device, q = Self.queue
         let si = self.split, worker = si?.isWorker == true
@@ -1423,7 +1429,7 @@ final class StillJob: @unchecked Sendable {
     }
 
     /// The band layout this machine gives the still on its own: rows per band, the apron and the pixel budget. `u0`: the frame's words.
-    private func ownLayout(_ u0: [UInt32], overlap: Int, alignment: Int) -> (rows: Int, apron: Int, budget: Int) {
+    func ownLayout(_ u0: [UInt32], overlap: Int, alignment: Int) -> (rows: Int, apron: Int, budget: Int) {
         let (W, H) = settings.size
         func uf(_ i: Int) -> Double { Double(Float(bitPattern: u0[i])) }
         let nL = self.nL, ai = afterImage
@@ -1488,7 +1494,7 @@ final class StillJob: @unchecked Sendable {
     }
 
     /// `rows` rows from u.rowOff on; the buffers are bound whole (the kernel offsets the row itself).
-    private func encodeTrace(_ cb: MTLCommandBuffer, _ u: [UInt32], accum: MTLBuffer, ids: MTLBuffer, lights: MTLBuffer?, width w: Int, rows h: Int,
+    func encodeTrace(_ cb: MTLCommandBuffer, _ u: [UInt32], accum: MTLBuffer, ids: MTLBuffer, lights: MTLBuffer?, width w: Int, rows h: Int,
                              place: MTLBuffer?) {
         guard let enc = cb.makeComputeCommandEncoder() else { return }
         var w32 = u
@@ -1509,7 +1515,7 @@ final class StillJob: @unchecked Sendable {
 
     /// aov_mix with inv 1: accum + Σ layer × mix in accumulation units (the denoiser's input scale divides by spp). With
     /// `cls`, block cls of a Filigrana-opacity accumulation, each pixel over its own sample count (one averaged sample).
-    private func encodeMix(_ cb: MTLCommandBuffer, _ sp: StillPipelines, accum: MTLBuffer, lights: MTLBuffer, mix: MTLBuffer, out: MTLBuffer,
+    func encodeMix(_ cb: MTLCommandBuffer, _ sp: StillPipelines, accum: MTLBuffer, lights: MTLBuffer, mix: MTLBuffer, out: MTLBuffer,
                            width w: Int, height h: Int, layers: Int? = nil, cls: Int? = nil) {
         guard let enc = cb.makeComputeCommandEncoder() else { return }
         enc.setComputePipelineState(sp.mix)
@@ -1564,7 +1570,7 @@ final class StillJob: @unchecked Sendable {
     }
 
     /// `cls` (a split still's denoise): every guide path with the cage (0, u.backdrop.w 2) or without it (1, 3).
-    private func encodeAOV(_ cb: MTLCommandBuffer, _ sp: StillPipelines, _ u: [UInt32], alb: MTLBuffer, nrm: MTLBuffer, rowOffset r: Int, width w: Int, height h: Int,
+    func encodeAOV(_ cb: MTLCommandBuffer, _ sp: StillPipelines, _ u: [UInt32], alb: MTLBuffer, nrm: MTLBuffer, rowOffset r: Int, width w: Int, height h: Int,
                            cls: Int? = nil) {
         guard let enc = cb.makeComputeCommandEncoder() else { return }
         let pipe = subAccels.isEmpty ? sp.aov : ((try? k.aovInstanced()) ?? sp.aov)

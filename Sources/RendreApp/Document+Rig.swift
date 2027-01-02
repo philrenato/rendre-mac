@@ -395,6 +395,10 @@ extension Document {
         let imports = doc.parts.indices.filter { doc.parts[$0].src == "import" }
         for (pi, k) in imports.enumerated() {
             if let rp = rigs[pi], let t = rp.clip.track { writeClip(rp, t, into: doc, part: k); continue }
+            if let rp = rigs[pi], rp.clip.geo.morph != nil {
+                writeMorph(rp, into: doc, part: k)
+                if rp.clip.onlyMorphs { continue }
+            }
             guard let rp = rigs[pi], var skin = doc.parts[k].raw[RigRecord.key]?.object,
                   let enc = RigRecord.encode(clip: rp.clip, settings: rp.settings, xform: rp.xform, file: rp.file, geometry: false).object else { continue }
             for key in ["fps", "rigId", "file", "settings", "xform"] { skin[key] = enc[key] }
@@ -429,6 +433,26 @@ extension Document {
             } else {
                 rec[RigRecord.shownKey] = .num(shown)
                 rec[ClipStore.heldKey] = .string(ClipStore.hold(t.mesh))
+            }
+        }
+        doc.parts[k].raw[ClipRecord.key] = .object(rec)
+    }
+
+    /// A part with shape keys: its clipRef (the web's, kind "morph"). Shape keys alone also take the pose on the stage; a
+    /// rig's pose is written by its skin record, and this record's then stands over it.
+    private func writeMorph(_ rp: RigPart, into doc: RendreDocument, part k: Int) {
+        var rec = ClipRecord.encodeMorph(clip: rp.clip, file: rp.file ?? "", settings: rp.settings, xform: rp.xform).object ?? JSONObject()
+        if let shown = rp.shown {
+            if var m = doc.parts[k].mesh {
+                if rp.clip.onlyMorphs, m.triangleCount == rp.clip.geo.tri.count / 3 {
+                    let pose = rp.clip.placedMesh(shown, rp.xform, seq: rp.settings)
+                    m.positions.values = pose.pos
+                    if m.normals != nil { m.normals!.values = pose.nrm }
+                    doc.parts[k].mesh = m
+                }
+            } else {
+                rec[RigRecord.shownKey] = .num(shown)
+                rec[ClipStore.heldKey] = .string(ClipStore.hold(clip: rp.clip))
             }
         }
         doc.parts[k].raw[ClipRecord.key] = .object(rec)

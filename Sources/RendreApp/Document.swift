@@ -375,6 +375,8 @@ final class Document: NSDocument {
     var turntable = TurntableSettings()
     /// A movie (Turntable, Film, a Batch film) is rendering; Stop sets movieCancel and keeps the frames done.
     var movieRecording = false { didSet { keepAwake() } }
+    /// A motion blurred frame's moments are being posed (gates count frames, not moments).
+    var posingMoment = false
     var movieCancel = false
     /// Frames of the movie being written that an earlier run finished (Resume).
     var movieResumed = 0

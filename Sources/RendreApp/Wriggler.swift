@@ -247,7 +247,7 @@ extension Document {
             let settings = pick[0].rig!.settings
             settings.fit = "loop"
             let still = RigXform(s: 1, cx: 0, cz: 0, by: 0, dx: 0)
-            var names: [String] = []
+            var names: [String] = [], shapesGone = false
             for (k, pi) in idx.enumerated() {
                 guard let s = slot[pi] else { return refuse("part \(ids[k]) is no longer in the scene") }
                 var p = parts[s]
@@ -280,6 +280,7 @@ extension Document {
                 if k == 0 { wo["glb"] = .string(b64) }
                 skin[Self.wrigglerKey] = .object(wo)
                 p.raw[RigRecord.key] = .object(skin)
+                if ClipRecord.isMorph(p.raw[ClipRecord.key]) { p.raw[ClipRecord.key] = nil; shapesGone = true }
                 p.uid = ids[k]
                 parts[s] = p
                 names.append(p.name ?? "part")
@@ -288,7 +289,7 @@ extension Document {
             stopRigPlay()
             autoMotionPending = true
             let n = pick[0].rig!.clip.clips.count
-            swapScene(to: doc, actionName: "Wriggler", message: "Wriggler: \(names.count) part\(names.count == 1 ? "" : "s") now move\(names.count == 1 ? "s" : "") (\(n) clip\(n == 1 ? "" : "s")).")
+            swapScene(to: doc, actionName: "Wriggler", message: (shapesGone ? "Shape keys stop playing on these parts. " : "") + "Wriggler: \(names.count) part\(names.count == 1 ? "" : "s") now move\(names.count == 1 ? "s" : "") (\(n) clip\(n == 1 ? "" : "s")).")
             wrig.received[L.link] = ["ids": ids, "rigHash": WrigGLB.hash(data), "state": String(data: JSONCodec.serialize(state), encoding: .utf8) ?? "",
                                      "clips": pick[0].rig!.clip.clips.map(\.name)]
             wrigAck(L.link, true, "Rendre updated " + names.joined(separator: ", "), to: L.window)

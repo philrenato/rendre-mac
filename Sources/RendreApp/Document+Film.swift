@@ -20,6 +20,8 @@ struct MovieSpec {
     var loop = false
     /// Each frame denoised as a still is.
     var denoise = false
+    /// Motion blur: the shutter as a part of a frame's time, 0 off.
+    var blur = 0.0
     /// The animation this movie plays has tracks (stepped only on this computer).
     var hasTracks = false
     /// The gzip'd recipe an opaque movie carries (Recipe in movies), built when the movie is done.
@@ -52,6 +54,8 @@ struct MovieOutcome {
     var bytes: Int
     /// What other computers did for this movie, when any were asked to.
     var farm: FarmSummary?
+    /// Why a film asked for motion blur was rendered without it.
+    var blurRefused: String?
 }
 
 extension Document {
@@ -63,6 +67,9 @@ extension Document {
     nonisolated(unsafe) static var lastMovieLabelFrames: [Int: [Int]] = [:]
     /// The last movie's frame farm summary (gates and the end line).
     nonisolated(unsafe) static var lastFarm: FarmSummary?
+    /// Gates and measures: the moments each frame of the last movie was made of, and the seconds spent posing.
+    nonisolated(unsafe) static var lastMovieMoments: [Int] = []
+    nonisolated(unsafe) static var lastMoviePoseSeconds = 0.0
     /// Gates only: the farm of the movie in progress, and a folder every frame is copied to as it lands (named with who rendered it).
     nonisolated(unsafe) static var liveFarm: FrameFarm?
     nonisolated(unsafe) static var scriptFrameDir: URL?
@@ -126,6 +133,11 @@ extension Document {
         Self.lastMovieCameras = []
         Self.lastMovieLabelFrames = [:]
         let t0 = Date()
+        // motion blur: a frame is several moments, each posed in turn; where the scene can't be blurred the film says so
+        let blurWhy = m.blur > 0 ? motionBlurBlocker() : nil
+        let momentCount = m.blur > 0 && blurWhy == nil && !Self.mutated("blurIgnored") ? motionBlurMoments(m.samples) : 1
+        Self.lastMovieMoments = []
+        Self.lastMoviePoseSeconds = 0
         for f in 0 ..< resumed { tally.seed(f) }
         nextWrite = resumed; nextNew = resumed
         movieProgress = (resumed, N, t0); movieResumed = resumed
@@ -245,7 +257,10 @@ extension Document {
                 if m.volumeClock { setVolTime(Double(at) / Double(max(m.fps, 1))) }
                 if !Self.mutated("videoClockIgnored") { setLabelTime(Double(at) / Double(max(m.fps, 1))) }
                 if TestScript.path != nil { Self.lastMovieLabelFrames[f] = (labelPacked?.key ?? "").split(separator: ",").compactMap { $0.split(separator: "#").last.flatMap { Int($0.split(separator: "|")[0]) } } }
-                guard let cam = await pose(T < 2 ? 0 : Double(at) / Double(m.loop && !Self.mutated("loopRepeatsFrame") ? T : T - 1)) else { throw MovieError("the frame's pose could not be set") }
+                let denom = m.loop && !Self.mutated("loopRepeatsFrame") ? T : T - 1
+                let own = T < 2 ? 0 : Double(at) / Double(denom)
+                let posing = Date()
+                guard var cam = await pose(own) else { throw MovieError("the frame's pose could not be set") }
                 if movieCancel { break }
                 cams[f] = cam
                 let fu = frameDir.appendingPathComponent(String(format: "frame_%04d.png", f))
@@ -259,6 +274,28 @@ extension Document {
                 // exact surfaces are cut to this frame's view before anyone traces it: another computer is sent the cut
                 if !Self.mutated("filmOnViewCut") { await recutForStill(camera: cam, width: m.W, height: m.H, viewAspect: m.viewAspect) }
                 if movieCancel { break }
+                // the shutter's moments, then the frame's own time again: the stage ends where an unblurred frame leaves it
+                var moments: [StillJob] = []
+                if momentCount > 1 && T > 1 {
+                    func clocks(_ p: Double) {
+                        let t = p * Double(denom) / Double(max(m.fps, 1))
+                        if m.volumeClock { setVolTime(t) }
+                        if !Self.mutated("videoClockIgnored") { setLabelTime(t) }
+                    }
+                    posingMoment = true
+                    for j in 0 ..< momentCount where !movieCancel {
+                        let p = MotionBlur.progress(frame: at, moment: j, of: momentCount, blur: m.blur, denom: denom, loop: m.loop)
+                        clocks(p)
+                        guard let c = await pose(p) else { posingMoment = false; throw MovieError("a moment's pose could not be set") }
+                        moments.append(StillJob(renderer: r, camera: c, viewAspect: m.viewAspect, settings: st, url: fu))
+                    }
+                    clocks(own)
+                    guard let back = await pose(own) else { posingMoment = false; throw MovieError("the frame's pose could not be set") }
+                    posingMoment = false
+                    cam = back; cams[f] = back
+                    if movieCancel { break }
+                }
+                Self.lastMoviePoseSeconds += Date().timeIntervalSince(posing)
                 if !recut.drawn.isEmpty { needs.insert("geom") }
                 if fresh, let farm, let rem = farm.idle(needs: needs), !Self.mutated("farmOff") {
                     do {
@@ -276,6 +313,9 @@ extension Document {
                     } catch { givenBack.append("frame \(f + 1): its scene file could not be made (\(error)); rendered here") }
                 }
                 let job = StillJob(renderer: r, camera: cam, viewAspect: m.viewAspect, settings: st, url: fu)
+                // a frame in whose shutter nothing moves is the unblurred frame
+                if !moments.isEmpty, !moments.allSatisfy({ job.sameMoment(as: $0, width: m.W, height: m.H) }) { job.moments = moments }
+                Self.lastMovieMoments.append(max(1, job.moments.count))
                 if !Self.mutated("livePreviewOff") {
                     let v = Unchecked(vp)
                     job.preview = { img in DispatchQueue.main.async { MainActor.assumeIsolated { if v.value.stillText != nil { v.value.showStillPreview(img) } } } }
@@ -354,6 +394,7 @@ extension Document {
         vp.showStill(nil)
         vp.showMachines([])
         res.frames = nextWrite
+        res.blurRefused = blurWhy
         res.seconds = Date().timeIntervalSince(t0)
         res.bytes = Self.byteCount(written)
         if !m.alpha && res.frames > 0 { res.bitrate = res.bytes * 8 * m.fps / res.frames }   // what the movie came to
@@ -380,10 +421,13 @@ extension Document {
         }
     }
 
-    /// `stage` takes `url`'s place: what was there is moved aside first and removed only once the new one is in.
+    /// `stage` takes `url`'s place: a file's in one step; a folder (or a file where that can't be done) is moved aside first and removed only once the new one is in.
     nonisolated static func swapIn(_ stage: URL, at url: URL) throws {
         let fm = FileManager.default
-        guard fm.fileExists(atPath: url.path) else { try fm.moveItem(at: stage, to: url); return }
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { try fm.moveItem(at: stage, to: url); return }
+        // a file is replaced in one step, so a kill here leaves nothing behind
+        if !isDir.boolValue, !mutated("swapAside"), Darwin.rename(stage.path, url.path) == 0 { return }
         let aside = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent)-\(UUID().uuidString.prefix(8)).old")
         try fm.moveItem(at: url, to: aside)
         do { try fm.moveItem(at: stage, to: url) } catch { try? fm.moveItem(at: aside, to: url); throw error }
@@ -572,7 +616,7 @@ extension Document {
         let what = o.output == "alpha-mov" ? "TRANSPARENT ProRes 4444 movie" : o.output == "png-sequence" ? "transparent PNG frames" : "H.264"
         // a clip whose file was not found stood still through the film
         let missing = Self.mutated("filmClipSilent") ? nil : clipsMissing.values.sorted().first
-        return "\(o.stopped ? "stopped" : "done") — \(o.frames) frames → \(o.url.lastPathComponent) (\(Self.megabytes(o.bytes)) · \(what))" + (missing.map { " · \($0) wasn’t found, its part stood still" } ?? "") + (o.farm.map { " · " + $0.line } ?? "")
+        return "\(o.stopped ? "stopped" : "done") — \(o.frames) frames → \(o.url.lastPathComponent) (\(Self.megabytes(o.bytes)) · \(what))" + (missing.map { " · \($0) wasn’t found, its part stood still" } ?? "") + (o.farm.map { " · " + $0.line } ?? "") + (o.blurRefused.map { " · no motion blur: " + $0 } ?? "")
     }
 
     /// The render info (rtFilmRenderVideo's meta): what was rendered, at what settings, in which studio.
@@ -636,6 +680,29 @@ extension Document {
         }
     }
 
+    // MARK: motion blur
+
+    /// What this window's scene holds that a blurred film can't draw yet, in words; nil when it can.
+    func motionBlurBlocker() -> String? {
+        guard let r = viewport?.renderer, !Self.mutated("blurNoBlocker") else { return nil }
+        if r.photoShown { return "not with a photo behind the model" }
+        if r.scene.accumBlocks != 1 || r.scene.filiLines != nil { return "not with Filigrana lines or opacity" }
+        return nil
+    }
+
+    /// Moments per frame at `samples`. Moving meshes keep a copy per moment, so a heavy scene gets fewer (the copies
+    /// within a quarter of what the GPU may hold).
+    func motionBlurMoments(_ samples: Int) -> Int {
+        var m = MotionBlur.count(samples: samples)
+        let moves = !rigs.isEmpty || anim.tracks?.movesParts == true || ex.solved != nil
+        if moves, let r = viewport?.renderer {
+            let each = max(1, r.scene.triangleCount) * 250
+            let room = Double(r.k.ctx.device.recommendedMaxWorkingSetSize) * 0.25
+            m = max(1, min(m, Int(room / Double(each))))
+        }
+        return m
+    }
+
     // MARK: recipe in movies
 
     /// rtBuildMovieRecipe: the scene as Save writes it (its keys taken out) under `base.rendre`, the film's settings,
@@ -670,7 +737,7 @@ extension Document {
         if gz.count * 4 / 3 > 3_000_000, case .object(var b)? = p["base"], case .object(var sc)? = b["rendre"], case .array(let parts)? = sc["parts"] {
             sc["parts"] = .array(parts.map { j in
                 guard case .object(var o) = j, o["src"]?.string == "import" else { return j }
-                o["pos"] = .string(""); o["nrm"] = .string(""); o[RigRecord.key] = nil; return .object(o)
+                o["pos"] = .string(""); o["nrm"] = .string(""); RigRecord.drop(&o); return .object(o)
             })
             b["rendre"] = .object(sc); p["base"] = .object(b); p["_geomStripped"] = .bool(true)
             gz = (try? MovieRecipe.gzip(JSONCodec.serialize(.object(p)))) ?? gz

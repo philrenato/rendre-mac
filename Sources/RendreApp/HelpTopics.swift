@@ -263,6 +263,19 @@ enum HelpTopics {
             .mac("A scene names the .abc instead of holding it, so keep the two files together."),
             .mac("If it goes missing the part stands still: right-click it › Find Clip File…"),
         ], commands: ["file.import"], control: "stage.motion", aliases: ["abc", "alembic", "clip", "cloth", "simulation", "vertex animation", "find clip"]),
+        HelpTopic(id: "motionblur", title: "Motion blur", parts: [
+            .mac("Motion blur smears what moves in a film, as a camera’s shutter does."),
+            .mac("Set it in Film or Render animation: 0 is off, 50 is like a film camera. Stills have none."),
+            .mac("It shares each frame’s samples over several moments, so use 64 samples or more."),
+            .mac("A blurred film renders on this Mac only."),
+            .mac("With a photo behind the model or Filigrana lines, the film is rendered sharp, and the end line says why."),
+        ], commands: ["film.open", "film.render"], control: "stage.animation", aliases: ["motion blur", "blur", "shutter", "smear", "streak"]),
+        HelpTopic(id: "shapekeys", title: "Shape keys", parts: [
+            .mac("A .glb or .gltf can carry shape keys (morph targets), such as a face that smiles."),
+            .mac("They play from Motion, like any clip."),
+            .mac("A saved scene names the file instead of holding it, so keep the two together."),
+            .mac("If it goes missing, the part holds its saved shape: right-click it › Find Clip File…"),
+        ], commands: ["file.import"], control: "stage.motion", aliases: ["shape key", "shape keys", "morph", "morph target", "blend shape", "blendshape", "glb", "gltf"]),
         HelpTopic(id: "wriggler", title: "Wriggler — rig and animate a part", parts: [
             .web("right-click a part or a selection (on the stage or in Parts), or a group’s folder in Parts, and choose Send to Wriggler… to rig and animate it in Wriggler"),
             .mac(", which comes with Rendre."),

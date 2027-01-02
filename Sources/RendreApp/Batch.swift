@@ -118,6 +118,8 @@ struct BatchItem {
     var filmDur = 8.0, filmFps = 24, filmAspect = 1.7778, filmLoop = false
     /// Film's denoise as the item was added with it (a movie's frames are denoised only when this is on).
     var filmDenoise = false
+    /// The film's motion blur when it was added.
+    var filmBlur = 0.0
     /// A film's rigged parts' clip choices and sequences as they were when it was added, by part index (item.motion in the
     /// file); the run plays these, whatever the Motion card says by then.
     var motion: [MotionState?]?

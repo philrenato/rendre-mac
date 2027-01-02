@@ -83,7 +83,7 @@ enum PictureStateTable {
         none("compare A / B shows two stills", "abPhase", "abA"),
         none("what the open file asked `stillSettings` to be, so the window's own comes back with the next file", "fileFrame"),
         none("a render in progress and its bookkeeping", "stillJob", "pendingSplit", "superimputeRun", "lastSuperimpute", "stillCutting", "lastStillResult", "lastTurntable", "lastFilm",
-             "lastContactSheet", "contactRunning", "movieRecording", "movieCancel", "movieProgress", "movieResumed", "filmKeep", "awake", "filmInfo", "filmNote", "filmPreviewing", "previewTimer", "shotPreviewTimer"),
+             "lastContactSheet", "contactRunning", "movieRecording", "posingMoment", "movieCancel", "movieProgress", "movieResumed", "filmKeep", "awake", "filmInfo", "filmNote", "filmPreviewing", "previewTimer", "shotPreviewTimer"),
         none("geometry bounds the parts' placements and the solve derive", "partBoxes", "partUids", "partExcluded", "recut", "recutPaintBlocked"),
         none("playback stops when a batch starts (batchRun stopRigPlay), and the pose is `rigShown`", "rigPlay", "motionDrag", "motionPart", "autoMotionPending", "settling", "gizSnap"),
         none("which row, light or tool is picked, and a drag in progress", "lightPick", "lightsCollapsed", "rollDragStart", "lookEdited", "lookDragStart", "focusArmed", "highlightArmed", "highlightStrobe", "aimArmed", "twistFrom",
